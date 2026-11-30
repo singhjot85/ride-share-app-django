@@ -11,7 +11,7 @@ from core.apps.crm import (
     get_customer_model,
 )
 from core.apps.users.services.otp.factory import OTPServiceFactory
-from core.utils.middleware import JWTCookieAuthenticationMiddleware
+from core.config.middlewares import JWTCookieAuthenticationMiddleware
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser

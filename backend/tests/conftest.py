@@ -3,13 +3,50 @@ import shutil
 
 import pytest
 from core.tests.conftest import (  # noqa: F401
-    django_db_setup,
     public_schema,
     tenant_schema,
 )
 from django.conf import settings
+from django_tenants.utils import (
+    get_public_schema_name,
+    get_tenant_domain_model,
+    get_tenant_model,
+    schema_context,
+)
 
 tenant_schema_name = getattr(settings, "TENANT_SCHEMA_NAME", "test_schema")
+
+
+@pytest.fixture(scope="session")
+def django_db_setup(django_test_environment, django_db_blocker):
+    """
+    Session-scoped DB setup: provision test tenant and both localhost/testserver domains.
+    """
+    Tenant = get_tenant_model()
+    Domain = get_tenant_domain_model()
+
+    with django_db_blocker.unblock():
+        with schema_context(get_public_schema_name()):
+            tenant, _ = Tenant.objects.get_or_create(
+                schema_name=tenant_schema_name,
+                defaults={
+                    "label": " ".join(tenant_schema_name.split("_")).title(),
+                    "is_active": True,
+                    "status": "ready",
+                },
+            )
+            if tenant.status != "ready":
+                tenant.status = "ready"
+                tenant.save(update_fields=["status"])
+            Domain.objects.update_or_create(
+                domain="localhost",
+                defaults={"tenant": tenant, "is_primary": True},
+            )
+            Domain.objects.update_or_create(
+                domain="testserver",
+                defaults={"tenant": tenant, "is_primary": False},
+            )
+            tenant.create_schema(check_if_exists=True, sync_schema=True, verbosity=0)
 
 
 @pytest.fixture(autouse=True)
