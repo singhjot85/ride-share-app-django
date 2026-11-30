@@ -16,3 +16,11 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+# -----------------------------
+#   Local Middlewares
+# -----------------------------
+MIDDLEWARE = [
+    "core.config.middlewares.request_logging.RequestLoggingMiddleware",
+    *MIDDLEWARE,
+]
