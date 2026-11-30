@@ -13,8 +13,8 @@ from functools import lru_cache
 from typing import Any
 
 from core.apps.crm import get_customer_model
+from core.config.middlewares import JWTCookieAuthenticationMiddleware
 from core.utils.labels import LabelDict
-from core.utils.middleware import JWTCookieAuthenticationMiddleware
 from core.utils.views import BaseTemplateView
 from django.conf import settings
 from django.contrib.auth import logout as django_logout
