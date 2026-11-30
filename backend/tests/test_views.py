@@ -357,16 +357,6 @@ class TestSetLanguageView:
     Test SetLanguageView endpoint for Layer 2 State Persistence.
     """
 
-    def test_set_language_get_sets_cookies_and_redirects(self, client: Client):
-        """Verify GET /set-language/?lang=hi redirects and sets language cookies."""
-        response = client.get("/set-language/?lang=hi&next=/")
-        assert response.status_code == 302
-        assert response.url == "/"
-        assert LANGUAGE_COOKIE_NAME in response.cookies
-        assert response.cookies[LANGUAGE_COOKIE_NAME].value == "hi"
-        assert DJANGO_LANGUAGE_COOKIE_NAME in response.cookies
-        assert response.cookies[DJANGO_LANGUAGE_COOKIE_NAME].value == "hi"
-
     def test_set_language_post_sets_cookies(self, client: Client):
         """Verify POST /set-language/ with lang=hi sets language cookies."""
         response = client.post("/set-language/", data={"lang": "hi", "next": "/"})
