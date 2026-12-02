@@ -46,6 +46,9 @@ FROM python-image AS python-run-stage
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
     libpq5 \
+    gdal-bin \
+    libgdal-dev \
+    libgeos-c1t64 \
     tesseract-ocr \
     tesseract-ocr-eng \
     tesseract-ocr-hin \
