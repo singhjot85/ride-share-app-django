@@ -8,6 +8,19 @@ from core.config.settings.base_models import *
 USERS_APP = "apps.users"
 AUTH_USER_MODEL = "users.User"
 
+TRANSIT_APP = "apps.transit"
+TRANSIT_VEHICLE_MODEL = "transit.Vehicle"
+TRANSIT_ADDRESS_MODEL = "transit.TransitAddress"
+TRANSIT_CARGO_CATEGORY_MODEL = "transit.CargoCategory"
+TRANSIT_TRIP_MODEL = "transit.TransitTrip"
+TRANSIT_ORDER_MODEL = "transit.TransitOrder"
+TRANSIT_CARGO_MODEL = "transit.TransitCargo"
+TRANSIT_CARGO_DOCUMENT_MODEL = "transit.CargoDocument"
+TRANSIT_ORDER_STATUS_EVENT_MODEL = "transit.OrderStatusEvent"
+
+PROJECT_APPS = [*PROJECT_APPS, TRANSIT_APP]
+DJANGO_TENANT_PRIVATE_APPS = [*DJANGO_TENANT_PRIVATE_APPS, TRANSIT_APP]
+
 # Global application override mapping
 APP_OVERRIDE_MAP: dict[str, str] = {
     **globals().get("APP_OVERRIDE_MAP", {}),

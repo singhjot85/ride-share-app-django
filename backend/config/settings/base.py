@@ -28,11 +28,14 @@ PUBLIC_SCHEMA_URLCONF = "config.public_urls"
 
 # Resolve installed, shared, and tenant apps using the core app resolver
 RESOLVED_APPS = resolve_apps(
-    project_apps=[*PROJECT_APPS, "overrides"],
-    public_apps=DJANGO_TENANT_PUBLIC_APPS,
-    tenant_apps=DJANGO_TENANT_PRIVATE_APPS,
+    project_apps=[*PROJECT_APPS, "django.contrib.gis", "overrides"],
+    public_apps=[*DJANGO_TENANT_PUBLIC_APPS, "django.contrib.gis"],
+    tenant_apps=[*DJANGO_TENANT_PRIVATE_APPS, "django.contrib.gis"],
     override_map=APP_OVERRIDE_MAP,
 )
+
+# Use PostGIS spatial backend underneath django-tenants
+ORIGINAL_BACKEND = "django.contrib.gis.db.backends.postgis"
 
 INSTALLED_APPS = RESOLVED_APPS.installed_apps
 SHARED_APPS = RESOLVED_APPS.shared_apps
@@ -49,6 +52,7 @@ MIGRATION_MODULES = {
     "integrations_sms": f"{PROJECT_MIGRATION_PATH}.integrations_sms",
     "invoices": f"{PROJECT_MIGRATION_PATH}.invoices",
     "tenants": f"{PROJECT_MIGRATION_PATH}.tenants",
+    "transit": f"{PROJECT_MIGRATION_PATH}.transit",
     "users": f"{PROJECT_MIGRATION_PATH}.users",
 }
 
