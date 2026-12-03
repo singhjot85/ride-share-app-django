@@ -1,0 +1,101 @@
+[
+    {
+        "code": "general-goods",
+        "name": "General goods",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "electronics",
+        "name": "Electronics and appliances",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "apparel",
+        "name": "Apparel and textiles",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "packaged-food",
+        "name": "Packaged food (non-perishable)",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "perishables",
+        "name": "Perishables",
+        "is_hazardous": false,
+        "is_perishable": true,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "building-material",
+        "name": "Building material",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "machinery",
+        "name": "Machinery and spare parts",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "documents",
+        "name": "Documents and small parcels",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "furniture",
+        "name": "Furniture",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "agricultural-produce",
+        "name": "Agricultural produce",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": false,
+        "requires_review": false,
+        "is_active": true
+    },
+    {
+        "code": "other",
+        "name": "Other",
+        "is_hazardous": false,
+        "is_perishable": false,
+        "requires_description": true,
+        "requires_review": true,
+        "is_active": true
+    }
+]
