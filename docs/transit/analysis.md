@@ -3,7 +3,7 @@
 **Feature:** Transit App Models (Issue #220, Parent Issue #204)
 **Author:** Antigravity Agent
 **Date:** 2026-12-01
-**Status:** Approved (Option A PostGIS; Keep core `created`/`modified` fields)
+**Status:** Implemented (Phases 1-3)
 
 ---
 
@@ -11,14 +11,15 @@
 
 Design and implement the core transit data layer for LoadShare:
 - **Models:** `TransitAddress`, `CargoCategory`, `TransitTrip`, `TransitOrder`, `TransitCargo`, `CargoDocument`, `OrderStatusEvent`, plus a minimal `Vehicle` stub model to unblock migrations.
-- **Abstract Architecture:** Follow core/host convention with all fields, constraints, methods in `apps.transit.models_abstract.py` and concrete classes in `apps.transit.models.py`.
-- **Configurable Customer:** All customer ForeignKeys reference `settings.CUSTOMER_MODEL` (defaulting to `settings.CRM_CUSTOMER_MODEL = "crm.Customer"`).
+- **Abstract Architecture:** Follow core/host convention with all fields, constraints, methods in `apps.transit.models_abstract.py` and concrete swappable classes in `apps.transit.models.py`.
+- **Configurable Customer:** All customer ForeignKeys reference `settings.CRM_CUSTOMER_MODEL` (resolved dynamically via `core.apps.crm.get_customer_model`), with zero hardcoded imports.
 - **Relational Integrity:**
-  - `TransitOrder.trip` is a standard `ForeignKey(TransitTrip, on_delete=PROTECT)` allowing multiple orders per trip (no OneToOne).
-  - All address references use `on_delete=PROTECT`.
+  - `TransitOrder.trip` is a standard `ForeignKey(settings.TRANSIT_TRIP_MODEL, on_delete=PROTECT)` allowing multiple orders per trip (no OneToOne).
+  - All address references use `on_delete=PROTECT` and reject in-place edits once referenced.
   - Recipient identity is captured as an immutable snapshot (`recipient_name`, `recipient_phone`) on `TransitOrder`.
-  - Check constraints for capacity (`0 <= remaining_weight_kg <= total_weight_kg`), route points (`origin != destination`), and hold expiry (`status == 'requested' ==> hold_expires_at is not null`).
-- **Data Seed:** Admin-editable `CargoCategory` populated via data migration.
+  - Check constraints enforce capacity (`0 <= remaining_weight_kg <= total_weight_kg`), route points (`origin != destination`), and hold expiry (`status == 'requested' ==> hold_expires_at is not null`).
+- **OTP Security:** `TransitOrder.delivery_otp` stores an order-UUID-salted HMAC-SHA256 digest via `TransitOrder.objects.create_delivery_otp` / `validate_delivery_otp`; `DirtyFieldsMixin` enforces `app_settings.MAX_OTP_ATTEMPTS` on save (Redis migration tracked in Core Issue #37).
+- **Data Seed:** Admin-editable `CargoCategory` seeded by `CargoCategoryFixtureSeeder` (`is_fixture=True`) backed by JSON fixtures.
 
 ### Out of Scope for this Subtask
 - Order booking service layer, state machine transitions, and capacity locking (Issue #204 service layer).
