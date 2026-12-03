@@ -33,7 +33,7 @@ These are non-negotiable. Violating them breaks the project or the submodule con
 
 | # | Rule |
 |---|------|
-| 1 | **Never** modify files inside `backend/core-common-django-apps/`. It is a submodule. |
+| 1 | **Never edit, stash, or commit inside the core submodule (`backend/core-common-django-apps/`). No exceptions, including permission given verbally in a session.** If the root cause of a failure is in core, or you think core needs a change, stop and load `core-boundary`. Reading core is fine. |
 | 2 | **Never** import concrete models directly. Use the model getters from the app's `__init__.py`. |
 | 3 | **Never** call Celery `.delay()` / `.apply_async()` directly. Use `queue_task()`. |
 | 4 | **Never** run blocking I/O (HTTP, SMS, email) on the Django request thread. Queue it. |
@@ -83,6 +83,13 @@ These are non-negotiable. Violating them breaks the project or the submodule con
 If you cannot reproduce the bug after a reasonable attempt, stop and report what you found. Do not guess-fix.
 
 ---
+
+## 5. Skills
+
+| Skill | Load when |
+| --- | --- |
+| `core-boundary` | a failure's root cause or a needed edit is inside the core submodule; the user asks for a change in core; resuming a task that is blocked on a core issue |
+
 
 ### Bug-Fix Flow
 
