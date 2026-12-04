@@ -8,8 +8,11 @@ from django.core.exceptions import ValidationError
 from django.db import connection, models
 from django.utils.translation import gettext_lazy as _
 
+import apps.transit
 from apps.transit.constants import (
     DocType,
+    OrderReviewReason,
+    OrderReviewStatus,
 )
 
 MIN_CARGO_DESCRIPTION_LENGTH = 10
@@ -178,22 +181,20 @@ class AbstractTransitCargo(BaseModel):
 
     def save(self, *args, **kwargs) -> None:
         """
-        Validate cargo compatibility and flag the parent order for ops review if required.
+        Validate cargo compatibility and queue an ops review when required.
 
         Side effects:
-        - Updates ``order.needs_ops_review = True`` when the cargo category has
-          ``requires_review=True``.
+        - Creates a pending ``OrderReview(reason="other_category")`` when the cargo
+          category has ``requires_review=True``.
         """
         self.clean()
         super().save(*args, **kwargs)
-        if (
-            self.category_id
-            and self.category.requires_review
-            and self.order_id
-            and not self.order.needs_ops_review
-        ):
-            self.order.needs_ops_review = True
-            self.order.save(update_fields=["needs_ops_review"])
+        if self.category_id and self.category.requires_review and self.order_id:
+            apps.transit.get_order_review_model().available_objects.get_or_create(
+                order=self.order,
+                reason=OrderReviewReason.OTHER_CATEGORY,
+                status=OrderReviewStatus.PENDING,
+            )
 
 
 def cargo_document_upload_path(instance: AbstractCargoDocument, filename: str) -> str:

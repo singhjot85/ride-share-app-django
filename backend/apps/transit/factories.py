@@ -15,17 +15,22 @@ from django.utils import timezone
 from apps.transit import (
     get_cargo_category_model,
     get_cargo_document_model,
+    get_order_review_model,
     get_order_status_event_model,
     get_transit_address_model,
     get_transit_cargo_model,
     get_transit_order_model,
     get_transit_trip_model,
+    get_trip_status_event_model,
     get_vehicle_model,
 )
 from apps.transit.constants import (
     DocType,
     OrderEventRole,
+    OrderReviewReason,
+    OrderReviewStatus,
     OrderStatus,
+    PaymentTiming,
     TripStatus,
 )
 
@@ -37,6 +42,8 @@ TransitOrder = get_transit_order_model()
 TransitCargo = get_transit_cargo_model()
 CargoDocument = get_cargo_document_model()
 OrderStatusEvent = get_order_status_event_model()
+OrderReview = get_order_review_model()
+TripStatusEvent = get_trip_status_event_model()
 
 
 class TransitAddressFactory(factory.django.DjangoModelFactory):
@@ -114,7 +121,7 @@ class TransitTripFactory(factory.django.DjangoModelFactory):
     price_per_kg = Decimal("12.50")
     max_detour_km = 5
     allows_hazardous = False
-    status = TripStatus.PUBLISHED
+    status = TripStatus.OPEN
 
 
 class TransitOrderFactory(factory.django.DjangoModelFactory):
@@ -135,10 +142,12 @@ class TransitOrderFactory(factory.django.DjangoModelFactory):
     total_weight_kg = Decimal("50.00")
     price = Decimal("625.00")
     status = OrderStatus.REQUESTED
-    hold_expires_at = factory.LazyFunction(lambda: timezone.now() + timedelta(hours=2))
+    payment_timing = PaymentTiming.PAY_AFTER_ACCEPT
+    request_expires_at = factory.LazyFunction(
+        lambda: timezone.now() + timedelta(hours=2)
+    )
+    pickup_otp = ""
     delivery_otp = ""
-    otp_attempts = 0
-    needs_ops_review = False
     idempotency_key = None
 
 
@@ -191,6 +200,40 @@ class OrderStatusEventFactory(factory.django.DjangoModelFactory):
     order = factory.SubFactory(TransitOrderFactory)
     from_status = ""
     to_status = OrderStatus.REQUESTED
+    event = "create"
     actor = factory.SubFactory(CustomerFactory)
     role = OrderEventRole.SHIPPER
+    actor_type = OrderEventRole.SHIPPER
     reason = "Order created by shipper"
+
+
+class OrderReviewFactory(factory.django.DjangoModelFactory):
+    """
+    Factory for generating OrderReview ops triage entries.
+    """
+
+    class Meta:
+        model = OrderReview
+
+    order = factory.SubFactory(TransitOrderFactory)
+    reason = OrderReviewReason.OTHER_CATEGORY
+    status = OrderReviewStatus.PENDING
+    reviewer = None
+    notes = ""
+
+
+class TripStatusEventFactory(factory.django.DjangoModelFactory):
+    """
+    Factory for generating append-only TripStatusEvent audit entries.
+    """
+
+    class Meta:
+        model = TripStatusEvent
+
+    trip = factory.SubFactory(TransitTripFactory)
+    from_status = ""
+    to_status = TripStatus.OPEN
+    event = "create"
+    actor = factory.SubFactory(CustomerFactory)
+    actor_type = OrderEventRole.DRIVER
+    reason = "Trip opened by driver"

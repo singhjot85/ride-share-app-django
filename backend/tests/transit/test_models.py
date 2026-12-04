@@ -18,22 +18,33 @@ from apps.transit import (
     get_cargo_category_model,
     get_cargo_document_model,
     get_customer_model,
+    get_idempotency_key_model,
+    get_order_review_model,
     get_order_status_event_model,
     get_transit_address_model,
     get_transit_cargo_model,
     get_transit_order_model,
     get_transit_trip_model,
+    get_trip_status_event_model,
     get_vehicle_model,
 )
 from apps.transit.admin import OpsReviewQueueFilter, TransitOrderAdmin
-from apps.transit.constants import OrderStatus
+from apps.transit.constants import (
+    OrderReviewReason,
+    OrderReviewStatus,
+    OrderStatus,
+    TripStatus,
+)
 from apps.transit.factories import (
     CargoDocumentFactory,
+    OrderReviewFactory,
     OrderStatusEventFactory,
     TransitCargoFactory,
     TransitOrderFactory,
     TransitTripFactory,
+    TripStatusEventFactory,
 )
+from apps.transit.fsm.context import fsm_execution_context
 
 TransitAddress = get_transit_address_model()
 CargoCategory = get_cargo_category_model()
@@ -43,6 +54,9 @@ TransitOrder = get_transit_order_model()
 TransitCargo = get_transit_cargo_model()
 CargoDocument = get_cargo_document_model()
 OrderStatusEvent = get_order_status_event_model()
+TripStatusEvent = get_trip_status_event_model()
+OrderReview = get_order_review_model()
+IdempotencyKey = get_idempotency_key_model()
 
 
 @pytest.mark.django_db
@@ -94,19 +108,38 @@ class TestPostGISAndConstraints:
             with transaction.atomic():
                 TransitTripFactory(origin=sample_address, destination=sample_address)
 
-    def test_requested_order_requires_hold_expires_at(self):
-        """DB CheckConstraint rejects REQUESTED order when hold_expires_at is null."""
+    def test_requested_order_requires_request_expires_at(self):
+        """DB CheckConstraint rejects REQUESTED order when request_expires_at is null."""
         with pytest.raises(IntegrityError):
             with transaction.atomic():
-                TransitOrderFactory(status=OrderStatus.REQUESTED, hold_expires_at=None)
+                TransitOrderFactory(
+                    status=OrderStatus.REQUESTED, request_expires_at=None
+                )
 
-    def test_non_requested_order_allows_null_hold_expires_at(self):
-        """Non-requested order can have hold_expires_at set to None."""
+    def test_non_requested_order_allows_null_request_expires_at(self):
+        """Non-requested order can have request_expires_at set to None."""
         order = TransitOrderFactory(
             status=OrderStatus.ACCEPTED,
-            hold_expires_at=None,
+            request_expires_at=None,
         )
         assert order.pk is not None
+
+    def test_idempotency_key_model_enforces_unique_key_command(self):
+        """IdempotencyKey rejects duplicate (key, command) pairs."""
+        IdempotencyKey.objects.create(
+            key="idem-1",
+            command="order.accept",
+            response_status=200,
+            response_body={"status": "accepted"},
+        )
+        with pytest.raises(IntegrityError):
+            with transaction.atomic():
+                IdempotencyKey.objects.create(
+                    key="idem-1",
+                    command="order.accept",
+                    response_status=200,
+                    response_body={},
+                )
 
     def test_duplicate_idempotency_key_per_shipper_rejected(self):
         """UniqueConstraint prevents duplicate (shipper, idempotency_key) pairs."""
@@ -243,11 +276,11 @@ class TestTransitCargoRules:
     Verify ops-review flagging, description rules, category exclusions, and hazardous checks.
     """
 
-    def test_other_category_flags_order_for_ops_review(
+    def test_other_category_creates_pending_order_review(
         self, requested_order, other_category
     ):
-        """Adding an 'other' cargo item automatically sets needs_ops_review=True."""
-        assert requested_order.needs_ops_review is False
+        """Adding an 'other' cargo item automatically creates a pending OrderReview."""
+        assert not requested_order.reviews.exists()
 
         TransitCargoFactory(
             order=requested_order,
@@ -255,17 +288,23 @@ class TestTransitCargoRules:
             description="Custom industrial transformer coil assembly",
         )
 
-        requested_order.refresh_from_db()
-        assert requested_order.needs_ops_review is True
+        assert requested_order.reviews.filter(
+            reason=OrderReviewReason.OTHER_CATEGORY,
+            status=OrderReviewStatus.PENDING,
+        ).exists()
+        assert (
+            TransitOrder.objects.pending_ops_review()
+            .filter(pk=requested_order.pk)
+            .exists()
+        )
 
-    def test_non_review_category_leaves_needs_ops_review_false(
+    def test_non_review_category_creates_no_order_review(
         self, requested_order, general_category
     ):
-        """Standard cargo items do not set needs_ops_review=True."""
+        """Standard cargo items do not create an OrderReview."""
         TransitCargoFactory(order=requested_order, category=general_category)
 
-        requested_order.refresh_from_db()
-        assert requested_order.needs_ops_review is False
+        assert not requested_order.reviews.exists()
 
     @pytest.mark.parametrize("bad_description", ["", "   ", "short", "ninechars"])
     def test_other_category_rejects_blank_or_short_description(
@@ -431,7 +470,7 @@ class TestDocumentsAuditAndAdmin:
             event.delete()
 
     def test_all_transit_models_inherit_base_and_registered_in_admin(self):
-        """All 8 transit models inherit UUID/timestamps and register in private_admin_site."""
+        """All 11 transit models inherit UUID/timestamps and register in private_admin_site."""
         expected_models = [
             TransitAddress,
             CargoCategory,
@@ -441,11 +480,46 @@ class TestDocumentsAuditAndAdmin:
             TransitCargo,
             CargoDocument,
             OrderStatusEvent,
+            TripStatusEvent,
+            OrderReview,
+            IdempotencyKey,
         ]
         for model_cls in expected_models:
             assert private_admin_site.is_registered(model_cls)
             field_names = {f.name for f in model_cls._meta.get_fields()}
             assert {"id", "created", "modified", "is_removed"}.issubset(field_names)
+
+    def test_trip_status_event_is_append_only(self):
+        """TripStatusEvent allows creation and rejects updates or deletions."""
+        event = TripStatusEventFactory(
+            from_status=TripStatus.OPEN,
+            to_status=TripStatus.IN_TRANSIT,
+            event="depart",
+        )
+        event.reason = "Tampered"
+        with pytest.raises(ValidationError):
+            event.save()
+        with pytest.raises(ValidationError):
+            event.delete()
+
+    def test_direct_status_save_blocked_outside_fsm_context(self, requested_order):
+        """Existing order and trip reject direct status mutations outside FSMExecutor."""
+        requested_order.status = OrderStatus.ACCEPTED
+        with pytest.raises(ValidationError):
+            requested_order.save()
+
+        requested_order.refresh_from_db()
+        trip = requested_order.trip
+        trip.status = TripStatus.IN_TRANSIT
+        with pytest.raises(ValidationError):
+            trip.save()
+
+        # Inside fsm_execution_context(), status saves succeed
+        with fsm_execution_context():
+            requested_order.status = OrderStatus.ACCEPTED
+            requested_order.save(update_fields=["status"])
+        requested_order.refresh_from_db()
+        assert requested_order.status == OrderStatus.ACCEPTED
 
     def test_ops_review_queue_admin_filter(self, other_category, general_category):
         """OpsReviewQueueFilter distinguishes pending, cleared, and not-required orders."""
@@ -456,10 +530,12 @@ class TestDocumentsAuditAndAdmin:
             description="Requires ops team manual review check",
         )
 
-        cleared_order = TransitOrderFactory(
-            needs_ops_review=True,
-            reviewed_by=CustomerFactory(),
-            reviewed_at=pending_order.created,
+        cleared_order = TransitOrderFactory()
+        OrderReviewFactory(
+            order=cleared_order,
+            status=OrderReviewStatus.CLEARED,
+            reviewer=CustomerFactory(),
+            reviewed_at=cleared_order.created,
         )
         normal_order = TransitOrderFactory()
         TransitCargoFactory(order=normal_order, category=general_category)
@@ -491,9 +567,10 @@ class TestDocumentsAuditAndAdmin:
             (TransitTrip, "driver"),
             (TransitOrder, "shipper"),
             (TransitOrder, "recipient"),
-            (TransitOrder, "reviewed_by"),
+            (OrderReview, "reviewer"),
             (CargoDocument, "uploaded_by"),
             (OrderStatusEvent, "actor"),
+            (TripStatusEvent, "actor"),
         ]
         for model_cls, field_name in fk_checks:
             field = model_cls._meta.get_field(field_name)

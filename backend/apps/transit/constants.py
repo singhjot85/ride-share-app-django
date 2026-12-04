@@ -11,8 +11,7 @@ class TripStatus(models.TextChoices):
     Lifecycle states for a driver-published TransitTrip.
     """
 
-    DRAFT = "draft", _("Draft")
-    PUBLISHED = "published", _("Published")
+    OPEN = "open", _("Open")
     IN_TRANSIT = "in_transit", _("In Transit")
     COMPLETED = "completed", _("Completed")
     CANCELLED = "cancelled", _("Cancelled")
@@ -23,6 +22,7 @@ class OrderStatus(models.TextChoices):
     Booking lifecycle states for a TransitOrder.
     """
 
+    PAYMENT_PENDING = "payment_pending", _("Payment Pending")
     REQUESTED = "requested", _("Requested")
     ACCEPTED = "accepted", _("Accepted")
     PICKED_UP = "picked_up", _("Picked Up")
@@ -30,6 +30,35 @@ class OrderStatus(models.TextChoices):
     REJECTED = "rejected", _("Rejected")
     EXPIRED = "expired", _("Expired")
     CANCELLED = "cancelled", _("Cancelled")
+    BOUNCED = "bounced", _("Bounced")
+
+
+class PaymentTiming(models.TextChoices):
+    """
+    Supported payment collection timing modes for a TransitOrder.
+    """
+
+    PAY_AT_REQUEST = "pay_at_request", _("Pay at Request")
+    PAY_AFTER_ACCEPT = "pay_after_accept", _("Pay After Accept")
+
+
+class OrderReviewReason(models.TextChoices):
+    """
+    Reasons an order is queued for operations triage in OrderReview.
+    """
+
+    BOUNCED = "bounced", _("Bounced")
+    OTHER_CATEGORY = "other_category", _("Other Category")
+
+
+class OrderReviewStatus(models.TextChoices):
+    """
+    Triage resolution states for an OrderReview record.
+    """
+
+    PENDING = "pending", _("Pending")
+    CLEARED = "cleared", _("Cleared")
+    REJECTED = "rejected", _("Rejected")
 
 
 class DocType(models.TextChoices):

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from core.utils.models import BaseModel
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -8,8 +10,12 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.transit.constants import (
     OrderEventRole,
+    OrderReviewReason,
+    OrderReviewStatus,
     OrderStatus,
+    PaymentTiming,
 )
+from apps.transit.fsm.context import is_fsm_execution_active
 from apps.transit.managers import TransitOrderManager
 
 
@@ -92,10 +98,49 @@ class AbstractTransitOrder(BaseModel):
         default=OrderStatus.REQUESTED,
         verbose_name=_("Status"),
     )
-    hold_expires_at = models.DateTimeField(
+    payment_timing = models.CharField(
+        max_length=20,
+        choices=PaymentTiming.choices,
+        default=PaymentTiming.PAY_AFTER_ACCEPT,
+        verbose_name=_("Payment Timing"),
+    )
+    payment_expires_at = models.DateTimeField(
         null=True,
         blank=True,
-        verbose_name=_("Hold Expires At"),
+        verbose_name=_("Payment Expires At"),
+    )
+    request_expires_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Request Expires At"),
+    )
+    payment_due_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Payment Due At"),
+    )
+    picked_up_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Picked Up At"),
+    )
+    delivered_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Delivered At"),
+    )
+    cancelled_by = models.CharField(
+        max_length=16,
+        choices=OrderEventRole.choices,
+        blank=True,
+        default="",
+        verbose_name=_("Cancelled By"),
+    )
+    pickup_otp = models.CharField(
+        max_length=128,
+        blank=True,
+        default="",
+        verbose_name=_("Pickup OTP Hash"),
     )
     delivery_otp = models.CharField(
         max_length=128,
@@ -103,36 +148,11 @@ class AbstractTransitOrder(BaseModel):
         default="",
         verbose_name=_("Delivery OTP Hash"),
     )
-    # TODO(core#37): Move otp_attempts tracking from DB to Redis once OTP service is extracted into a core library.
-    otp_attempts = models.PositiveSmallIntegerField(
-        default=0,
-        verbose_name=_("OTP Failed Attempts"),
-    )
     idempotency_key = models.CharField(
         max_length=64,
         null=True,
         blank=True,
         verbose_name=_("Idempotency Key"),
-    )
-
-    # TODO: TThis is a seperate workflow in itself, in future move these fields to
-    # TransitOrderReview (order, reason, status, reviewed_by, reviewed_at, note)
-    needs_ops_review = models.BooleanField(
-        default=False,
-        verbose_name=_("Needs Ops Review"),
-    )
-    reviewed_by = models.ForeignKey(
-        settings.CRM_CUSTOMER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="reviewed_orders",
-        verbose_name=_("Reviewed By"),
-    )
-    reviewed_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name=_("Reviewed At"),
     )
 
     objects: TransitOrderManager = TransitOrderManager()
@@ -144,8 +164,8 @@ class AbstractTransitOrder(BaseModel):
         constraints = [
             models.CheckConstraint(
                 condition=~models.Q(status=OrderStatus.REQUESTED)
-                | models.Q(hold_expires_at__isnull=False),
-                name="chk_ord_req_hold_expiry",
+                | models.Q(request_expires_at__isnull=False),
+                name="chk_ord_req_expiry",
             ),
             models.CheckConstraint(
                 condition=~models.Q(recipient_name="") & ~models.Q(recipient_phone=""),
@@ -172,16 +192,22 @@ class AbstractTransitOrder(BaseModel):
                 name="idx_ord_recip_status_part",
             ),
             models.Index(
-                fields=["hold_expires_at"],
-                condition=models.Q(status=OrderStatus.REQUESTED),
-                name="idx_order_requested_hold_exp",
+                fields=["status", "request_expires_at"],
+                name="idx_order_req_expires",
             ),
             models.Index(
-                fields=["needs_ops_review"],
-                condition=models.Q(needs_ops_review=True, reviewed_at__isnull=True),
-                name="idx_order_pending_ops_review",
+                fields=["status", "payment_expires_at"],
+                name="idx_order_pay_expires",
+            ),
+            models.Index(
+                fields=["status", "payment_due_at"],
+                name="idx_order_pay_due",
             ),
         ]
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._initial_status = self.status
 
     def __str__(self) -> str:
         return f"Order {self.pk} ({self.status})"
@@ -224,11 +250,25 @@ class AbstractTransitOrder(BaseModel):
 
     def save(self, *args, **kwargs) -> None:
         """
-        Snapshot linked recipient info before saving new orders.
+        Snapshot linked recipient info before saving new orders, and block direct
+        ``status`` writes on existing orders outside ``FSMExecutor``.
         """
+        if (
+            not self._state.adding
+            and self.status != self._initial_status
+            and not is_fsm_execution_active()
+        ):
+            raise ValidationError(
+                {
+                    "status": _(
+                        "Direct status mutation on TransitOrder is forbidden; use OrderService."
+                    )
+                }
+            )
         if self._state.adding:
             self.populate_recipient_snapshot()
         super().save(*args, **kwargs)
+        self._initial_status = self.status
 
 
 class AbstractOrderStatusEvent(BaseModel):
@@ -260,6 +300,12 @@ class AbstractOrderStatusEvent(BaseModel):
         choices=OrderStatus.choices,
         verbose_name=_("To Status"),
     )
+    event = models.CharField(
+        max_length=32,
+        blank=True,
+        default="",
+        verbose_name=_("Event"),
+    )
     actor = models.ForeignKey(
         settings.CRM_CUSTOMER_MODEL,
         on_delete=models.SET_NULL,
@@ -271,7 +317,22 @@ class AbstractOrderStatusEvent(BaseModel):
     role = models.CharField(
         max_length=10,
         choices=OrderEventRole.choices,
+        default=OrderEventRole.SYSTEM,
         verbose_name=_("Actor Role"),
+    )
+    actor_type = models.CharField(
+        max_length=16,
+        choices=OrderEventRole.choices,
+        default=OrderEventRole.SYSTEM,
+        verbose_name=_("Actor Type"),
+    )
+    caused_by = models.ForeignKey(
+        settings.TRANSIT_TRIP_STATUS_EVENT_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="caused_order_events",
+        verbose_name=_("Caused By Trip Event"),
     )
     reason = models.TextField(
         blank=True,
@@ -312,3 +373,95 @@ class AbstractOrderStatusEvent(BaseModel):
         raise ValidationError(
             _("OrderStatusEvent records are append-only and cannot be deleted.")
         )
+
+
+class AbstractOrderReview(BaseModel):
+    """
+    Operations triage queue entry for bounced or other-category TransitOrders.
+    """
+
+    order = models.ForeignKey(
+        settings.TRANSIT_ORDER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="reviews",
+        verbose_name=_("Order"),
+    )
+    reason = models.CharField(
+        max_length=24,
+        choices=OrderReviewReason.choices,
+        verbose_name=_("Review Reason"),
+    )
+    status = models.CharField(
+        max_length=16,
+        choices=OrderReviewStatus.choices,
+        default=OrderReviewStatus.PENDING,
+        verbose_name=_("Review Status"),
+    )
+    reviewer = models.ForeignKey(
+        settings.CRM_CUSTOMER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="order_reviews",
+        verbose_name=_("Reviewer"),
+    )
+    notes = models.TextField(
+        blank=True,
+        default="",
+        verbose_name=_("Notes"),
+    )
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("Reviewed At"),
+    )
+
+    class Meta:
+        abstract = True
+        verbose_name = _("Order Review")
+        verbose_name_plural = _("Order Reviews")
+        indexes = [
+            models.Index(
+                fields=["status", "reason"],
+                name="idx_ord_rev_status_reason",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"OrderReview({self.order_id}: {self.reason} [{self.status}])"
+
+
+class AbstractIdempotencyKey(BaseModel):
+    """
+    Stored command response keyed by (key, command) for idempotent API/webhook replay.
+    """
+
+    key = models.CharField(
+        max_length=64,
+        verbose_name=_("Idempotency Key"),
+    )
+    command = models.CharField(
+        max_length=64,
+        verbose_name=_("Command"),
+    )
+    response_status = models.PositiveSmallIntegerField(
+        verbose_name=_("Response Status"),
+    )
+    response_body = models.JSONField(
+        default=dict,
+        verbose_name=_("Response Body"),
+    )
+
+    class Meta:
+        abstract = True
+        verbose_name = _("Idempotency Key")
+        verbose_name_plural = _("Idempotency Keys")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["key", "command"],
+                name="uniq_transit_idemp_key_cmd",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"IdempotencyKey({self.command}:{self.key})"

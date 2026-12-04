@@ -23,3 +23,23 @@ class TransitSettings(BaseSettings):
         data_type=int,
         help_text="Redis TTL (in seconds) for order OTP failed-attempt counters.",
     )
+    DEFAULT_PAYMENT_TIMING = Settings(
+        default="pay_after_accept",
+        data_type=str,
+        help_text="Default payment collection timing for newly created TransitOrders.",
+    )
+    PAYMENT_EXPIRY_SECONDS = Settings(
+        default=900,
+        data_type=int,
+        help_text="Seconds before a pay-at-request order expires if payment is not captured.",
+    )
+    REQUEST_EXPIRY_SECONDS = Settings(
+        default=7200,
+        data_type=int,
+        help_text="Seconds before an unaccepted requested order expires.",
+    )
+    PAYMENT_DUE_SECONDS = Settings(
+        default=3600,
+        data_type=int,
+        help_text="Seconds after acceptance before a pay-after-accept order becomes overdue.",
+    )
