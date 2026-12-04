@@ -340,7 +340,7 @@ class TestTransitCargoRules:
 @pytest.mark.django_db
 class TestDeliveryOTPHashingAndLockout:
     """
-    Verify TransitOrderManager OTP hooks and DirtyFieldsMixin MAX_OTP_ATTEMPTS guard.
+    Verify TransitOrderManager Redis-backed OTP hashing and lockout via core.services.otp.
     """
 
     def test_create_delivery_otp_stores_secret_hash_not_plaintext(
@@ -354,7 +354,7 @@ class TestDeliveryOTPHashingAndLockout:
         assert raw_otp.isdigit()
         assert requested_order.delivery_otp != raw_otp
         assert len(requested_order.delivery_otp) == 64
-        assert requested_order.otp_attempts == 0
+        assert TransitOrder.objects.get_otp_attempts(requested_order) == 0
 
     def test_two_orders_with_same_otp_produce_different_salted_hashes(self):
         """Order UUID salting ensures identical OTPs produce unique stored digests."""
@@ -369,19 +369,18 @@ class TestDeliveryOTPHashingAndLockout:
     def test_validate_delivery_otp_tracks_attempts_and_locks_after_max(
         self, requested_order
     ):
-        """validate_delivery_otp accepts valid OTP, increments on failure, and locks at limit."""
+        """validate_delivery_otp accepts valid OTP, increments Redis counter, and locks at limit."""
         raw_otp = TransitOrder.objects.create_delivery_otp(
             requested_order, otp_code="654321"
         )
 
-        # Wrong guesses increment counter up to max (default 5)
+        # Wrong guesses increment Redis counter up to max (default 5)
         for attempt in range(1, 6):
             assert (
                 TransitOrder.objects.validate_delivery_otp(requested_order, "000000")
                 is False
             )
-            requested_order.refresh_from_db()
-            assert requested_order.otp_attempts == attempt
+            assert TransitOrder.objects.get_otp_attempts(requested_order) == attempt
 
         # 6th attempt even with right code is locked
         with pytest.raises(ValidationError):
@@ -389,24 +388,10 @@ class TestDeliveryOTPHashingAndLockout:
 
         # Generating a fresh OTP resets attempt counter and allows validation
         new_otp = TransitOrder.objects.create_delivery_otp(requested_order)
+        assert TransitOrder.objects.get_otp_attempts(requested_order) == 0
         assert (
             TransitOrder.objects.validate_delivery_otp(requested_order, new_otp) is True
         )
-
-    def test_save_rejects_dirty_otp_attempts_above_max(self, requested_order):
-        """DirtyFieldsMixin guard rejects saving when otp_attempts exceeds MAX_OTP_ATTEMPTS."""
-        requested_order.otp_attempts = 5
-        requested_order.save()
-
-        # Unrelated save when otp_attempts is NOT dirty succeeds
-        requested_order.refresh_from_db()
-        requested_order.status = OrderStatus.ACCEPTED
-        requested_order.save()
-
-        # Modifying otp_attempts above limit fails
-        requested_order.otp_attempts = 6
-        with pytest.raises(ValidationError):
-            requested_order.save()
 
 
 @pytest.mark.django_db

@@ -6,7 +6,7 @@ Domain data models, PostGIS spatial definitions, delivery OTP manager hooks, fix
 
 ## 1. Models & Schema Overview
 
-All concrete models subclass `apps.transit.models_abstract.*` (which inherit `core.utils.models.BaseModel`: UUID primary key `id`, `created`, `modified`, `is_removed`, `removed_by`), declare `swappable` settings targets, and must be accessed via dynamic getters exported from `apps.transit`:
+All concrete models subclass abstract bases organized under `apps/transit/models_abstract/` (`transit_address.py`, `transit_cargo.py`, `transit_order.py`, `transit_trip.py`, `transit_vehicle.py`, re-exported via `models_abstract/__init__.py`). They inherit `core.utils.models.BaseModel` (UUID primary key `id`, `created`, `modified`, `is_removed`, `removed_by`), declare `swappable` settings targets, and must be accessed via dynamic getters exported from `apps.transit`:
 
 ```python
 from apps.transit import (
@@ -39,11 +39,10 @@ All customer foreign keys target `settings.CRM_CUSTOMER_MODEL` (never a hardcode
 
 ## 2. Delivery OTP & Attempt Tracking
 
-- `TransitOrder.delivery_otp` stores an order-UUID-salted HMAC-SHA256 digest (`max_length=128`), generated and verified via `BaseOTPService` hooks on `TransitOrder.objects`:
+- `TransitOrder.delivery_otp` stores an order-UUID-salted HMAC-SHA256 digest (`max_length=128`), generated and verified via `core.services.otp.OTPService` (`get_otp_service()`) hooks on `TransitOrder.objects`:
   - `TransitOrder.objects.create_delivery_otp(order, otp_code=None, commit=True) -> str`
-  - `TransitOrder.objects.validate_delivery_otp(order, otp_code, commit=True) -> bool`
-- `AbstractTransitOrder` mixes in `core.utils.dirtyfields.DirtyFieldsMixin` to enforce `app_settings.MAX_OTP_ATTEMPTS` (default `5`) on `save()` whenever `otp_attempts` is dirty.
-- *Future improvement:* Moving `otp_attempts` from PostgreSQL to Redis is tracked in [Core Issue #37](https://github.com/singhjot85/core-common-django-apps/issues/37) (`# TODO(core#37)` in `models_abstract.py`).
+  - `TransitOrder.objects.validate_delivery_otp(order, otp_code) -> bool`
+- Failed OTP verification attempts are tracked in Redis (`OTPService.make_attempts_key`) against `app_settings.MAX_OTP_ATTEMPTS` (default `5`) with TTL `OTP_ATTEMPT_WINDOW_SECONDS` (`86400`), addressing [Core Issue #37](https://github.com/singhjot85/core-common-django-apps/issues/37).
 
 ---
 

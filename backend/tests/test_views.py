@@ -10,11 +10,13 @@ import pytest
 from core.apps.crm import (
     get_customer_model,
 )
-from core.apps.users.services.otp.factory import OTPServiceFactory
+from core.apps.users.utils import OTP_NAMESPACE
 from core.config.middlewares import JWTCookieAuthenticationMiddleware
+from core.services.otp.service import OTPService
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
+from django.core.cache import cache
 from django.http import HttpResponse
 from django.test import Client, RequestFactory
 from rest_framework.response import Response
@@ -291,8 +293,10 @@ class TestLoginView:
         """Verify core OTP verify flow attaches auth cookies via middleware and redirects to root."""
         code = "654321"
         phone_number = str(user.phone_number)
-        OTPServiceFactory.get_service("phone").set_otp_cache(
-            phone_number, code, timeout=300
+        cache.set(
+            OTPService.make_cache_key(phone_number, namespace=OTP_NAMESPACE),
+            OTPService.hash_code(code),
+            timeout=300,
         )
 
         response = client.post(
@@ -325,8 +329,10 @@ class TestLoginView:
         assert send_res.status_code == 202
 
         # Manually cache code for verification (since Celery is mocked/eager)
-        OTPServiceFactory.get_service("phone").set_otp_cache(
-            new_phone, code, timeout=300
+        cache.set(
+            OTPService.make_cache_key(new_phone, namespace=OTP_NAMESPACE),
+            OTPService.hash_code(code),
+            timeout=300,
         )
 
         # 2. Verify OTP with profile fields
