@@ -2,7 +2,7 @@
 
 **Feature:** Order & Trip State Machines, FSM Executor, Services & Redis OTP Migration (Issue #223, Parent #204)
 **Core Dependency:** `core-common-django-apps` `f64fc16` (`core.services.otp` / `core.services.otp_lockout`)
-**Status:** Phase 1 — Analysis (Awaiting Approval)
+**Status:** Phase 6 — Implemented & Verified
 
 ---
 

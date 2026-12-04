@@ -232,7 +232,7 @@ class TransitAddressAdmin(gis_admin.GISModelAdmin):
         ),
         (
             _("Geolocation"),
-            {"fields": ("location", "geocoder_place_id")},
+            {"fields": ("point", "geocoder_place_id")},
         ),
         (
             _("Audit"),

@@ -4,6 +4,7 @@ Model factories for the Transit application.
 All target models are resolved dynamically via ``apps.transit`` getters.
 """
 
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 
@@ -93,7 +94,9 @@ class VehicleFactory(factory.django.DjangoModelFactory):
         model = Vehicle
 
     owner = factory.SubFactory(CustomerFactory)
-    registration_number = factory.Sequence(lambda n: f"DL01AB{1000 + n}")
+    registration_number = factory.LazyFunction(
+        lambda: f"DL{uuid.uuid4().hex[:8].upper()}"
+    )
     make_model = "Tata Prima 4028.S"
     capacity_weight_kg = Decimal("1000.00")
     is_active = True

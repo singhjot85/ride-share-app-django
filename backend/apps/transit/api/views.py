@@ -115,9 +115,7 @@ class TransitTripViewSet(_BaseTransitViewSet):
 
         # TODO(analytics-service): Replace straight-line LineString with route geometry
         # fetched from an analytics/routing service.
-        path = LineString(
-            origin.location.coords, destination.location.coords, srid=4326
-        )
+        path = LineString(origin.point.coords, destination.point.coords, srid=4326)
         result = TripService.create(
             driver=driver,
             vehicle=vehicle,
@@ -381,7 +379,7 @@ class TransitAddressViewSet(_BaseTransitViewSet):
             state=data["state"],
             postal_code=data["postal_code"],
             country=data["country"],
-            location=Point(data["longitude"], data["latitude"], srid=4326),
+            point=Point(data["longitude"], data["latitude"], srid=4326),
             geocoder_place_id=data["geocoder_place_id"],
         )
         return Response(
