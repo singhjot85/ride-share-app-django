@@ -1,25 +1,33 @@
 """
 Django admin configuration for the Transit application.
 
-Registers all transit models on ``private_admin_site`` and provides an
-ops-review queue filter on TransitOrder.
+Registers all transit models on ``private_admin_site``. Major transactional and
+audit models (TransitTrip, TransitOrder, TransitCargo, CargoDocument,
+OrderStatusEvent, TripStatusEvent, IdempotencyKey) are read-only and organized
+with fieldsets and inlines; operational/catalog models (CargoCategory,
+OrderReview, Vehicle stub, unreferenced TransitAddress) remain writeable.
 """
 
 from core.utils.admin import ReadOnlyAdmin, private_admin_site
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.gis import admin as gis_admin
 from django.utils.translation import gettext_lazy as _
 
 from apps.transit import (
     get_cargo_category_model,
     get_cargo_document_model,
+    get_idempotency_key_model,
+    get_order_review_model,
     get_order_status_event_model,
     get_transit_address_model,
     get_transit_cargo_model,
     get_transit_order_model,
     get_transit_trip_model,
+    get_trip_status_event_model,
     get_vehicle_model,
 )
+from apps.transit.constants import OrderEventRole, OrderReviewStatus
+from apps.transit.services import OrderService, TripService
 
 TransitAddress = get_transit_address_model()
 CargoCategory = get_cargo_category_model()
@@ -29,6 +37,9 @@ TransitOrder = get_transit_order_model()
 TransitCargo = get_transit_cargo_model()
 CargoDocument = get_cargo_document_model()
 OrderStatusEvent = get_order_status_event_model()
+TripStatusEvent = get_trip_status_event_model()
+OrderReview = get_order_review_model()
+IdempotencyKey = get_idempotency_key_model()
 
 
 class OpsReviewQueueFilter(admin.SimpleListFilter):
@@ -42,28 +53,47 @@ class OpsReviewQueueFilter(admin.SimpleListFilter):
     def lookups(self, request, model_admin):
         return (
             ("pending", _("Needs Ops Review (Pending)")),
-            ("cleared", _("Reviewed (Cleared)")),
+            ("cleared", _("Reviewed (Cleared / Rejected)")),
             ("not_required", _("Review Not Required")),
         )
 
     def queryset(self, request, queryset):
         value = self.value()
         if value == "pending":
-            return queryset.filter(needs_ops_review=True, reviewed_at__isnull=True)
+            return queryset.filter(reviews__status=OrderReviewStatus.PENDING).distinct()
         if value == "cleared":
-            return queryset.filter(needs_ops_review=True, reviewed_at__isnull=False)
+            return queryset.filter(
+                reviews__status__in=[
+                    OrderReviewStatus.CLEARED,
+                    OrderReviewStatus.REJECTED,
+                ]
+            ).distinct()
         if value == "not_required":
-            return queryset.filter(needs_ops_review=False)
+            return queryset.filter(reviews__isnull=True)
         return queryset
 
 
-class TransitCargoInline(admin.TabularInline):
+class _ReadOnlyInline(admin.TabularInline):
     """
-    Inline admin for cargo line items attached to a TransitOrder.
+    Base read-only inline preventing add/change/delete from parent change forms.
+    """
+
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+class TransitCargoInline(_ReadOnlyInline):
+    """
+    Read-only inline for cargo line items attached to a TransitOrder.
     """
 
     model = TransitCargo
-    extra = 0
     fields = (
         "category",
         "description",
@@ -74,15 +104,15 @@ class TransitCargoInline(admin.TabularInline):
         "is_fragile",
         "is_hazardous",
     )
+    readonly_fields = fields
 
 
-class CargoDocumentInline(admin.TabularInline):
+class CargoDocumentInline(_ReadOnlyInline):
     """
-    Inline admin for documents attached to a TransitOrder.
+    Read-only inline for documents attached to a TransitOrder.
     """
 
     model = CargoDocument
-    extra = 0
     fields = (
         "doc_type",
         "name",
@@ -92,21 +122,73 @@ class CargoDocumentInline(admin.TabularInline):
         "uploaded_by",
         "is_verified",
     )
+    readonly_fields = fields
 
 
-class OrderStatusEventInline(admin.TabularInline):
+class OrderStatusEventInline(_ReadOnlyInline):
     """
     Read-only inline audit trail of TransitOrder status transitions.
     """
 
     model = OrderStatusEvent
-    extra = 0
-    can_delete = False
-    fields = ("from_status", "to_status", "actor", "role", "reason", "created")
+    fields = (
+        "event",
+        "from_status",
+        "to_status",
+        "actor",
+        "actor_type",
+        "caused_by",
+        "reason",
+        "created",
+    )
     readonly_fields = fields
 
-    def has_add_permission(self, request, obj=None):
-        return False
+
+class OrderReviewInline(admin.TabularInline):
+    """
+    Inline ops-review triage records attached to a TransitOrder.
+    """
+
+    model = OrderReview
+    extra = 0
+    fields = ("reason", "status", "reviewer", "notes", "reviewed_at")
+
+
+class TransitOrderInline(_ReadOnlyInline):
+    """
+    Read-only inline listing TransitOrders booked on a TransitTrip.
+    """
+
+    model = TransitOrder
+    fields = (
+        "id",
+        "shipper",
+        "recipient_name",
+        "status",
+        "payment_timing",
+        "total_weight_kg",
+        "price",
+        "created",
+    )
+    readonly_fields = fields
+
+
+class TripStatusEventInline(_ReadOnlyInline):
+    """
+    Read-only inline audit trail of TransitTrip status transitions.
+    """
+
+    model = TripStatusEvent
+    fields = (
+        "event",
+        "from_status",
+        "to_status",
+        "actor",
+        "actor_type",
+        "reason",
+        "created",
+    )
+    readonly_fields = fields
 
 
 @admin.register(TransitAddress, site=private_admin_site)
@@ -134,6 +216,29 @@ class TransitAddressAdmin(gis_admin.GISModelAdmin):
     )
     list_filter = ("country", "state", "city")
     readonly_fields = ("created", "modified")
+    fieldsets = (
+        (
+            _("Address"),
+            {
+                "fields": (
+                    "address_line_1",
+                    "address_line_2",
+                    "city",
+                    "state",
+                    "postal_code",
+                    "country",
+                )
+            },
+        ),
+        (
+            _("Geolocation"),
+            {"fields": ("point", "geocoder_place_id")},
+        ),
+        (
+            _("Audit"),
+            {"fields": ("created", "modified")},
+        ),
+    )
 
     def get_readonly_fields(self, request, obj=None):
         if obj and obj.is_referenced():
@@ -170,6 +275,24 @@ class CargoCategoryAdmin(admin.ModelAdmin):
     )
     search_fields = ("code", "name")
     readonly_fields = ("created", "modified")
+    fieldsets = (
+        (
+            _("Category"),
+            {"fields": ("code", "name", "description", "is_active")},
+        ),
+        (
+            _("Compliance Flags"),
+            {
+                "fields": (
+                    "is_hazardous",
+                    "is_perishable",
+                    "requires_description",
+                    "requires_review",
+                )
+            },
+        ),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
 
 
 @admin.register(Vehicle, site=private_admin_site)
@@ -189,12 +312,27 @@ class VehicleAdmin(admin.ModelAdmin):
     list_filter = ("is_active",)
     search_fields = ("registration_number", "make_model")
     readonly_fields = ("created", "modified")
+    fieldsets = (
+        (
+            _("Vehicle"),
+            {
+                "fields": (
+                    "owner",
+                    "registration_number",
+                    "make_model",
+                    "capacity_weight_kg",
+                    "is_active",
+                )
+            },
+        ),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
 
 
 @admin.register(TransitTrip, site=private_admin_site)
-class TransitTripAdmin(gis_admin.GISModelAdmin):
+class TransitTripAdmin(ReadOnlyAdmin, gis_admin.GISModelAdmin):
     """
-    Admin configuration for driver-published TransitTrip records.
+    Read-only admin configuration for driver-published TransitTrip records.
     """
 
     list_display = (
@@ -211,13 +349,68 @@ class TransitTripAdmin(gis_admin.GISModelAdmin):
     )
     list_filter = ("status", "allows_hazardous", "departure_at")
     search_fields = ("id", "vehicle__registration_number")
-    readonly_fields = ("created", "modified")
+    fieldsets = (
+        (
+            _("Assignment & Status"),
+            {"fields": ("driver", "vehicle", "status", "allows_hazardous")},
+        ),
+        (
+            _("Route & Schedule"),
+            {
+                "fields": (
+                    "origin",
+                    "destination",
+                    "path",
+                    "departure_at",
+                    "eta",
+                    "max_detour_km",
+                )
+            },
+        ),
+        (
+            _("Capacity & Pricing"),
+            {
+                "fields": (
+                    "total_weight_kg",
+                    "remaining_weight_kg",
+                    "price_per_kg",
+                    "excluded_categories",
+                )
+            },
+        ),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
+    inlines = [TransitOrderInline, TripStatusEventInline]
+    actions = ("cancel_selected_trips",)
+
+    @admin.action(description=_("Cancel selected trips (cascade orders)"))
+    def cancel_selected_trips(self, request, queryset):
+        """
+        Cancel selected trips via ``TripService.cancel`` without direct status writes.
+        """
+        cancelled = 0
+        for trip in queryset:
+            result = TripService.cancel(
+                trip.pk,
+                driver=trip.driver,
+                reason="Cancelled via Django admin",
+            )
+            if result.success:
+                cancelled += 1
+        self.message_user(
+            request,
+            _(f"Cancelled {cancelled} of {queryset.count()} selected trip(s)."),
+            level=messages.INFO,
+        )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(TransitOrder, site=private_admin_site)
-class TransitOrderAdmin(admin.ModelAdmin):
+class TransitOrderAdmin(ReadOnlyAdmin):
     """
-    Admin configuration for TransitOrder with ops-review queue filtering.
+    Read-only admin configuration for TransitOrder with ops-review queue filtering.
     """
 
     list_display = (
@@ -227,28 +420,112 @@ class TransitOrderAdmin(admin.ModelAdmin):
         "recipient_name",
         "recipient_phone",
         "status",
+        "payment_timing",
         "total_weight_kg",
         "price",
-        "needs_ops_review",
-        "reviewed_at",
-        "hold_expires_at",
+        "request_expires_at",
         "created",
     )
-    list_filter = (OpsReviewQueueFilter, "status", "needs_ops_review", "created")
+    list_filter = (OpsReviewQueueFilter, "status", "payment_timing", "created")
     search_fields = (
         "id",
         "recipient_name",
         "recipient_phone",
         "idempotency_key",
     )
-    readonly_fields = ("created", "modified", "delivery_otp")
-    inlines = [TransitCargoInline, CargoDocumentInline, OrderStatusEventInline]
+    fieldsets = (
+        (
+            _("Booking & Status"),
+            {
+                "fields": (
+                    "trip",
+                    "shipper",
+                    "status",
+                    "payment_timing",
+                    "cancelled_by",
+                    "idempotency_key",
+                )
+            },
+        ),
+        (
+            _("Recipient Snapshot"),
+            {"fields": ("recipient", "recipient_name", "recipient_phone")},
+        ),
+        (
+            _("Route & Commercials"),
+            {"fields": ("pickup", "drop", "total_weight_kg", "price")},
+        ),
+        (
+            _("Deadlines & Milestones"),
+            {
+                "fields": (
+                    "payment_expires_at",
+                    "request_expires_at",
+                    "payment_due_at",
+                    "picked_up_at",
+                    "delivered_at",
+                )
+            },
+        ),
+        (_("OTP Hashes"), {"fields": ("pickup_otp", "delivery_otp")}),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
+    inlines = [
+        TransitCargoInline,
+        CargoDocumentInline,
+        OrderReviewInline,
+        OrderStatusEventInline,
+    ]
+    actions = ("expire_selected_orders", "cancel_selected_orders")
+
+    @admin.action(description=_("Expire selected requested orders"))
+    def expire_selected_orders(self, request, queryset):
+        """
+        Expire selected requested orders via ``OrderService.expire_request``.
+        """
+        expired = 0
+        for order in queryset:
+            result = OrderService.expire_request(
+                order.pk,
+                reason="Expired via Django admin",
+            )
+            if result.success:
+                expired += 1
+        self.message_user(
+            request,
+            _(f"Expired {expired} of {queryset.count()} selected order(s)."),
+            level=messages.INFO,
+        )
+
+    @admin.action(description=_("Cancel selected orders"))
+    def cancel_selected_orders(self, request, queryset):
+        """
+        Cancel selected orders via ``OrderService.cancel``.
+        """
+        cancelled = 0
+        for order in queryset:
+            result = OrderService.cancel(
+                order.pk,
+                actor=order.shipper,
+                actor_type=OrderEventRole.SHIPPER,
+                reason="Cancelled via Django admin",
+            )
+            if result.success:
+                cancelled += 1
+        self.message_user(
+            request,
+            _(f"Cancelled {cancelled} of {queryset.count()} selected order(s)."),
+            level=messages.INFO,
+        )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(TransitCargo, site=private_admin_site)
-class TransitCargoAdmin(admin.ModelAdmin):
+class TransitCargoAdmin(ReadOnlyAdmin):
     """
-    Standalone admin configuration for TransitCargo items.
+    Read-only standalone admin configuration for TransitCargo items.
     """
 
     list_display = (
@@ -264,13 +541,35 @@ class TransitCargoAdmin(admin.ModelAdmin):
     )
     list_filter = ("category", "is_fragile", "is_hazardous")
     search_fields = ("description", "order__id")
-    readonly_fields = ("created", "modified")
+    fieldsets = (
+        (
+            _("Cargo"),
+            {"fields": ("order", "category", "description")},
+        ),
+        (
+            _("Metrics & Flags"),
+            {
+                "fields": (
+                    "weight_kg",
+                    "pieces",
+                    "declared_value",
+                    "currency",
+                    "is_fragile",
+                    "is_hazardous",
+                )
+            },
+        ),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(CargoDocument, site=private_admin_site)
-class CargoDocumentAdmin(admin.ModelAdmin):
+class CargoDocumentAdmin(ReadOnlyAdmin):
     """
-    Admin configuration for CargoDocument uploads.
+    Read-only admin configuration for CargoDocument uploads.
     """
 
     list_display = (
@@ -286,7 +585,54 @@ class CargoDocumentAdmin(admin.ModelAdmin):
     )
     list_filter = ("doc_type", "is_verified")
     search_fields = ("name", "reference_number", "order__id")
+    fieldsets = (
+        (
+            _("Document"),
+            {
+                "fields": (
+                    "order",
+                    "cargo",
+                    "doc_type",
+                    "name",
+                    "reference_number",
+                    "file",
+                )
+            },
+        ),
+        (
+            _("Verification"),
+            {"fields": ("uploaded_by", "is_verified", "valid_until")},
+        ),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(OrderReview, site=private_admin_site)
+class OrderReviewAdmin(admin.ModelAdmin):
+    """
+    Writeable operations triage queue for OrderReview records.
+    """
+
+    list_display = (
+        "id",
+        "order",
+        "reason",
+        "status",
+        "reviewer",
+        "reviewed_at",
+        "created",
+    )
+    list_filter = ("status", "reason", "created")
+    search_fields = ("order__id", "notes")
     readonly_fields = ("created", "modified")
+    fieldsets = (
+        (_("Review Target"), {"fields": ("order", "reason", "status")}),
+        (_("Resolution"), {"fields": ("reviewer", "reviewed_at", "notes")}),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
 
 
 @admin.register(OrderStatusEvent, site=private_admin_site)
@@ -298,14 +644,82 @@ class OrderStatusEventAdmin(ReadOnlyAdmin):
     list_display = (
         "id",
         "order",
+        "event",
         "from_status",
         "to_status",
         "actor",
-        "role",
+        "actor_type",
         "created",
     )
-    list_filter = ("role", "to_status", "created")
-    search_fields = ("order__id", "reason")
+    list_filter = ("actor_type", "to_status", "created")
+    search_fields = ("order__id", "event", "reason")
+    fieldsets = (
+        (
+            _("Transition"),
+            {
+                "fields": (
+                    "order",
+                    "event",
+                    "from_status",
+                    "to_status",
+                    "caused_by",
+                    "reason",
+                )
+            },
+        ),
+        (_("Actor"), {"fields": ("actor", "actor_type", "role")}),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(TripStatusEvent, site=private_admin_site)
+class TripStatusEventAdmin(ReadOnlyAdmin):
+    """
+    Read-only, non-deletable admin view for append-only TripStatusEvent logs.
+    """
+
+    list_display = (
+        "id",
+        "trip",
+        "event",
+        "from_status",
+        "to_status",
+        "actor",
+        "actor_type",
+        "created",
+    )
+    list_filter = ("actor_type", "to_status", "created")
+    search_fields = ("trip__id", "event", "reason")
+    fieldsets = (
+        (
+            _("Transition"),
+            {"fields": ("trip", "event", "from_status", "to_status", "reason")},
+        ),
+        (_("Actor"), {"fields": ("actor", "actor_type")}),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(IdempotencyKey, site=private_admin_site)
+class IdempotencyKeyAdmin(ReadOnlyAdmin):
+    """
+    Read-only admin view for stored IdempotencyKey command responses.
+    """
+
+    list_display = ("id", "command", "key", "response_status", "created")
+    list_filter = ("command", "response_status", "created")
+    search_fields = ("key", "command")
+    fieldsets = (
+        (_("Key"), {"fields": ("key", "command")}),
+        (_("Response"), {"fields": ("response_status", "response_body")}),
+        (_("Audit"), {"fields": ("created", "modified")}),
+    )
 
     def has_delete_permission(self, request, obj=None):
         return False

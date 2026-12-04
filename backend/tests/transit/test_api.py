@@ -1,0 +1,247 @@
+"""
+Integration tests for Transit DRF ViewSets (/api/transit/v1/) and Django admin actions.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+from core.apps.crm import get_customer_model
+from core.utils.admin import private_admin_site
+from django.contrib.auth import get_user_model
+from django.contrib.messages.storage.fallback import FallbackStorage
+from django.test import RequestFactory
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.transit import get_transit_order_model, get_transit_trip_model
+from apps.transit.admin import TransitOrderAdmin, TransitTripAdmin
+from apps.transit.constants import OrderStatus, TripStatus
+from apps.transit.factories import TransitOrderFactory, TransitTripFactory
+
+TransitOrder = get_transit_order_model()
+TransitTrip = get_transit_trip_model()
+
+
+def _create_role_customer(
+    *, is_driver: bool = False, is_booker: bool = False, suffix: str = "1"
+):
+    user_model = get_user_model()
+    user, _ = user_model.objects.get_or_create_user(
+        username=f"transit_user_{suffix}",
+        phone_number=f"+91990000{suffix.zfill(4)}",
+    )
+    user.is_driver = is_driver
+    user.is_booker = is_booker
+    user.save(update_fields=["is_driver", "is_booker"])
+    customer, _ = get_customer_model().objects.get_or_create_for_user(user)
+    return user, customer
+
+
+@pytest.mark.django_db
+class TestTransitViewSetsAPI:
+    """
+    Verify /api/transit/v1/ ViewSet endpoints, Idempotency-Key, and permissions.
+    """
+
+    def test_vehicle_address_and_trip_validation(self):
+        """Verify address/vehicle creation, missing Idempotency-Key (400), 404, and 403."""
+        driver_user, _ = _create_role_customer(is_driver=True, suffix="101")
+        booker_user, _ = _create_role_customer(is_booker=True, suffix="102")
+
+        driver_client = APIClient()
+        driver_client.force_authenticate(user=driver_user)
+        booker_client = APIClient()
+        booker_client.force_authenticate(user=booker_user)
+
+        orig_res = driver_client.post(
+            "/api/transit/v1/addresses/",
+            {
+                "address_line_1": "Warehouse A",
+                "city": "Delhi",
+                "state": "DL",
+                "postal_code": "110001",
+                "latitude": 28.6139,
+                "longitude": 77.2090,
+            },
+            format="json",
+        )
+        assert orig_res.status_code == 201
+        origin_id = orig_res.json()["id"]
+
+        dest_res = driver_client.post(
+            "/api/transit/v1/addresses/",
+            {
+                "address_line_1": "Hub B",
+                "city": "Jaipur",
+                "state": "RJ",
+                "postal_code": "302001",
+                "latitude": 26.9124,
+                "longitude": 75.7873,
+            },
+            format="json",
+        )
+        assert dest_res.status_code == 201
+        dest_id = dest_res.json()["id"]
+
+        veh_res = driver_client.post(
+            "/api/transit/v1/vehicles/",
+            {
+                "registration_number": "DL01AB1234",
+                "make_model": "Tata Ace Gold",
+                "capacity_weight_kg": "500.00",
+            },
+            format="json",
+        )
+        assert veh_res.status_code == 201
+        vehicle_id = veh_res.json()["id"]
+
+        now = timezone.now()
+        no_key_res = driver_client.post(
+            "/api/transit/v1/trips/",
+            {
+                "vehicle_id": vehicle_id,
+                "origin_id": origin_id,
+                "destination_id": dest_id,
+                "departure_at": (now + timedelta(hours=4)).isoformat(),
+                "eta": (now + timedelta(hours=10)).isoformat(),
+                "total_weight_kg": "200.00",
+                "price_per_kg": "12.50",
+            },
+            format="json",
+        )
+        assert no_key_res.status_code == 400
+
+        not_found_res = driver_client.post(
+            "/api/transit/v1/trips/",
+            {
+                "vehicle_id": str(uuid.uuid4()),
+                "origin_id": origin_id,
+                "destination_id": dest_id,
+                "departure_at": (now + timedelta(hours=4)).isoformat(),
+                "eta": (now + timedelta(hours=10)).isoformat(),
+                "total_weight_kg": "200.00",
+                "price_per_kg": "12.50",
+            },
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="trip-missing-veh",
+        )
+        assert not_found_res.status_code == 404
+
+        forbidden_trip = booker_client.post(
+            "/api/transit/v1/trips/",
+            {},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-trip-forbid",
+        )
+        assert forbidden_trip.status_code == 403
+
+    def test_end_to_end_trip_order_lifecycle(self):
+        """Create trip and order via API, then execute accept -> pickup -> deliver."""
+        driver_user, driver = _create_role_customer(is_driver=True, suffix="103")
+        booker_user, _ = _create_role_customer(is_booker=True, suffix="104")
+
+        driver_client = APIClient()
+        driver_client.force_authenticate(user=driver_user)
+        booker_client = APIClient()
+        booker_client.force_authenticate(user=booker_user)
+
+        trip = TransitTripFactory(driver=driver)
+        order_res = booker_client.post(
+            "/api/transit/v1/orders/",
+            {
+                "trip_id": str(trip.pk),
+                "pickup_id": str(trip.origin_id),
+                "drop_id": str(trip.destination_id),
+                "total_weight_kg": "50.00",
+                "price": "625.00",
+                "recipient_name": "Ramesh Verma",
+                "recipient_phone": "+919876543211",
+            },
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-ord-1",
+        )
+        assert order_res.status_code == 201
+        order_id = order_res.json()["data"]["order_id"]
+
+        acc_res = driver_client.post(
+            f"/api/transit/v1/orders/{order_id}/accept/",
+            {},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-acc-1",
+        )
+        assert acc_res.status_code == 200
+        pickup_otp = acc_res.json()["data"]["pickup_otp"]
+
+        acc_replay = driver_client.post(
+            f"/api/transit/v1/orders/{order_id}/accept/",
+            {},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-acc-1",
+        )
+        assert acc_replay.status_code == 200
+        assert acc_replay.json()["replayed"] is True
+
+        pick_res = driver_client.post(
+            f"/api/transit/v1/orders/{order_id}/pickup/",
+            {"otp_code": pickup_otp},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-pick-1",
+        )
+        assert pick_res.status_code == 200
+        delivery_otp = pick_res.json()["data"]["delivery_otp"]
+
+        deliv_res = driver_client.post(
+            f"/api/transit/v1/orders/{order_id}/deliver/",
+            {"otp_code": delivery_otp},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-deliv-1",
+        )
+        assert deliv_res.status_code == 200
+        assert deliv_res.json()["status"] == OrderStatus.DELIVERED
+
+
+@pytest.mark.django_db
+class TestTransitAdminReadOnlyAndActions:
+    """
+    Verify major models are read-only in Django admin and actions delegate to services.
+    """
+
+    def test_order_and_trip_admin_are_readonly_and_actions_use_services(self):
+        """ReadOnlyAdmin blocks add/change/delete; admin actions transition via services."""
+        rf = RequestFactory()
+        req = rf.post("/admin/transit/transitorder/")
+        req.user, _ = _create_role_customer(is_driver=True, suffix="201")
+        req.session = {}
+        req._messages = FallbackStorage(req)
+
+        order_admin = TransitOrderAdmin(TransitOrder, private_admin_site)
+        trip_admin = TransitTripAdmin(TransitTrip, private_admin_site)
+
+        assert order_admin.has_add_permission(req) is False
+        assert order_admin.has_change_permission(req) is False
+        assert order_admin.has_delete_permission(req) is False
+        assert trip_admin.has_add_permission(req) is False
+        assert trip_admin.has_change_permission(req) is False
+        assert trip_admin.has_delete_permission(req) is False
+
+        trip = TransitTripFactory(
+            total_weight_kg=Decimal("100.00"),
+            remaining_weight_kg=Decimal("100.00"),
+        )
+        order = TransitOrderFactory(trip=trip, status=OrderStatus.REQUESTED)
+
+        order_admin.expire_selected_orders(
+            req, TransitOrder.available_objects.filter(pk=order.pk)
+        )
+        order.refresh_from_db()
+        assert order.status == OrderStatus.EXPIRED
+
+        trip_admin.cancel_selected_trips(
+            req, TransitTrip.available_objects.filter(pk=trip.pk)
+        )
+        trip.refresh_from_db()
+        assert trip.status == TripStatus.CANCELLED

@@ -13,7 +13,7 @@ from core.config.api_protected import core_tenant_url_mapping, resolve_and_build
 from core.utils.admin import private_admin_site
 from django.conf import settings
 from django.conf.urls.static import static
-from django.urls import path
+from django.urls import include, path
 
 from overrides.api.views import (
     LandingPageView,
@@ -34,6 +34,7 @@ urlpatterns = [
     # Django Admin
     path("admin/", private_admin_site.urls),
     # Backend API Endpoints
+    path("api/transit/v1/", include("apps.transit.api.urls")),
     *resolve_and_build_paths(core_tenant_url_mapping),
 ]
 

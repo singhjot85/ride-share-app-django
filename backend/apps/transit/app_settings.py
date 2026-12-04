@@ -16,5 +16,30 @@ class TransitSettings(BaseSettings):
     MAX_OTP_ATTEMPTS = Settings(
         default=5,
         data_type=int,
-        help_text="Maximum failed delivery OTP verification attempts allowed per order.",
+        help_text="Maximum failed delivery/pickup OTP verification attempts allowed per order.",
+    )
+    OTP_ATTEMPT_WINDOW_SECONDS = Settings(
+        default=86400,
+        data_type=int,
+        help_text="Redis TTL (in seconds) for order OTP failed-attempt counters.",
+    )
+    DEFAULT_PAYMENT_TIMING = Settings(
+        default="pay_after_accept",
+        data_type=str,
+        help_text="Default payment collection timing for newly created TransitOrders.",
+    )
+    PAYMENT_EXPIRY_SECONDS = Settings(
+        default=900,
+        data_type=int,
+        help_text="Seconds before a pay-at-request order expires if payment is not captured.",
+    )
+    REQUEST_EXPIRY_SECONDS = Settings(
+        default=7200,
+        data_type=int,
+        help_text="Seconds before an unaccepted requested order expires.",
+    )
+    PAYMENT_DUE_SECONDS = Settings(
+        default=3600,
+        data_type=int,
+        help_text="Seconds after acceptance before a pay-after-accept order becomes overdue.",
     )

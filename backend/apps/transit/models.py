@@ -77,13 +77,43 @@ class OrderStatusEvent(models_abstract.AbstractOrderStatusEvent):
         swappable = "TRANSIT_ORDER_STATUS_EVENT_MODEL"
 
 
+class TripStatusEvent(models_abstract.AbstractTripStatusEvent):
+    """
+    Concrete swappable TripStatusEvent model.
+    """
+
+    class Meta(models_abstract.AbstractTripStatusEvent.Meta):
+        swappable = "TRANSIT_TRIP_STATUS_EVENT_MODEL"
+
+
+class OrderReview(models_abstract.AbstractOrderReview):
+    """
+    Concrete swappable OrderReview model.
+    """
+
+    class Meta(models_abstract.AbstractOrderReview.Meta):
+        swappable = "TRANSIT_ORDER_REVIEW_MODEL"
+
+
+class IdempotencyKey(models_abstract.AbstractIdempotencyKey):
+    """
+    Concrete swappable IdempotencyKey model.
+    """
+
+    class Meta(models_abstract.AbstractIdempotencyKey.Meta):
+        swappable = "TRANSIT_IDEMPOTENCY_KEY_MODEL"
+
+
 __all__ = [
     "CargoCategory",
     "CargoDocument",
+    "IdempotencyKey",
+    "OrderReview",
     "OrderStatusEvent",
     "TransitAddress",
     "TransitCargo",
     "TransitOrder",
     "TransitTrip",
+    "TripStatusEvent",
     "Vehicle",
 ]

@@ -1,0 +1,104 @@
+"""
+Explicit DRF serializers for Transit API action payloads.
+"""
+
+from __future__ import annotations
+
+from rest_framework import serializers
+
+from apps.transit.constants import OrderEventRole, PaymentTiming
+
+
+class OrderCreateSerializer(serializers.Serializer):
+    """
+    Input payload for creating a new TransitOrder booking.
+    """
+
+    trip_id = serializers.UUIDField()
+    pickup_id = serializers.UUIDField()
+    drop_id = serializers.UUIDField()
+    total_weight_kg = serializers.DecimalField(max_digits=8, decimal_places=2)
+    price = serializers.DecimalField(max_digits=10, decimal_places=2)
+    recipient_name = serializers.CharField(max_length=150)
+    recipient_phone = serializers.CharField(max_length=15)
+    recipient_id = serializers.UUIDField(required=False, allow_null=True)
+    payment_timing = serializers.ChoiceField(
+        choices=PaymentTiming.choices,
+        required=False,
+    )
+
+
+class OrderReasonSerializer(serializers.Serializer):
+    """
+    Optional reason payload for order accept/reject/cancel commands.
+    """
+
+    reason = serializers.CharField(required=False, allow_blank=True, default="")
+    actor_type = serializers.ChoiceField(
+        choices=[OrderEventRole.SHIPPER, OrderEventRole.DRIVER],
+        required=False,
+    )
+
+
+class OrderOTPSerializer(serializers.Serializer):
+    """
+    OTP verification payload for order pickup and delivery commands.
+    """
+
+    otp_code = serializers.CharField(required=False, allow_blank=True, default="")
+    payment_settled = serializers.BooleanField(required=False, default=True)
+    reason = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class TripCreateSerializer(serializers.Serializer):
+    """
+    Input payload for publishing a new open TransitTrip.
+    """
+
+    vehicle_id = serializers.UUIDField()
+    origin_id = serializers.UUIDField()
+    destination_id = serializers.UUIDField()
+    departure_at = serializers.DateTimeField()
+    eta = serializers.DateTimeField()
+    total_weight_kg = serializers.DecimalField(max_digits=8, decimal_places=2)
+    price_per_kg = serializers.DecimalField(max_digits=8, decimal_places=2)
+    max_detour_km = serializers.IntegerField(required=False, default=5, min_value=0)
+    allows_hazardous = serializers.BooleanField(required=False, default=False)
+
+
+class TripActionSerializer(serializers.Serializer):
+    """
+    Optional reason payload for trip depart, complete, and cancel commands.
+    """
+
+    reason = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class VehicleCreateSerializer(serializers.Serializer):
+    """
+    Input payload for registering a stub Vehicle for a driver.
+    """
+
+    registration_number = serializers.CharField(max_length=20)
+    make_model = serializers.CharField(max_length=100)
+    capacity_weight_kg = serializers.DecimalField(max_digits=8, decimal_places=2)
+
+
+class TransitAddressCreateSerializer(serializers.Serializer):
+    """
+    Input payload for creating an immutable TransitAddress with coordinates.
+    """
+
+    address_line_1 = serializers.CharField(max_length=255)
+    address_line_2 = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, default=""
+    )
+    city = serializers.CharField(max_length=100)
+    state = serializers.CharField(max_length=100)
+    postal_code = serializers.CharField(max_length=20)
+    country = serializers.CharField(max_length=2, required=False, default="IN")
+    latitude = serializers.FloatField()
+    longitude = serializers.FloatField()
+    geocoder_place_id = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, default=""
+    )

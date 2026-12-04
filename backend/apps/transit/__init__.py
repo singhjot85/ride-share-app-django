@@ -14,11 +14,14 @@ if typing.TYPE_CHECKING:
     from apps.transit.models_abstract import (
         AbstractCargoCategory,
         AbstractCargoDocument,
+        AbstractIdempotencyKey,
+        AbstractOrderReview,
         AbstractOrderStatusEvent,
         AbstractTransitAddress,
         AbstractTransitCargo,
         AbstractTransitOrder,
         AbstractTransitTrip,
+        AbstractTripStatusEvent,
         AbstractVehicle,
     )
 
@@ -111,15 +114,52 @@ def get_order_status_event_model() -> type["AbstractOrderStatusEvent"]:
     )
 
 
+def get_trip_status_event_model() -> type["AbstractTripStatusEvent"]:
+    """
+    Return the configured TripStatusEvent model resolved from ``settings.TRANSIT_TRIP_STATUS_EVENT_MODEL``.
+    """
+    return typing.cast(
+        type["AbstractTripStatusEvent"],
+        django_apps.get_model(
+            settings.TRANSIT_TRIP_STATUS_EVENT_MODEL, require_ready=False
+        ),
+    )
+
+
+def get_order_review_model() -> type["AbstractOrderReview"]:
+    """
+    Return the configured OrderReview model resolved from ``settings.TRANSIT_ORDER_REVIEW_MODEL``.
+    """
+    return typing.cast(
+        type["AbstractOrderReview"],
+        django_apps.get_model(settings.TRANSIT_ORDER_REVIEW_MODEL, require_ready=False),
+    )
+
+
+def get_idempotency_key_model() -> type["AbstractIdempotencyKey"]:
+    """
+    Return the configured IdempotencyKey model resolved from ``settings.TRANSIT_IDEMPOTENCY_KEY_MODEL``.
+    """
+    return typing.cast(
+        type["AbstractIdempotencyKey"],
+        django_apps.get_model(
+            settings.TRANSIT_IDEMPOTENCY_KEY_MODEL, require_ready=False
+        ),
+    )
+
+
 __all__ = [
     "app_settings",
     "get_cargo_category_model",
     "get_cargo_document_model",
     "get_customer_model",
+    "get_idempotency_key_model",
+    "get_order_review_model",
     "get_order_status_event_model",
     "get_transit_address_model",
     "get_transit_cargo_model",
     "get_transit_order_model",
     "get_transit_trip_model",
+    "get_trip_status_event_model",
     "get_vehicle_model",
 ]
