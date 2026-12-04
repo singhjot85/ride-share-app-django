@@ -9,7 +9,7 @@ OrderReview, Vehicle stub, unreferenced TransitAddress) remain writeable.
 """
 
 from core.utils.admin import ReadOnlyAdmin, private_admin_site
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.gis import admin as gis_admin
 from django.utils.translation import gettext_lazy as _
 
@@ -26,7 +26,8 @@ from apps.transit import (
     get_trip_status_event_model,
     get_vehicle_model,
 )
-from apps.transit.constants import OrderReviewStatus
+from apps.transit.constants import OrderEventRole, OrderReviewStatus
+from apps.transit.services import OrderService, TripService
 
 TransitAddress = get_transit_address_model()
 CargoCategory = get_cargo_category_model()
@@ -380,6 +381,27 @@ class TransitTripAdmin(ReadOnlyAdmin, gis_admin.GISModelAdmin):
         (_("Audit"), {"fields": ("created", "modified")}),
     )
     inlines = [TransitOrderInline, TripStatusEventInline]
+    actions = ("cancel_selected_trips",)
+
+    @admin.action(description=_("Cancel selected trips (cascade orders)"))
+    def cancel_selected_trips(self, request, queryset):
+        """
+        Cancel selected trips via ``TripService.cancel`` without direct status writes.
+        """
+        cancelled = 0
+        for trip in queryset:
+            result = TripService.cancel(
+                trip.pk,
+                driver=trip.driver,
+                reason="Cancelled via Django admin",
+            )
+            if result.success:
+                cancelled += 1
+        self.message_user(
+            request,
+            _(f"Cancelled {cancelled} of {queryset.count()} selected trip(s)."),
+            level=messages.INFO,
+        )
 
     def has_delete_permission(self, request, obj=None):
         return False
@@ -454,6 +476,47 @@ class TransitOrderAdmin(ReadOnlyAdmin):
         OrderReviewInline,
         OrderStatusEventInline,
     ]
+    actions = ("expire_selected_orders", "cancel_selected_orders")
+
+    @admin.action(description=_("Expire selected requested orders"))
+    def expire_selected_orders(self, request, queryset):
+        """
+        Expire selected requested orders via ``OrderService.expire_request``.
+        """
+        expired = 0
+        for order in queryset:
+            result = OrderService.expire_request(
+                order.pk,
+                reason="Expired via Django admin",
+            )
+            if result.success:
+                expired += 1
+        self.message_user(
+            request,
+            _(f"Expired {expired} of {queryset.count()} selected order(s)."),
+            level=messages.INFO,
+        )
+
+    @admin.action(description=_("Cancel selected orders"))
+    def cancel_selected_orders(self, request, queryset):
+        """
+        Cancel selected orders via ``OrderService.cancel``.
+        """
+        cancelled = 0
+        for order in queryset:
+            result = OrderService.cancel(
+                order.pk,
+                actor=order.shipper,
+                actor_type=OrderEventRole.SHIPPER,
+                reason="Cancelled via Django admin",
+            )
+            if result.success:
+                cancelled += 1
+        self.message_user(
+            request,
+            _(f"Cancelled {cancelled} of {queryset.count()} selected order(s)."),
+            level=messages.INFO,
+        )
 
     def has_delete_permission(self, request, obj=None):
         return False
