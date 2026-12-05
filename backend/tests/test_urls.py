@@ -2,9 +2,11 @@
 Unit tests for URL routing and login/landing paths.
 """
 
+from core.apps.users.api.template_views import LoginView, RegisterView, SignupView
+from core.utils.views import SetLanguageView
 from django.urls import resolve, reverse
 
-from overrides.api.views import LandingPageView, LoginView, SetLanguageView, SignupView
+from overrides.api.views import LandingPageView
 
 
 class TestURLRouting:
@@ -31,10 +33,10 @@ class TestURLRouting:
         assert match.func.view_class is SignupView
 
     def test_register_url_resolves(self):
-        """Verify the register path resolves to SignupView."""
+        """Verify the register path resolves to RegisterView."""
         match = resolve("/register/")
         assert match.url_name == "ui-register"
-        assert match.func.view_class is SignupView
+        assert match.func.view_class is RegisterView
 
     def test_set_language_url_resolves(self):
         """Verify the set-language path resolves to SetLanguageView."""

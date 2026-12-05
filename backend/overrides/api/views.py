@@ -13,13 +13,9 @@ from functools import lru_cache
 from typing import Any
 
 from core.apps.crm import get_customer_model
-from core.config.middlewares import JWTCookieAuthenticationMiddleware
-from core.utils.labels import LabelDict
-from core.utils.views import BaseTemplateView
+from core.utils.views import CoreTemplateView, LabelDict
 from django.conf import settings
-from django.contrib.auth import logout as django_logout
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
-from django.views.generic.base import View
+from django.http import HttpRequest, HttpResponse
 
 LOGGER = logging.getLogger(__name__)
 
@@ -104,115 +100,7 @@ def get_language_labels(lang: str = "en") -> dict[str, str]:
     return {}
 
 
-class SetLanguageView(View):
-    """
-    View to persist user language selection in cookies (Layer 2 State Persistence).
-
-    Accepts GET or POST requests with a ``lang`` parameter ('en' or 'hi')
-    and sets persistent cookies on the redirect response.
-    """
-
-    def get(self, request: HttpRequest) -> HttpResponse:
-        """
-        Set language preference via GET query parameters and redirect.
-
-        Args:
-            request (HttpRequest): The incoming HTTP request.
-
-        Returns:
-            HttpResponse: Redirect response with language cookies attached.
-        """
-        lang = request.GET.get("lang", DEFAULT_LANGUAGE)
-        redirect_url = (
-            request.GET.get("next") or request.META.get("HTTP_REFERER") or "/"
-        )
-        return self._build_response(redirect_url, lang)
-
-    def post(self, request: HttpRequest) -> HttpResponse:
-        """
-        Set language preference via POST body and redirect.
-
-        Args:
-            request (HttpRequest): The incoming HTTP request.
-
-        Returns:
-            HttpResponse: Redirect response with language cookies attached.
-        """
-        lang = request.POST.get("lang", DEFAULT_LANGUAGE)
-        redirect_url = (
-            request.GET.get("next") or request.META.get("HTTP_REFERER") or "/"
-        )
-        return self._build_response(redirect_url, lang)
-
-    def _build_response(self, redirect_url: str, lang: str) -> HttpResponse:
-        """
-        Construct redirect response with persistent language cookies.
-
-        Args:
-            redirect_url (str): Destination URL to redirect to.
-            lang (str): Target language code ('en' or 'hi').
-
-        Returns:
-            HttpResponseRedirect: Configured redirect response.
-        """
-        target_lang = lang if lang in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
-        response = HttpResponseRedirect(redirect_url)
-        response.set_cookie(
-            LANGUAGE_COOKIE_NAME,
-            target_lang,
-            max_age=COOKIE_MAX_AGE,
-            samesite="Lax",
-        )
-        response.set_cookie(
-            DJANGO_LANGUAGE_COOKIE_NAME,
-            target_lang,
-            max_age=COOKIE_MAX_AGE,
-            samesite="Lax",
-        )
-        return response
-
-
-class LogoutView(View):
-    """
-    View handling user sign out and session termination.
-
-    Flushes the server-side Django session, drops JWT and identity cookies
-    (access_token, refresh_token, loadshare_jwt, customer_id, sessionid),
-    and redirects the client to the OTP login gateway.
-    """
-
-    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-        """
-        Handle sign out requests across all HTTP verbs by clearing state and redirecting.
-
-        Args:
-            request (HttpRequest): Incoming HTTP request.
-            *args: Variable length argument list.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            HttpResponse: HTTP 302 redirect to the sign-in page with deletion cookies attached.
-        """
-        django_logout(request)
-
-        redirect_url = request.GET.get("next") or "/login/"
-        response = HttpResponseRedirect(redirect_url)
-
-        # Invalidate authentication, tenant, customer, and session cookies
-        response.delete_cookie("access_token", path="/")
-        response.delete_cookie("refresh_token", path="/")
-        response.delete_cookie("loadshare_jwt", path="/")
-        response.delete_cookie("customer_id", path="/")
-        response.delete_cookie("sessionid", path="/")
-        response.delete_cookie("jwt_auth_synced", path="/")
-
-        if hasattr(JWTCookieAuthenticationMiddleware, "clear_auth_cookies"):
-            JWTCookieAuthenticationMiddleware.clear_auth_cookies(response)
-
-        return response
-
-
-class BaseLanguageTemplateView(BaseTemplateView):
+class BaseLanguageTemplateView(CoreTemplateView):
     """
     Base TemplateView providing bilingual context, file-based labels,
     and Layer 2 cookie persistence.
@@ -298,83 +186,6 @@ class BaseLanguageTemplateView(BaseTemplateView):
                 samesite="Lax",
             )
         return response
-
-
-class LoginView(BaseLanguageTemplateView):
-    """
-    Template view serving the project's OTP-only sign-in flow.
-
-    Renders the project-specific authenticated template configured to display
-    the phone/email OTP verification card without username/password fallback.
-    """
-
-    template_name = "views/authenticated_view.jinja"
-    initial_tab: str = "signin"
-    initial_method: str = "otp"
-
-    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-        """
-        Redirect already authenticated users to default destination.
-
-        Args:
-            request: The incoming HTTP request.
-            *args: Positional arguments.
-            **kwargs: Keyword arguments.
-
-        Returns:
-            HttpResponse: Redirect if authenticated, else dispatches request.
-        """
-        if getattr(request, "user", None) and request.user.is_authenticated:
-            default_redirect = getattr(settings, "DEFAULT_REDIRECT", "") or "/"
-            redirect_url = request.GET.get("next") or default_redirect
-            return HttpResponseRedirect(redirect_url)
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        """
-        Assemble template context for the OTP authentication gateway.
-
-        Args:
-            **kwargs: Keyword arguments passed to get_context_data.
-
-        Returns:
-            dict[str, Any]: Template context dictionary configured for OTP login.
-        """
-        context = super().get_context_data(social_urls=False, **kwargs)
-        default_redirect = getattr(settings, "DEFAULT_REDIRECT", "") or "/"
-        next_url = self.request.GET.get("next") or default_redirect
-        context.setdefault("initial_tab", self.initial_tab)
-        context.setdefault("initial_method", "otp")
-        context.setdefault("is_login_view", True)
-        context.setdefault("landing_page_url", default_redirect)
-        context.setdefault("redirect_url", next_url)
-        context.setdefault("page_title", "LoadShare - Sign In")
-        return context
-
-
-class SignupView(LoginView):
-    """
-    Template view serving the project's OTP-based account creation flow.
-
-    Inherits from LoginView but configures the initial tab to 'signup'.
-    """
-
-    initial_tab = "signup"
-
-    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        """
-        Assemble template context for account signup.
-
-        Args:
-            **kwargs: Keyword arguments passed to get_context_data.
-
-        Returns:
-            dict[str, Any]: Template context dictionary configured for OTP signup.
-        """
-        context = super().get_context_data(**kwargs)
-        context["initial_tab"] = "signup"
-        context["page_title"] = "LoadShare - Create Account"
-        return context
 
 
 class LandingPageView(BaseLanguageTemplateView):

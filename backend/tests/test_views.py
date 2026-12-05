@@ -7,6 +7,7 @@ import os
 from datetime import timedelta
 
 import pytest
+from constance.test import override_config
 from core.apps.crm import (
     get_customer_model,
 )
@@ -26,8 +27,6 @@ from overrides.api.views import (
     DJANGO_LANGUAGE_COOKIE_NAME,
     LANGUAGE_COOKIE_NAME,
     LandingPageView,
-    LoginView,
-    SignupView,
     get_language_labels,
 )
 
@@ -118,31 +117,28 @@ class TestLoginView:
     Test LoginView behavior enforcing OTP-only authentication.
     """
 
-    def test_login_view_renders_otp_only(self, rf: RequestFactory):
-        """Verify LoginView displays OTP flow and excludes username/password switcher."""
-        request = rf.get("/login/")
-        request.user = AnonymousUser()
-
-        view = LoginView.as_view()
-        response = view(request)
+    def test_login_view_renders_otp_only(self, client: Client):
+        """Verify /login/ displays OTP flow and excludes username/password switcher."""
+        with override_config(
+            CORE_USERS_ENABLE_PASSWORD_LOGIN=False,
+            CORE_USERS_ENABLE_OTP_LOGIN=True,
+        ):
+            response = client.get("/login/")
 
         assert response.status_code == 200
-        content = response.render().content.decode("utf-8")
+        content = response.content.decode("utf-8")
 
         # Enforces OTP without password/username switcher
         assert "form_otp_login" in content
         assert "form_username_login" not in content
 
-    def test_signup_view_renders_signup_tab(self, rf: RequestFactory):
-        """Verify SignupView configures initial_tab to signup."""
-        request = rf.get("/signup/")
-        request.user = AnonymousUser()
-
-        view = SignupView.as_view()
-        response = view(request)
+    def test_signup_view_renders_signup_tab(self, client: Client):
+        """Verify /signup/ renders the signup flow."""
+        response = client.get("/signup/")
 
         assert response.status_code == 200
-        assert response.context_data["initial_tab"] == "signup"
+        content = response.content.decode("utf-8")
+        assert 'id="btn_otp_signup_submit"' in content
 
     def test_client_get_landing_page_and_login(self, client: Client):
         """Verify full HTTP request-response cycle for root and login URLs."""
@@ -157,24 +153,17 @@ class TestLoginView:
         assert getattr(settings, "LOGIN_REDIRECT_URL", None) == "/"
         assert getattr(settings, "DEFAULT_REDIRECT", "") in ("", "/")
 
-    def test_login_view_respects_next_query_param(self, rf: RequestFactory):
-        """Verify LoginView respects next parameter in query string."""
-        request = rf.get("/login/?next=/dashboard/orders/")
-        request.user = AnonymousUser()
-
-        view = LoginView.as_view()
-        response = view(request)
+    def test_login_view_respects_next_query_param(self, client: Client):
+        """Verify /login/ respects next parameter in query string."""
+        response = client.get("/login/?next=/dashboard/orders/")
         assert response.status_code == 200
-        content = response.render().content.decode("utf-8")
+        content = response.content.decode("utf-8")
         assert 'data-redirect-url="/dashboard/orders/"' in content
 
-    def test_login_view_redirects_authenticated_user(self, rf: RequestFactory, user):
+    def test_login_view_redirects_authenticated_user(self, client: Client, user):
         """Verify already authenticated users navigating to /login/ are redirected to root."""
-        request = rf.get("/login/")
-        request.user = user
-
-        view = LoginView.as_view()
-        response = view(request)
+        client.force_login(user)
+        response = client.get("/login/")
         assert response.status_code == 302
         assert response.url == "/"
 
@@ -364,14 +353,12 @@ class TestSetLanguageView:
     """
 
     def test_set_language_get_sets_cookies_and_redirects(self, client: Client):
-        """Verify GET /set-language/?lang=hi redirects and sets language cookies."""
+        """Verify GET /set-language/?lang=hi redirects and sets the language cookie."""
         response = client.get("/set-language/?lang=hi&next=/")
         assert response.status_code == 302
         assert response.url == "/"
         assert LANGUAGE_COOKIE_NAME in response.cookies
         assert response.cookies[LANGUAGE_COOKIE_NAME].value == "hi"
-        assert DJANGO_LANGUAGE_COOKIE_NAME in response.cookies
-        assert response.cookies[DJANGO_LANGUAGE_COOKIE_NAME].value == "hi"
 
     def test_set_language_post_sets_cookies(self, client: Client):
         """Verify POST /set-language/ with lang=hi sets language cookies."""
@@ -381,10 +368,10 @@ class TestSetLanguageView:
         assert response.cookies[LANGUAGE_COOKIE_NAME].value == "hi"
 
     def test_set_language_invalid_falls_back_to_default(self, client: Client):
-        """Verify invalid language falls back to English ('en')."""
+        """Verify invalid language is ignored without setting the language cookie."""
         response = client.get("/set-language/?lang=invalid_lang&next=/")
         assert response.status_code == 302
-        assert response.cookies[LANGUAGE_COOKIE_NAME].value == "en"
+        assert LANGUAGE_COOKIE_NAME not in response.cookies
 
 
 @pytest.mark.django_db
