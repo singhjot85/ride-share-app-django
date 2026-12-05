@@ -31,23 +31,10 @@ SUPPORTED_LANGUAGES = [
     ("en", "English"),
     ("hi", "हिन्दी"),
 ]
-CONSTANCE_CONFIG = {
-    **CONSTANCE_CONFIG,
-    "CORE_USERS_ENABLE_PASSWORD_LOGIN": (
-        False,
-        "Enable username/password login endpoint.",
-        bool,
-    ),
-    "CORE_USERS_ENABLE_OTP_LOGIN": (
-        True,
-        "Enable phone and email OTP login flows.",
-        bool,
-    ),
-    "CORE_USERS_ENABLE_SOCIAL_LOGIN": (
-        False,
-        "Enable Google and other social logins.",
-        bool,
-    ),
+CORE_USERS_SETTINGS = {
+    "ENABLE_PASSWORD_LOGIN": False,
+    "ENABLE_OTP_LOGIN": True,
+    "ENABLE_SOCIAL_LOGIN": False,
 }
 
 # Resolve installed, shared, and tenant apps using the core app resolver
