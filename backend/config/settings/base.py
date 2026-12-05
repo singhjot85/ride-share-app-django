@@ -24,11 +24,18 @@ MEDIA_URL = "/media/"
 #   Host Project Django Specifics
 # -------------------------------------------------------
 ROOT_URL_PATH = "overrides.api.views.LandingPageView"
-TEMPLATE_URLS = (
-    "config.template_urls"  # shortcut: remove after core template refactor bump
-)
 API_TENANT_PATH = "config.api_urls"
 API_PROTECTED_TENANT_PATH = "config.api_protected"
+LANGUAGE_COOKIE_NAME = "loadshare_lang"
+SUPPORTED_LANGUAGES = [
+    ("en", "English"),
+    ("hi", "हिन्दी"),
+]
+CORE_USERS_SETTINGS = {
+    "ENABLE_PASSWORD_LOGIN": False,
+    "ENABLE_OTP_LOGIN": True,
+    "ENABLE_SOCIAL_LOGIN": False,
+}
 
 # Resolve installed, shared, and tenant apps using the core app resolver
 RESOLVED_APPS = resolve_apps(
