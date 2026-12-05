@@ -23,8 +23,12 @@ MEDIA_URL = "/media/"
 # -------------------------------------------------------
 #   Host Project Django Specifics
 # -------------------------------------------------------
-ROOT_URLCONF = "config.urls"
-PUBLIC_SCHEMA_URLCONF = "config.public_urls"
+ROOT_URL_PATH = "overrides.api.views.LandingPageView"
+TEMPLATE_URLS = (
+    "config.template_urls"  # shortcut: remove after core template refactor bump
+)
+API_TENANT_PATH = "config.api_urls"
+API_PROTECTED_TENANT_PATH = "config.api_protected"
 
 # Resolve installed, shared, and tenant apps using the core app resolver
 RESOLVED_APPS = resolve_apps(

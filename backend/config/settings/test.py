@@ -6,7 +6,6 @@ from core.config.settings.test import *  # noqa: F401
 from config.settings.base import MIGRATION_MODULES  # noqa: F401
 
 TENANT_SCHEMA_NAME = "test_core"
-ROOT_URLCONF = "config.urls"
 
 if "overrides" not in PROJECT_APPS:
     PROJECT_APPS = [*PROJECT_APPS, "overrides"]
