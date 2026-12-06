@@ -326,8 +326,8 @@ class TestVehicleAndAddressEndpoints:
         fuzzy_res = client.get("/api/transit/v1/addresses/fuzzy-search/?q=Jaipur")
         assert fuzzy_res.status_code == 501
 
-    def test_transit_address_admin_add_renders_carto_map_widget(self):
-        """Verify /admin/transit/transitaddress/add/ renders CartoOSMWidget without TemplateDoesNotExist."""
+    def test_transit_address_admin_add_renders_custom_map_widget(self):
+        """Verify /admin/transit/transitaddress/add/ renders CustomTileOSMWidget without TemplateDoesNotExist."""
         admin_user, _ = get_user_model().objects.get_or_create_superuser(
             username="transit_admin_map_test",
             phone_number="+919900009999",
@@ -337,4 +337,4 @@ class TestVehicleAndAddressEndpoints:
         client.force_login(admin_user)
         res = client.get("/admin/transit/transitaddress/add/")
         assert res.status_code == 200
-        assert "basemaps.cartocdn.com/light_all" in res.content.decode("utf-8")
+        assert "tile.openstreetmap.de" in res.content.decode("utf-8")

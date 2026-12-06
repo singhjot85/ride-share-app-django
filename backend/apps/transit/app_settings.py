@@ -43,3 +43,8 @@ class TransitSettings(BaseSettings):
         data_type=int,
         help_text="Seconds after acceptance before a pay-after-accept order becomes overdue.",
     )
+    MAP_TILE_URL = Settings(
+        default="https://tile.openstreetmap.de/{z}/{x}/{y}.png",
+        data_type=str,
+        help_text="XYZ raster tile URL template used by GeoDjango admin map widgets.",
+    )

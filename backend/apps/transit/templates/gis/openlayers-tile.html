@@ -10,8 +10,8 @@ options['default_zoom'] = {{ default_zoom|unlocalize }};
 {% block base_layer %}
 var base_layer = new ol.layer.Tile({
     source: new ol.source.XYZ({
-        url: "https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-        attributions: "&copy; OpenStreetMap contributors &copy; CARTO"
+        url: "{{ map_tile_url|escapejs }}",
+        attributions: "&copy; OpenStreetMap contributors"
     })
 });
 {% endblock base_layer %}
