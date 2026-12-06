@@ -1,0 +1,42 @@
+[
+    {
+        "address_line_1": "Plot 42, Vishwakarma Transport Nagar",
+        "address_line_2": "NH-48 Bypass",
+        "city": "Jaipur",
+        "state": "Rajasthan",
+        "postal_code": "302013",
+        "country": "IN",
+        "point": "SRID=4326;POINT(75.7789 26.9855)",
+        "geocoder_place_id": "seed_jaipur_vki_hub"
+    },
+    {
+        "address_line_1": "Gate 3, Okhla Industrial Estate Phase II",
+        "address_line_2": "Near ICD Tughlakabad",
+        "city": "New Delhi",
+        "state": "Delhi",
+        "postal_code": "110020",
+        "country": "IN",
+        "point": "SRID=4326;POINT(77.2732 28.5355)",
+        "geocoder_place_id": "seed_delhi_okhla_hub"
+    },
+    {
+        "address_line_1": "Bhiwandi Logistics Park, Mankoli Naka",
+        "address_line_2": "Mumbai-Nashik Highway",
+        "city": "Bhiwandi",
+        "state": "Maharashtra",
+        "postal_code": "421302",
+        "country": "IN",
+        "point": "SRID=4326;POINT(73.0582 19.2813)",
+        "geocoder_place_id": "seed_mumbai_bhiwandi_hub"
+    },
+    {
+        "address_line_1": "Chakan MIDC Phase II, Plot B-18",
+        "address_line_2": "Pune-Nashik Road",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "postal_code": "410501",
+        "country": "IN",
+        "point": "SRID=4326;POINT(73.8567 18.7606)",
+        "geocoder_place_id": "seed_pune_chakan_hub"
+    }
+]

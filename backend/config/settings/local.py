@@ -17,6 +17,8 @@ STORAGES = {
     },
 }
 
+DISABLE_SENSITIVE_CONTENT_FILTER = True
+
 # -----------------------------
 #   Local Middlewares
 # -----------------------------
