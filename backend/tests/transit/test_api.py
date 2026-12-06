@@ -13,7 +13,7 @@ from core.apps.crm import get_customer_model
 from core.utils.admin import private_admin_site
 from django.contrib.auth import get_user_model
 from django.contrib.messages.storage.fallback import FallbackStorage
-from django.test import RequestFactory
+from django.test import Client, RequestFactory
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -325,3 +325,16 @@ class TestVehicleAndAddressEndpoints:
 
         fuzzy_res = client.get("/api/transit/v1/addresses/fuzzy-search/?q=Jaipur")
         assert fuzzy_res.status_code == 501
+
+    def test_transit_address_admin_add_renders_carto_map_widget(self):
+        """Verify /admin/transit/transitaddress/add/ renders CartoOSMWidget without TemplateDoesNotExist."""
+        admin_user, _ = get_user_model().objects.get_or_create_superuser(
+            username="transit_admin_map_test",
+            phone_number="+919900009999",
+            password=None,
+        )
+        client = Client()
+        client.force_login(admin_user)
+        res = client.get("/admin/transit/transitaddress/add/")
+        assert res.status_code == 200
+        assert "basemaps.cartocdn.com/light_all" in res.content.decode("utf-8")

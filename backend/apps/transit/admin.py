@@ -10,7 +10,7 @@ OrderReview, Vehicle stub, unreferenced TransitAddress) remain writeable.
 
 from core.utils.admin import ReadOnlyAdmin, private_admin_site
 from django.contrib import admin, messages
-from django.contrib.gis import admin as gis_admin
+from django.contrib.gis import admin as gis_admin, forms as gis_forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.transit import (
@@ -191,11 +191,22 @@ class TripStatusEventInline(_ReadOnlyInline):
     readonly_fields = fields
 
 
+class CartoOSMWidget(gis_forms.OSMWidget):
+    """OpenLayers widget using CartoDB Positron tiles instead of blocked OSM tiles."""
+
+    template_name = "gis/openlayers-carto.html"
+    default_lon = 77.2090
+    default_lat = 28.6139
+    default_zoom = 5
+
+
 @admin.register(TransitAddress, site=private_admin_site)
 class TransitAddressAdmin(gis_admin.GISModelAdmin):
     """
     Admin configuration for TransitAddress enforcing immutability once referenced.
     """
+
+    gis_widget = CartoOSMWidget
 
     list_display = (
         "id",
@@ -334,6 +345,8 @@ class TransitTripAdmin(ReadOnlyAdmin, gis_admin.GISModelAdmin):
     """
     Read-only admin configuration for driver-published TransitTrip records.
     """
+
+    gis_widget = CartoOSMWidget
 
     list_display = (
         "id",
