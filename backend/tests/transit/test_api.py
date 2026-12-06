@@ -13,14 +13,18 @@ from core.apps.crm import get_customer_model
 from core.utils.admin import private_admin_site
 from django.contrib.auth import get_user_model
 from django.contrib.messages.storage.fallback import FallbackStorage
-from django.test import RequestFactory
+from django.test import Client, RequestFactory
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.transit import get_transit_order_model, get_transit_trip_model
 from apps.transit.admin import TransitOrderAdmin, TransitTripAdmin
 from apps.transit.constants import OrderStatus, TripStatus
-from apps.transit.factories import TransitOrderFactory, TransitTripFactory
+from apps.transit.factories import (
+    TransitOrderFactory,
+    TransitTripFactory,
+    VehicleFactory,
+)
 
 TransitOrder = get_transit_order_model()
 TransitTrip = get_transit_trip_model()
@@ -245,3 +249,92 @@ class TestTransitAdminReadOnlyAndActions:
         )
         trip.refresh_from_db()
         assert trip.status == TripStatus.CANCELLED
+
+
+@pytest.mark.django_db
+class TestVehicleAndAddressEndpoints:
+    """Verify Vehicle list/retrieve scoping and TransitAddress retrieve/create/fuzzy-search."""
+
+    def test_vehicle_list_and_retrieve_scoped_to_owner(self):
+        """Drivers can list/retrieve own vehicles; querying another customer returns 403/404."""
+        driver_user, driver_cust = _create_role_customer(is_driver=True, suffix="301")
+        _, other_cust = _create_role_customer(is_driver=True, suffix="302")
+        own_vehicle = VehicleFactory(
+            owner=driver_cust, registration_number="RJ14TEST01"
+        )
+        other_vehicle = VehicleFactory(
+            owner=other_cust, registration_number="RJ14TEST02"
+        )
+
+        client = APIClient()
+        client.force_authenticate(user=driver_user)
+
+        list_res = client.get("/api/transit/v1/vehicles/")
+        assert list_res.status_code == 200
+        ids = [item["id"] for item in list_res.json()]
+        assert str(own_vehicle.pk) in ids
+        assert str(other_vehicle.pk) not in ids
+
+        own_filter_res = client.get(
+            f"/api/transit/v1/vehicles/?customer={driver_cust.pk}"
+        )
+        assert own_filter_res.status_code == 200
+        assert [item["id"] for item in own_filter_res.json()] == [str(own_vehicle.pk)]
+
+        other_filter_res = client.get(
+            f"/api/transit/v1/vehicles/?customer={other_cust.pk}"
+        )
+        assert other_filter_res.status_code == 403
+
+        assert (
+            client.get(f"/api/transit/v1/vehicles/{own_vehicle.pk}/").status_code == 200
+        )
+        assert (
+            client.get(f"/api/transit/v1/vehicles/{other_vehicle.pk}/").status_code
+            == 404
+        )
+
+    def test_address_create_retrieve_and_fuzzy_search_stub(self):
+        """Authenticated users can create/retrieve TransitAddress; fuzzy-search returns 501."""
+        user, _ = _create_role_customer(is_booker=True, suffix="303")
+        client = APIClient()
+        client.force_authenticate(user=user)
+
+        create_res = client.post(
+            "/api/transit/v1/addresses/",
+            {
+                "address_line_1": "Plot 10, Transport Nagar",
+                "city": "Jaipur",
+                "state": "Rajasthan",
+                "postal_code": "302003",
+                "country": "IN",
+                "latitude": 26.9124,
+                "longitude": 75.7873,
+            },
+            format="json",
+        )
+        assert create_res.status_code == 201
+        addr_id = create_res.json()["id"]
+
+        get_res = client.get(f"/api/transit/v1/addresses/{addr_id}/")
+        assert get_res.status_code == 200
+        body = get_res.json()
+        assert body["city"] == "Jaipur"
+        assert body["latitude"] == pytest.approx(26.9124)
+        assert body["longitude"] == pytest.approx(75.7873)
+
+        fuzzy_res = client.get("/api/transit/v1/addresses/fuzzy-search/?q=Jaipur")
+        assert fuzzy_res.status_code == 501
+
+    def test_transit_address_admin_add_renders_custom_map_widget(self):
+        """Verify /admin/transit/transitaddress/add/ renders CustomTileOSMWidget without TemplateDoesNotExist."""
+        admin_user, _ = get_user_model().objects.get_or_create_superuser(
+            username="transit_admin_map_test",
+            phone_number="+919900009999",
+            password=None,
+        )
+        client = Client()
+        client.force_login(admin_user)
+        res = client.get("/admin/transit/transitaddress/add/")
+        assert res.status_code == 200
+        assert "tile.openstreetmap.de" in res.content.decode("utf-8")

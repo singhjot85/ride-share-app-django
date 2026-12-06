@@ -6,7 +6,9 @@
         "phone_number": "+919876543200",
         "first_name": "LoadShare",
         "last_name": "Admin",
-        "create_superuser": true
+        "create_superuser": true,
+        "is_booker": true,
+        "is_driver": true
     },
     {
         "username": "driver_rajesh",
@@ -14,7 +16,9 @@
         "email": "rajesh@example.com",
         "phone_number": "+919876543210",
         "first_name": "Rajesh",
-        "last_name": "Kumar"
+        "last_name": "Kumar",
+        "is_driver": true,
+        "is_booker": false
     },
     {
         "username": "sender_priya",
@@ -22,7 +26,9 @@
         "email": "priya@example.com",
         "phone_number": "+919876543211",
         "first_name": "Priya",
-        "last_name": "Sharma"
+        "last_name": "Sharma",
+        "is_booker": true,
+        "is_driver": false
     },
     {
         "username": "sender_vikram",
@@ -30,6 +36,8 @@
         "email": "vikram@example.com",
         "phone_number": "+919876543212",
         "first_name": "Vikram",
-        "last_name": "Singh"
+        "last_name": "Singh",
+        "is_booker": true,
+        "is_driver": false
     }
 ]

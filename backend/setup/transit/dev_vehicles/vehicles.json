@@ -1,0 +1,26 @@
+[
+    {
+        "owner": {
+            "$ref": {
+                "first_name": "Rajesh",
+                "last_name": "Kumar"
+            }
+        },
+        "registration_number": "RJ14GB4821",
+        "make_model": "Tata Prima 5530.S",
+        "capacity_weight_kg": "12000.00",
+        "is_active": true
+    },
+    {
+        "owner": {
+            "$ref": {
+                "first_name": "Rajesh",
+                "last_name": "Kumar"
+            }
+        },
+        "registration_number": "RJ14GC9012",
+        "make_model": "Ashok Leyland Ecomet 1615",
+        "capacity_weight_kg": "7500.00",
+        "is_active": true
+    }
+]

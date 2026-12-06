@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from apps.transit import get_transit_address_model, get_vehicle_model
 from apps.transit.constants import OrderEventRole, PaymentTiming
 
 
@@ -74,6 +75,24 @@ class TripActionSerializer(serializers.Serializer):
     reason = serializers.CharField(required=False, allow_blank=True, default="")
 
 
+class VehicleSerializer(serializers.ModelSerializer):
+    """Read-only serializer for Vehicle retrieve and list responses."""
+
+    class Meta:
+        model = get_vehicle_model()
+        fields = (
+            "id",
+            "owner",
+            "registration_number",
+            "make_model",
+            "capacity_weight_kg",
+            "is_active",
+            "created",
+            "modified",
+        )
+        read_only_fields = fields
+
+
 class VehicleCreateSerializer(serializers.Serializer):
     """
     Input payload for registering a stub Vehicle for a driver.
@@ -82,6 +101,41 @@ class VehicleCreateSerializer(serializers.Serializer):
     registration_number = serializers.CharField(max_length=20)
     make_model = serializers.CharField(max_length=100)
     capacity_weight_kg = serializers.DecimalField(max_digits=8, decimal_places=2)
+
+
+class TransitAddressSerializer(serializers.ModelSerializer):
+    """Read-only serializer for TransitAddress retrieve and create responses."""
+
+    latitude = serializers.SerializerMethodField()
+    longitude = serializers.SerializerMethodField()
+
+    class Meta:
+        model = get_transit_address_model()
+        fields = (
+            "id",
+            "address_line_1",
+            "address_line_2",
+            "city",
+            "state",
+            "postal_code",
+            "country",
+            "latitude",
+            "longitude",
+            "geocoder_place_id",
+            "created",
+            "modified",
+        )
+        read_only_fields = fields
+
+    @staticmethod
+    def get_latitude(obj) -> float | None:
+        """Return WGS84 latitude from the GeoDjango point."""
+        return obj.point.y if obj.point else None
+
+    @staticmethod
+    def get_longitude(obj) -> float | None:
+        """Return WGS84 longitude from the GeoDjango point."""
+        return obj.point.x if obj.point else None
 
 
 class TransitAddressCreateSerializer(serializers.Serializer):

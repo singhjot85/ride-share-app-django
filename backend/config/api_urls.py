@@ -7,7 +7,7 @@ from core.utils.urls import resolve_and_build_paths
 
 host_api_url_mapping = (
     *core_tenant_url_mapping,
-    ("apps.transit.api.urls", "transit/v1"),
+    ("apps.transit.api.urls", "transit"),
 )
 
 urlpatterns = resolve_and_build_paths(host_api_url_mapping)

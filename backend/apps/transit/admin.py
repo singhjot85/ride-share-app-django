@@ -10,10 +10,11 @@ OrderReview, Vehicle stub, unreferenced TransitAddress) remain writeable.
 
 from core.utils.admin import ReadOnlyAdmin, private_admin_site
 from django.contrib import admin, messages
-from django.contrib.gis import admin as gis_admin
+from django.contrib.gis import admin as gis_admin, forms as gis_forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.transit import (
+    app_settings,
     get_cargo_category_model,
     get_cargo_document_model,
     get_idempotency_key_model,
@@ -191,11 +192,28 @@ class TripStatusEventInline(_ReadOnlyInline):
     readonly_fields = fields
 
 
+class CustomTileOSMWidget(gis_forms.OSMWidget):
+    """OpenLayers widget using configurable XYZ raster tiles from ``app_settings``."""
+
+    template_name = "gis/openlayers-tile.html"
+    default_lon = 77.2090
+    default_lat = 28.6139
+    default_zoom = 5
+
+    def get_context(self, name, value, attrs):
+        """Inject ``map_tile_url`` from ``apps.transit.app_settings``."""
+        context = super().get_context(name, value, attrs)
+        context["map_tile_url"] = app_settings.MAP_TILE_URL
+        return context
+
+
 @admin.register(TransitAddress, site=private_admin_site)
 class TransitAddressAdmin(gis_admin.GISModelAdmin):
     """
     Admin configuration for TransitAddress enforcing immutability once referenced.
     """
+
+    gis_widget = CustomTileOSMWidget
 
     list_display = (
         "id",
@@ -334,6 +352,8 @@ class TransitTripAdmin(ReadOnlyAdmin, gis_admin.GISModelAdmin):
     """
     Read-only admin configuration for driver-published TransitTrip records.
     """
+
+    gis_widget = CustomTileOSMWidget
 
     list_display = (
         "id",

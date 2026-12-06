@@ -46,14 +46,16 @@ repos:
         name: djLint Formatter (Jinja)
         types_or: [html, jinja]
         args: ["--profile=jinja"]
+        exclude: 'templates/.*\.html$'
       - id: djlint-jinja
         name: djLint Linter (Jinja)
+        exclude: 'templates/.*\.html$'
       - id: djlint-reformat-django
         name: djLint Re-Formatter (Django)
-        exclude: '^frontend/index\.html$'
+        exclude: '^(frontend/index\.html|.*templates/.*\.html)$'
       - id: djlint-django
         name: djLint Linter (Django)
-        exclude: '^frontend/index\.html$'
+        exclude: '^(frontend/index\.html|.*templates/.*\.html)$'
 
   # Check for any secrete leak(s) inside repo
   - repo: https://github.com/Yelp/detect-secrets

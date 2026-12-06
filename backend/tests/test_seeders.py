@@ -22,6 +22,8 @@ from core.libraries.seeder.runner import SeedDevelopmentData
 from django.conf import settings
 from django.contrib.auth import get_user_model
 
+from apps.transit import get_transit_address_model, get_vehicle_model
+
 SETUP_DIR = Path(settings.BASE_DIR) / "setup"
 CRM_CUSTOMER_FILES = list((SETUP_DIR / "crm" / "dev_customer").glob("*.json"))
 
@@ -105,6 +107,7 @@ class TestHostSeederExecution:
         assert "setup.users.seeders" in names
         assert "setup.crm.seeder" in names
         assert "setup.invoices.seeder" in names
+        assert "setup.transit.seeder" in names
 
     def test_seeder_runner_persists_records(self):
         """Verify SeedDevelopmentData executes without errors and persists records."""
@@ -118,7 +121,13 @@ class TestHostSeederExecution:
         CustomerAddress = get_customer_address_model()
         BillingOrg = get_billing_organization_model()
 
-        assert User.objects.filter(username="driver_rajesh").exists()
+        driver = User.objects.get(username="driver_rajesh")
+        assert driver.is_driver is True
+        assert driver.is_booker is False
+        sender = User.objects.get(username="sender_priya")
+        assert sender.is_booker is True
+        assert sender.is_driver is False
+
         customer = Customer.objects.filter(
             first_name="Rajesh", last_name="Kumar"
         ).first()
@@ -131,6 +140,15 @@ class TestHostSeederExecution:
         ).exists()
         assert CustomerAddress.objects.filter(customer=customer, city="Jaipur").exists()
         assert BillingOrg.objects.filter(billing_suffix="LS").exists()
+
+        TransitAddress = get_transit_address_model()
+        Vehicle = get_vehicle_model()
+        assert TransitAddress.available_objects.filter(
+            geocoder_place_id="seed_jaipur_vki_hub"
+        ).exists()
+        assert Vehicle.available_objects.filter(
+            owner=customer, registration_number="RJ14GB4821"
+        ).exists()
 
     def test_customer_preferences_seeded(self):
         """Verify language and theme preferences are seeded for customers."""
