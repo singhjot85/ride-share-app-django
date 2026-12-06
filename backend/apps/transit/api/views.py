@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from django.contrib.gis.geos import LineString, Point
 from django.shortcuts import get_object_or_404
-from rest_framework import status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -29,9 +29,11 @@ from apps.transit.api.serializers import (
     OrderOTPSerializer,
     OrderReasonSerializer,
     TransitAddressCreateSerializer,
+    TransitAddressSerializer,
     TripActionSerializer,
     TripCreateSerializer,
     VehicleCreateSerializer,
+    VehicleSerializer,
 )
 from apps.transit.constants import OrderEventRole
 from apps.transit.services import OrderService, TripService
@@ -326,13 +328,45 @@ class TransitOrderViewSet(_BaseTransitViewSet):
         return self._result_response(result)
 
 
-class TransitVehicleViewSet(_BaseTransitViewSet):
+class TransitVehicleViewSet(
+    _BaseTransitViewSet, mixins.RetrieveModelMixin, mixins.ListModelMixin
+):
     """
-    Driver endpoints for registering vehicles used on TransitTrips.
+    Driver endpoints for registering, retrieving, and listing Vehicles.
     """
 
     permission_classes = [IsAuthenticatedDriver]
+    serializer_class = VehicleSerializer
     queryset = get_vehicle_model().available_objects.none()
+
+    def get_queryset(self):
+        """Scope vehicles to the authenticated driver's customer unless staff."""
+        qs = get_vehicle_model().available_objects.select_related("owner")
+        if getattr(self.request.user, "is_staff", False):
+            return qs
+        return qs.filter(owner=self._get_customer(self.request))
+
+    def list(self, request, *args, **kwargs):
+        """List vehicles for the caller (or a specific ``?customer=<uuid>``)."""
+        queryset = self.filter_queryset(self.get_queryset())
+        customer_id = request.query_params.get("customer")
+        if customer_id:
+            if not getattr(request.user, "is_staff", False) and str(customer_id) != str(
+                self._get_customer(request).pk
+            ):
+                return Response(
+                    {"detail": "Cannot list vehicles for another customer."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            queryset = queryset.filter(owner_id=customer_id)
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
     def create(self, request):
         """Create a Vehicle owned by the authenticated driver customer."""
@@ -358,13 +392,18 @@ class TransitVehicleViewSet(_BaseTransitViewSet):
         )
 
 
-class TransitAddressViewSet(_BaseTransitViewSet):
+class TransitAddressViewSet(_BaseTransitViewSet, mixins.RetrieveModelMixin):
     """
-    Authenticated endpoints for creating immutable TransitAddress records.
+    Authenticated endpoints for retrieving, creating, and searching TransitAddress records.
     """
 
     permission_classes = [IsAuthenticated]
+    serializer_class = TransitAddressSerializer
     queryset = get_transit_address_model().available_objects.none()
+
+    def get_queryset(self):
+        """Return available TransitAddress records."""
+        return get_transit_address_model().available_objects.all()
 
     def create(self, request):
         """Create a TransitAddress with WGS84 Point geometry."""
@@ -383,11 +422,15 @@ class TransitAddressViewSet(_BaseTransitViewSet):
             geocoder_place_id=data["geocoder_place_id"],
         )
         return Response(
-            {
-                "id": str(address.pk),
-                "city": address.city,
-                "state": address.state,
-                "postal_code": address.postal_code,
-            },
+            TransitAddressSerializer(address).data,
             status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=False, methods=["get"], url_path="fuzzy-search")
+    def fuzzy_search(self, request):
+        """Fuzzy-search TransitAddress records (deferred to core fuzzy search adapter)."""
+        # TODO: Implement using core's generic fuzzy search adapter once available.
+        return Response(
+            {"detail": "Fuzzy search adapter not yet implemented."},
+            status=status.HTTP_501_NOT_IMPLEMENTED,
         )
