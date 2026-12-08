@@ -14,6 +14,7 @@ PROJECT_LABEL = "Ride Share"
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # Path to /backend
 APP_DIR = os.path.join(BASE_DIR, APP_NAME)  # Path to /backend/apps
+DEV_SETUP_DIR = os.path.join(BASE_DIR, "setup")
 PROJECT_TEMPLATES_DIR = BASE_DIR / "templates"
 PROJECT_STATIC_DIR = BASE_DIR / "static"
 PROJECT_MEDIA_DIR = BASE_DIR / "media"
@@ -56,7 +57,7 @@ DJANGO_TENANT_PRIVATE_APPS = TENANT_APPS
 
 PROJECT_MIGRATION_PATH = "db_migrations"
 MIGRATION_MODULES = {
-    "configurations": f"{PROJECT_MIGRATION_PATH}.configurations",
+    "app_settings": f"{PROJECT_MIGRATION_PATH}.app_settings",
     "crm": f"{PROJECT_MIGRATION_PATH}.crm",
     "integrations": f"{PROJECT_MIGRATION_PATH}.integrations",
     "integrations_email": f"{PROJECT_MIGRATION_PATH}.integrations_email",

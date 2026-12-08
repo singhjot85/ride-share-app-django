@@ -2,8 +2,8 @@
 App-level configuration descriptors for the Transit application.
 """
 
-from core.utils.app_settings import BaseSettings
-from core.utils.app_settings.types import Settings
+from core.libraries.app_settings import BaseSettings
+from core.libraries.app_settings.types import Settings
 
 
 class TransitSettings(BaseSettings):

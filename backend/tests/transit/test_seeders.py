@@ -3,7 +3,7 @@ Tests for Transit fixture seeder discovery, execution, and admin edit preservati
 """
 
 import pytest
-from core.apps.configurations.management.commands.run_dev_seeders import (
+from core.libraries.seeder.management.commands.seed_development_data import (
     auto_discover_seeders,
 )
 from core.libraries.seeder.registry import fixture_registry, seeder_registry
@@ -36,7 +36,7 @@ class TestCargoCategoryFixtureSeeder:
         """Verify auto_discover_seeders picks up setup.transit.seeder."""
         discovered = auto_discover_seeders()
         names = {mod.__name__ for mod in discovered}
-        assert "setup.transit.seeder" in names
+        assert "setup.seeders" in names
 
     def test_seed_fixtures_populates_all_categories_and_preserves_admin_edits(self):
         """SeedFixtures seeds 11 categories and keeps admin edits intact on subsequent runs."""

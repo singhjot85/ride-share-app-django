@@ -4,8 +4,6 @@ Production fixture seeders for the Transit application.
 
 from __future__ import annotations
 
-import os
-
 from core.libraries.seeder import BaseSeeder, FileBasedLoader, GetorCreateObject
 from django.conf import settings
 
@@ -23,11 +21,9 @@ class CargoCategoryFixtureSeeder(BaseSeeder):
     tenant_type: str = getattr(settings, "TENANT_TYPE_ORGANIZATION", "organization")
 
     loader = FileBasedLoader(
-        directory_name=os.path.join(
-            settings.APP_DIR,
-            "transit/fixtures/cargo_categories",
-        ),
+        dir_name="cargo_categories",
         load_method=FileBasedLoader.LOAD_COMPILED,
+        is_fixture=True,
     )
     method = GetorCreateObject(
         model=CargoCategory,
