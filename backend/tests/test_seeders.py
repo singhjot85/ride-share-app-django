@@ -6,9 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-from core.apps.configurations.management.commands.run_dev_seeders import (
-    auto_discover_seeders,
-)
 from core.apps.crm import (
     get_customer_address_model,
     get_customer_email_model,
@@ -18,6 +15,9 @@ from core.apps.crm import (
     get_customer_preference_type_model,
 )
 from core.apps.invoices import get_billing_organization_model
+from core.libraries.seeder.management.commands.seed_development_data import (
+    auto_discover_seeders,
+)
 from core.libraries.seeder.runner import SeedDevelopmentData
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -25,7 +25,7 @@ from django.contrib.auth import get_user_model
 from apps.transit import get_transit_address_model, get_vehicle_model
 
 SETUP_DIR = Path(settings.BASE_DIR) / "setup"
-CRM_CUSTOMER_FILES = list((SETUP_DIR / "crm" / "dev_customer").glob("*.json"))
+CRM_CUSTOMER_FILES = list((SETUP_DIR / "dev_customer").glob("*.json"))
 
 
 def load_json(file_path: Path) -> list | dict:
@@ -38,7 +38,7 @@ class TestHostSetupJSONFiles:
 
     def test_tenants_json_valid(self):
         """Verify tenants.json defines the rideshare tenant with domain and type."""
-        path = SETUP_DIR / "tenants" / "tenants.json"
+        path = SETUP_DIR / "tenants.json"
         assert path.exists()
         data = load_json(path)
         assert isinstance(data, list)
@@ -50,7 +50,7 @@ class TestHostSetupJSONFiles:
 
     def test_users_json_valid(self):
         """Verify users.json defines superuser and standard driver/sender users."""
-        path = SETUP_DIR / "users" / "dev_users" / "users.json"
+        path = SETUP_DIR / "dev_users" / "users.json"
         assert path.exists()
         data = load_json(path)
         assert isinstance(data, list)
@@ -76,7 +76,7 @@ class TestHostSetupJSONFiles:
 
     def test_crm_preference_type_json_valid(self):
         """Verify customer preference type theme JSON fixture is well-formed."""
-        path = SETUP_DIR / "crm" / "customer_preference_type" / "theme.json"
+        path = SETUP_DIR / "customer_preference_type" / "theme.json"
         assert path.exists()
         data = load_json(path)
         assert data["code"] == "theme"
@@ -85,9 +85,7 @@ class TestHostSetupJSONFiles:
 
     def test_invoices_billing_organization_valid(self):
         """Verify billing organization JSON fixture defines suffix and sequence."""
-        path = (
-            SETUP_DIR / "invoices" / "dev_billing_organization" / "organizations.json"
-        )
+        path = SETUP_DIR / "dev_billing_organization" / "organizations.json"
         assert path.exists()
         data = load_json(path)
         assert isinstance(data, list)
@@ -104,10 +102,7 @@ class TestHostSeederExecution:
         """Verify auto_discover_seeders imports all configured host seeders."""
         discovered = auto_discover_seeders()
         names = {mod.__name__ for mod in discovered}
-        assert "setup.users.seeders" in names
-        assert "setup.crm.seeder" in names
-        assert "setup.invoices.seeder" in names
-        assert "setup.transit.seeder" in names
+        assert "setup.seeders" in names
 
     def test_seeder_runner_persists_records(self):
         """Verify SeedDevelopmentData executes without errors and persists records."""
