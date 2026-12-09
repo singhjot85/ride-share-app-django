@@ -24,10 +24,6 @@ if TYPE_CHECKING:
 
 LOGGER = logging.getLogger(__name__)
 
-# TODO(celery-beat): Wire sweep_payment_timeouts_task, sweep_request_timeouts_task,
-# and sweep_payment_overdue_task into CELERY_BEAT_SCHEDULE once Celery Beat is
-# enabled in compose.
-
 
 @shared_task(name="apps.transit.tasks.send_order_notification_task")
 def send_order_notification_task(

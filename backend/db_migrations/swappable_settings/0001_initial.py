@@ -2,7 +2,7 @@
 
 import uuid
 
-import core.libraries.app_settings.lazy_objects
+import core.libraries.swappable_settings.lazy_objects
 import core.utils.dirtyfields.dirtyfields
 import core.utils.models.version
 import django.core.serializers.json
@@ -53,7 +53,7 @@ class Migration(migrations.Migration):
                 (
                     "interface_type",
                     models.CharField(
-                        choices=core.libraries.app_settings.lazy_objects.get_interface_type_choices
+                        choices=core.libraries.swappable_settings.lazy_objects.get_interface_type_choices
                     ),
                 ),
                 (
@@ -80,7 +80,7 @@ class Migration(migrations.Migration):
                 "verbose_name": "Configuration Schema",
                 "verbose_name_plural": "Configuration Schemas",
                 "abstract": False,
-                "swappable": "APP_SETTINGS_CONFIGURATION_SCHEMA_MODEL",
+                "swappable": "SWAPPABLE_SETTINGS_CONFIGURATION_SCHEMA_MODEL",
             },
         ),
         migrations.CreateModel(
@@ -136,7 +136,7 @@ class Migration(migrations.Migration):
                 (
                     "interface_type",
                     models.CharField(
-                        choices=core.libraries.app_settings.lazy_objects.get_interface_type_choices
+                        choices=core.libraries.swappable_settings.lazy_objects.get_interface_type_choices
                     ),
                 ),
                 (
@@ -154,7 +154,7 @@ class Migration(migrations.Migration):
                         null=True,
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="configurations",
-                        to=settings.APP_SETTINGS_CONFIGURATION_SCHEMA_MODEL,
+                        to=settings.SWAPPABLE_SETTINGS_CONFIGURATION_SCHEMA_MODEL,
                     ),
                 ),
             ],
@@ -162,7 +162,7 @@ class Migration(migrations.Migration):
                 "verbose_name": "Configuration",
                 "verbose_name_plural": "Configurations",
                 "abstract": False,
-                "swappable": "APP_SETTINGS_CONFIGURATION_MODEL",
+                "swappable": "SWAPPABLE_SETTINGS_CONFIGURATION_MODEL",
             },
             bases=(core.utils.dirtyfields.dirtyfields.DirtyFieldsMixin, models.Model),
         ),

@@ -17,7 +17,6 @@ from core.apps.crm import (
 from core.apps.crm.fixtures.seeder import CustomerPreferenceTypeSeeder
 from core.apps.invoices import get_billing_organization_model
 from core.apps.users import get_user_model
-from core.libraries.app_settings.fixtures.seeders import ConfigurationSeeder
 from core.libraries.seeder import BaseSeeder, FileBasedLoader, GetorCreateObject
 from django.conf import settings
 
@@ -33,12 +32,6 @@ CustomerPreference = get_customer_preference_model()
 BillingOrg = get_billing_organization_model()
 TransitAddress = get_transit_address_model()
 Vehicle = get_vehicle_model()
-
-
-class DevUsersTemplateLabelSeeder(ConfigurationSeeder):
-    """Development seeder for users template labels configuration."""
-
-    is_fixture: bool = False
 
 
 class UserCreationMethod(GetorCreateObject):

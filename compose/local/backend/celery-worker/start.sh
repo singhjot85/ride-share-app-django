@@ -15,12 +15,12 @@ if [ "$ENABLE_DEBUGPY" = "1" ]; then
         --pattern="*.py" \
         --recursive -- \
         python -m debugpy --listen 0.0.0.0:5678 -m \
-        celery -A core.config.celery worker --loglevel=info --concurrency=1
+        celery -A core.apps.scheduling.celery worker --loglevel=info --concurrency=1
 else
     echo "Starting Celery Worker with watchmedo auto-reload..."
     exec watchmedo auto-restart \
         --directory=. \
         --pattern="*.py" \
         --recursive -- \
-        celery -A core.config.celery worker --loglevel=info --concurrency=4
+        celery -A core.apps.scheduling.celery worker --loglevel=info --concurrency=4
 fi

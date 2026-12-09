@@ -57,7 +57,8 @@ DJANGO_TENANT_PRIVATE_APPS = TENANT_APPS
 
 PROJECT_MIGRATION_PATH = "db_migrations"
 MIGRATION_MODULES = {
-    "app_settings": f"{PROJECT_MIGRATION_PATH}.app_settings",
+    "swappable_settings": f"{PROJECT_MIGRATION_PATH}.swappable_settings",
+    "scheduling": f"{PROJECT_MIGRATION_PATH}.scheduling",
     "crm": f"{PROJECT_MIGRATION_PATH}.crm",
     "integrations": f"{PROJECT_MIGRATION_PATH}.integrations",
     "integrations_email": f"{PROJECT_MIGRATION_PATH}.integrations_email",

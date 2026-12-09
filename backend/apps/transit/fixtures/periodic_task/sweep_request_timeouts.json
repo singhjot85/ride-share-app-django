@@ -1,0 +1,15 @@
+{
+    "name": "transit.sweep_request_timeouts",
+    "task": "apps.transit.tasks.sweep_request_timeouts_task",
+    "enabled": true,
+    "crontab": {
+        "minute": "*/5",
+        "hour": "*",
+        "day_of_week": "*",
+        "day_of_month": "*",
+        "month_of_year": "*"
+    },
+    "tenant_config": {
+        "run_for_all_tenants": true
+    }
+}
