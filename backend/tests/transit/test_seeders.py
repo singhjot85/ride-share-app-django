@@ -3,11 +3,16 @@ Tests for Transit fixture seeder discovery, execution, and admin edit preservati
 """
 
 import pytest
+from core.apps.scheduling.fixtures.seeder import PeriodicTaskSeeder
 from core.libraries.seeder.management.commands.seed_development_data import (
     auto_discover_seeders,
 )
+from core.libraries.seeder.management.commands.seed_fixtures import (
+    autodiscover_fixtures,
+)
 from core.libraries.seeder.registry import fixture_registry, seeder_registry
 from core.libraries.seeder.runner import SeedFixtures
+from django_celery_beat.models import PeriodicTask
 
 from apps.transit import get_cargo_category_model
 from apps.transit.fixtures.seeder import CargoCategoryFixtureSeeder
@@ -55,3 +60,19 @@ class TestCargoCategoryFixtureSeeder:
         SeedFixtures().run()
         general.refresh_from_db()
         assert general.name == "General Freight (Edited)"
+
+    def test_seed_fixtures_populates_transit_periodic_tasks(self):
+        """Verify PeriodicTaskSeeder discovers and seeds transit sweep PeriodicTasks."""
+        autodiscover_fixtures()
+        PeriodicTaskSeeder().run()
+
+        expected = {
+            "transit.sweep_payment_timeouts": "apps.transit.tasks.sweep_payment_timeouts_task",
+            "transit.sweep_request_timeouts": "apps.transit.tasks.sweep_request_timeouts_task",
+            "transit.sweep_payment_overdue": "apps.transit.tasks.sweep_payment_overdue_task",
+        }
+        for name, task_path in expected.items():
+            pt = PeriodicTask.objects.get(name=name)
+            assert pt.task == task_path
+            assert pt.enabled is True
+            assert pt.tenant_config.run_for_all_tenants is True

@@ -129,6 +129,6 @@ stateDiagram-v2
 ## 4. API Endpoints (`/api/transit/v1/`), Sweeps & Admin
 
 - **DRF ViewSets** (`apps/transit/api/`): Router-backed `TransitTripViewSet`, `TransitOrderViewSet`, `TransitVehicleViewSet`, and `TransitAddressViewSet`. Mutating trip/order endpoints require `Idempotency-Key` header and delegate to `TripService` / `OrderService`.
-- **Celery Sweeps** (`apps/transit/tasks.py`): `sweep_payment_timeouts_task`, `sweep_request_timeouts_task`, and `sweep_payment_overdue_task` use Redis singleton locking (`cache.add`) and `select_for_update(skip_locked=True)` (`# TODO(celery-beat)` for `CELERY_BEAT_SCHEDULE`).
+- **Celery Sweeps** (`apps/transit/tasks.py`): `sweep_payment_timeouts_task`, `sweep_request_timeouts_task`, and `sweep_payment_overdue_task` use Redis singleton locking (`cache.add`) and `select_for_update(skip_locked=True)`, scheduled via `apps/transit/fixtures/periodic_task/*.json` (`TenantDatabaseScheduler`).
 - **CargoCategory Fixture Seeder**: Loaded from `backend/apps/transit/fixtures/cargo_categories/categories.json` via `CargoCategoryFixtureSeeder` (`is_fixture = True`).
 - **Django Admin** (`private_admin_site`): `TransitTrip`, `TransitOrder`, `TransitCargo`, `CargoDocument`, `OrderStatusEvent`, `TripStatusEvent`, and `IdempotencyKey` are read-only with `fieldsets` and `inlines`, plus service-backed actions (`cancel_selected_trips`, `expire_selected_orders`, `cancel_selected_orders`). `CargoCategory`, `OrderReview`, `Vehicle`, and unreferenced `TransitAddress` remain writeable.
