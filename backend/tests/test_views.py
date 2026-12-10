@@ -11,6 +11,7 @@ from constance.test import override_config
 from core.apps.crm import (
     get_customer_model,
 )
+from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
 from core.apps.users.utils import OTP_NAMESPACE
 from core.config.middlewares import JWTCookieAuthenticationMiddleware
 from core.services.otp.service import OTPService
@@ -383,7 +384,8 @@ class TestCRMCustomerAPI:
     def test_unauthenticated_crm_customer_returns_401(self, client: Client, user):
         """Verify unauthenticated requests to CRM customer detail return 401."""
         Customer = get_customer_model()
-        customer, _ = Customer.objects.get_or_create_for_user(user)
+        UserCustomerAdapter().create(user)
+        customer = Customer.available_objects.get(user=user)
 
         response = client.get(f"/api/customers/v1/customers/{customer.id}/")
         assert response.status_code == 401
@@ -393,7 +395,8 @@ class TestCRMCustomerAPI:
     ):
         """Verify authenticated GET /api/customers/v1/customers/{id}/ returns serialized customer data."""
         Customer = get_customer_model()
-        customer, _ = Customer.objects.get_or_create_for_user(user)
+        UserCustomerAdapter().create(user)
+        customer = Customer.available_objects.get(user=user)
 
         refresh = RefreshToken.for_user(user)
         client.cookies["access_token"] = str(refresh.access_token)
@@ -413,7 +416,8 @@ class TestCRMCustomerAPI:
     def test_authenticated_crm_customer_updates_profile(self, client: Client, user):
         """Verify PUT /api/customers/v1/customers/{id}/ updates customer attributes."""
         Customer = get_customer_model()
-        customer, _ = Customer.objects.get_or_create_for_user(user)
+        UserCustomerAdapter().create(user)
+        customer = Customer.available_objects.get(user=user)
 
         refresh = RefreshToken.for_user(user)
         client.cookies["access_token"] = str(refresh.access_token)

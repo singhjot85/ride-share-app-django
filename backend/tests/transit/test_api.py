@@ -10,6 +10,7 @@ from decimal import Decimal
 
 import pytest
 from core.apps.crm import get_customer_model
+from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
 from core.utils.admin import private_admin_site
 from django.contrib.auth import get_user_model
 from django.contrib.messages.storage.fallback import FallbackStorage
@@ -51,7 +52,8 @@ def _create_role_customer(
     user.is_driver = is_driver
     user.is_booker = is_booker
     user.save(update_fields=["is_driver", "is_booker"])
-    customer, _ = get_customer_model().objects.get_or_create_for_user(user)
+    UserCustomerAdapter().create(user)
+    customer = get_customer_model().available_objects.get(user=user)
     return user, customer
 
 

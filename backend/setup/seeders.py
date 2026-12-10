@@ -79,6 +79,17 @@ class DevUserSeeder(BaseSeeder):
     )
 
 
+class DevPublicUserSeeder(DevUserSeeder):
+    """Development mock seeder for Users app in the public schema."""
+
+    label = "dev_public_user_seeder"
+    tenant_type: str = getattr(settings, "TENANT_TYPE_PUBLIC", "public")
+    loader = FileBasedLoader(
+        dir_name="public_users",
+        load_method=FileBasedLoader.LOAD_COMPILED,
+    )
+
+
 class DevCustomerPhoneSeeder(BaseSeeder):
     """Dev child seeder for customer phone numbers."""
 
