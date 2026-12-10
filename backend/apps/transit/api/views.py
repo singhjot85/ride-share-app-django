@@ -35,7 +35,11 @@ from apps.transit.api.serializers import (
     VehicleCreateSerializer,
     VehicleSerializer,
 )
-from apps.transit.constants import OrderEventRole
+from apps.transit.constants import (
+    DefaultOrderReasons,
+    DefaultTripReasons,
+    OrderEventRole,
+)
 from apps.transit.services import OrderService, TripService
 from apps.users.permissions import IsAuthenticatedBooker, IsAuthenticatedDriver
 
@@ -134,12 +138,13 @@ class TransitTripViewSet(_BaseTransitViewSet):
         )
         return self._result_response(result, created_status=status.HTTP_201_CREATED)
 
-    def _run_trip_action(self, request, pk, service_fn):
+    def _run_trip_action(self, request, pk, service_fn, *, default_reason: str = ""):
         idemp_key, err = self._require_idempotency_key(request)
         if err is not None:
             return err
 
-        serializer = TripActionSerializer(data=request.data)
+        reason = (request.data.get("reason") or "").strip() or default_reason
+        serializer = TripActionSerializer(data={"reason": reason})
         serializer.is_valid(raise_exception=True)
 
         driver = self._get_customer(request)
@@ -154,17 +159,26 @@ class TransitTripViewSet(_BaseTransitViewSet):
     @action(detail=True, methods=["post"])
     def depart(self, request, pk=None):
         """Transition a trip from ``open`` to ``in_transit``."""
-        return self._run_trip_action(request, pk, TripService.depart)
+        return self._run_trip_action(
+            request, pk, TripService.depart, default_reason=DefaultTripReasons.DEPARTED
+        )
 
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
         """Transition a trip from ``in_transit`` to ``completed``."""
-        return self._run_trip_action(request, pk, TripService.complete)
+        return self._run_trip_action(
+            request,
+            pk,
+            TripService.complete,
+            default_reason=DefaultTripReasons.COMPLETED,
+        )
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         """Cancel an ``open`` or ``in_transit`` trip."""
-        return self._run_trip_action(request, pk, TripService.cancel)
+        return self._run_trip_action(
+            request, pk, TripService.cancel, default_reason=DefaultTripReasons.CANCELLED
+        )
 
 
 class TransitOrderViewSet(_BaseTransitViewSet):
@@ -258,7 +272,7 @@ class TransitOrderViewSet(_BaseTransitViewSet):
             request,
             pk,
             OrderService.accept,
-            default_reason="Accepted by driver.",
+            default_reason=DefaultOrderReasons.ACCEPTED,
         )
 
     @action(detail=True, methods=["post"])
@@ -268,7 +282,7 @@ class TransitOrderViewSet(_BaseTransitViewSet):
             request,
             pk,
             OrderService.reject,
-            default_reason="Rejected by driver.",
+            default_reason=DefaultOrderReasons.REJECTED,
         )
 
     @action(detail=True, methods=["post"])
@@ -278,7 +292,14 @@ class TransitOrderViewSet(_BaseTransitViewSet):
         if err is not None:
             return err
 
-        serializer = OrderReasonSerializer(data=request.data)
+        payload = {
+            "reason": (request.data.get("reason") or "").strip()
+            or DefaultOrderReasons.CANCELLED,
+        }
+        if "actor_type" in request.data:
+            payload["actor_type"] = request.data["actor_type"]
+
+        serializer = OrderReasonSerializer(data=payload)
         serializer.is_valid(raise_exception=True)
 
         actor = self._get_customer(request)

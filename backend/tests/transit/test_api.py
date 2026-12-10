@@ -23,7 +23,13 @@ from apps.transit import (
     get_transit_trip_model,
 )
 from apps.transit.admin import TransitOrderAdmin, TransitTripAdmin
-from apps.transit.constants import OrderEventRole, OrderStatus, TripStatus
+from apps.transit.constants import (
+    DefaultOrderReasons,
+    DefaultTripReasons,
+    OrderEventRole,
+    OrderStatus,
+    TripStatus,
+)
 from apps.transit.factories import (
     TransitOrderFactory,
     TransitTripFactory,
@@ -380,7 +386,7 @@ class TestVehicleAndAddressEndpoints:
             pk=acc_res.json()["event_id"]
         )
         assert acc_event.actor_type == OrderEventRole.DRIVER
-        assert acc_event.reason == "Accepted by driver."
+        assert acc_event.reason == DefaultOrderReasons.ACCEPTED
 
         rej_res = client.post(
             f"/api/transit/v1/orders/{order_reject.pk}/reject/",
@@ -393,7 +399,19 @@ class TestVehicleAndAddressEndpoints:
             pk=rej_res.json()["event_id"]
         )
         assert rej_event.actor_type == OrderEventRole.DRIVER
-        assert rej_event.reason == "Rejected by driver."
+        assert rej_event.reason == DefaultOrderReasons.REJECTED
+
+        dep_res = client.post(
+            f"/api/transit/v1/trips/{trip.pk}/depart/",
+            {},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-autofill-dep-1",
+        )
+        assert dep_res.status_code == 200
+        assert (
+            trip.status_events.order_by("-created").first().reason
+            == DefaultTripReasons.DEPARTED
+        )
 
     def test_readonly_admin_pages_render_disabled_map_widget(self):
         """Verify TransitTripAdmin and referenced TransitAddressAdmin render read-only maps."""
