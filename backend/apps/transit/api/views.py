@@ -224,12 +224,22 @@ class TransitOrderViewSet(_BaseTransitViewSet):
         )
         return self._result_response(result, created_status=status.HTTP_201_CREATED)
 
-    def _run_driver_reason_action(self, request, pk, service_fn):
+    def _run_driver_reason_action(
+        self, request, pk, service_fn, *, default_reason: str = ""
+    ):
         idemp_key, err = self._require_idempotency_key(request)
         if err is not None:
             return err
 
-        serializer = OrderReasonSerializer(data=request.data)
+        actor_type = (
+            OrderEventRole.DRIVER
+            if getattr(request.user, "is_driver", False)
+            else OrderEventRole.SHIPPER
+        )
+        reason = (request.data.get("reason") or "").strip() or default_reason
+        serializer = OrderReasonSerializer(
+            data={"actor_type": actor_type, "reason": reason}
+        )
         serializer.is_valid(raise_exception=True)
 
         driver = self._get_customer(request)
@@ -244,12 +254,22 @@ class TransitOrderViewSet(_BaseTransitViewSet):
     @action(detail=True, methods=["post"])
     def accept(self, request, pk=None):
         """Driver accepts a requested order."""
-        return self._run_driver_reason_action(request, pk, OrderService.accept)
+        return self._run_driver_reason_action(
+            request,
+            pk,
+            OrderService.accept,
+            default_reason="Accepted by driver.",
+        )
 
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
         """Driver rejects a requested order."""
-        return self._run_driver_reason_action(request, pk, OrderService.reject)
+        return self._run_driver_reason_action(
+            request,
+            pk,
+            OrderService.reject,
+            default_reason="Rejected by driver.",
+        )
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):

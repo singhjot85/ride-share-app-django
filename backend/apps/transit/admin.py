@@ -11,6 +11,7 @@ OrderReview, Vehicle stub, unreferenced TransitAddress) remain writeable.
 from core.utils.admin import ReadOnlyAdmin, private_admin_site
 from django.contrib import admin, messages
 from django.contrib.gis import admin as gis_admin, forms as gis_forms
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from apps.transit import (
@@ -207,8 +208,33 @@ class CustomTileOSMWidget(gis_forms.OSMWidget):
         return context
 
 
+class _ReadOnlyGISMapMixin:
+    """Render read-only GeoDjango geometry fields using ``CustomTileOSMWidget``."""
+
+    @property
+    def media(self):
+        """Include OpenLayers widget assets even when all fields are read-only."""
+        return super().media + CustomTileOSMWidget().media
+
+    @staticmethod
+    def _render_readonly_map(
+        field_name: str, geom: object, obj: object, geom_type: str
+    ) -> str:
+        """Render a disabled ``CustomTileOSMWidget`` preview for ``geom``."""
+        if not obj or not geom:
+            return "-"
+        widget = CustomTileOSMWidget(
+            attrs={
+                "id": f"id_{field_name}_{obj.pk}",
+                "disabled": True,
+                "geom_type": geom_type,
+            }
+        )
+        return mark_safe(widget.render(field_name, geom))  # noqa: S308
+
+
 @admin.register(TransitAddress, site=private_admin_site)
-class TransitAddressAdmin(gis_admin.GISModelAdmin):
+class TransitAddressAdmin(_ReadOnlyGISMapMixin, gis_admin.GISModelAdmin):
     """
     Admin configuration for TransitAddress enforcing immutability once referenced.
     """
@@ -260,8 +286,31 @@ class TransitAddressAdmin(gis_admin.GISModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         if obj and obj.is_referenced():
-            return [field.name for field in self.model._meta.fields]
+            return [*[field.name for field in self.model._meta.fields], "point_map"]
         return super().get_readonly_fields(request, obj)
+
+    def get_fieldsets(self, request, obj=None):
+        """Swap editable ``point`` for read-only ``point_map`` on referenced addresses."""
+        fieldsets = super().get_fieldsets(request, obj)
+        if not (obj and obj.is_referenced()):
+            return fieldsets
+        updated = []
+        for title, opts in fieldsets:
+            fields = opts.get("fields", ())
+            if "point" in fields:
+                opts = {
+                    **opts,
+                    "fields": tuple("point_map" if f == "point" else f for f in fields),
+                }
+            updated.append((title, opts))
+        return tuple(updated)
+
+    @admin.display(description=_("Coordinates"))
+    def point_map(self, obj):
+        """Render a read-only map preview for referenced TransitAddress coordinates."""
+        return self._render_readonly_map(
+            "point", getattr(obj, "point", None), obj, "POINT"
+        )
 
     def has_delete_permission(self, request, obj=None):
         if obj and obj.is_referenced():
@@ -348,7 +397,7 @@ class VehicleAdmin(admin.ModelAdmin):
 
 
 @admin.register(TransitTrip, site=private_admin_site)
-class TransitTripAdmin(ReadOnlyAdmin, gis_admin.GISModelAdmin):
+class TransitTripAdmin(_ReadOnlyGISMapMixin, ReadOnlyAdmin, gis_admin.GISModelAdmin):
     """
     Read-only admin configuration for driver-published TransitTrip records.
     """
@@ -380,7 +429,7 @@ class TransitTripAdmin(ReadOnlyAdmin, gis_admin.GISModelAdmin):
                 "fields": (
                     "origin",
                     "destination",
-                    "path",
+                    "route_map",
                     "departure_at",
                     "eta",
                     "max_detour_km",
@@ -402,6 +451,17 @@ class TransitTripAdmin(ReadOnlyAdmin, gis_admin.GISModelAdmin):
     )
     inlines = [TransitOrderInline, TripStatusEventInline]
     actions = ("cancel_selected_trips",)
+
+    def get_readonly_fields(self, request, obj=...):
+        """Include ``route_map`` alongside all model fields."""
+        return [*super().get_readonly_fields(request, obj), "route_map"]
+
+    @admin.display(description=_("Route Path"))
+    def route_map(self, obj):
+        """Render a read-only map preview for the trip's ``path`` LineString."""
+        return self._render_readonly_map(
+            "path", getattr(obj, "path", None), obj, "LINESTRING"
+        )
 
     @admin.action(description=_("Cancel selected trips (cascade orders)"))
     def cancel_selected_trips(self, request, queryset):
