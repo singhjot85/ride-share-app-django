@@ -1,16 +1,38 @@
 import os
 from pathlib import Path
 
-from core.config.settings.test import *  # noqa: F401
+from core.config.settings.test import *  # noqa: F401, F403
 
-from config.settings.base import MIGRATION_MODULES  # noqa: F401
+from config.settings.base import (  # noqa: F401
+    API_PROTECTED_TENANT_PATH,
+    API_TENANT_PATH,
+    APP_DIR,
+    BASE_DIR,
+    CORE_USERS_SETTINGS,
+    DEV_SETUP_DIR,
+    DJANGO_TENANT_PRIVATE_APPS,
+    DJANGO_TENANT_PUBLIC_APPS,
+    INSTALLED_APPS,
+    LANGUAGE_COOKIE_NAME,
+    MEDIA_ROOT,
+    MEDIA_URL,
+    MIGRATION_MODULES,
+    ORIGINAL_BACKEND,
+    PROJECT_LABEL,
+    PROJECT_MEDIA_DIR,
+    PROJECT_NAME,
+    PROJECT_STATIC_DIR,
+    PROJECT_TEMPLATES_DIR,
+    ROOT_URL_PATH,
+    SHARED_APPS,
+    STATICFILES_DIRS,
+    SUPPORTED_LANGUAGES,
+    TEMPLATES,
+    TENANT_APPS,
+)
+from config.settings.base_models import *  # noqa: F401, F403
 
-TENANT_SCHEMA_NAME = "test_core"
-
-if "overrides" not in PROJECT_APPS:
-    PROJECT_APPS = [*PROJECT_APPS, "overrides"]
-if "overrides" not in INSTALLED_APPS:
-    INSTALLED_APPS = [*INSTALLED_APPS, "overrides"]
+TENANT_SCHEMA_NAME = "test_schema"
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent.parent
 PRIVATE_DOCUMENT_ROOT = Path(
