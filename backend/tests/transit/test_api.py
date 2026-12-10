@@ -17,9 +17,19 @@ from django.test import Client, RequestFactory
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.transit import get_transit_order_model, get_transit_trip_model
+from apps.transit import (
+    get_order_status_event_model,
+    get_transit_order_model,
+    get_transit_trip_model,
+)
 from apps.transit.admin import TransitOrderAdmin, TransitTripAdmin
-from apps.transit.constants import OrderStatus, TripStatus
+from apps.transit.constants import (
+    DefaultOrderReasons,
+    DefaultTripReasons,
+    OrderEventRole,
+    OrderStatus,
+    TripStatus,
+)
 from apps.transit.factories import (
     TransitOrderFactory,
     TransitTripFactory,
@@ -338,3 +348,93 @@ class TestVehicleAndAddressEndpoints:
         res = client.get("/admin/transit/transitaddress/add/")
         assert res.status_code == 200
         assert "tile.openstreetmap.de" in res.content.decode("utf-8")
+
+    def test_order_accept_and_reject_autofill_actor_type_and_reason(self):
+        """Verify _run_driver_reason_action auto-fills actor_type and default reason."""
+        driver_user, driver = _create_role_customer(is_driver=True, suffix="401")
+        booker_user, booker = _create_role_customer(is_booker=True, suffix="402")
+        trip = TransitTripFactory(
+            driver=driver,
+            total_weight_kg=Decimal("500.00"),
+            remaining_weight_kg=Decimal("500.00"),
+            status=TripStatus.OPEN,
+        )
+        order_accept = TransitOrderFactory(
+            trip=trip,
+            shipper=booker,
+            status=OrderStatus.REQUESTED,
+        )
+        order_reject = TransitOrderFactory(
+            trip=trip,
+            shipper=booker,
+            status=OrderStatus.REQUESTED,
+        )
+
+        client = APIClient()
+        client.force_authenticate(user=driver_user)
+
+        # Even if request.data sends a spoofed actor_type or blank reason, accept auto-fills both
+        acc_res = client.post(
+            f"/api/transit/v1/orders/{order_accept.pk}/accept/",
+            {"actor_type": "shipper", "reason": ""},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-autofill-acc-1",
+        )
+        assert acc_res.status_code == 200
+        OrderStatusEvent = get_order_status_event_model()
+        acc_event = OrderStatusEvent.available_objects.get(
+            pk=acc_res.json()["event_id"]
+        )
+        assert acc_event.actor_type == OrderEventRole.DRIVER
+        assert acc_event.reason == DefaultOrderReasons.ACCEPTED
+
+        rej_res = client.post(
+            f"/api/transit/v1/orders/{order_reject.pk}/reject/",
+            {},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-autofill-rej-1",
+        )
+        assert rej_res.status_code == 200
+        rej_event = OrderStatusEvent.available_objects.get(
+            pk=rej_res.json()["event_id"]
+        )
+        assert rej_event.actor_type == OrderEventRole.DRIVER
+        assert rej_event.reason == DefaultOrderReasons.REJECTED
+
+        dep_res = client.post(
+            f"/api/transit/v1/trips/{trip.pk}/depart/",
+            {},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="api-autofill-dep-1",
+        )
+        assert dep_res.status_code == 200
+        assert (
+            trip.status_events.order_by("-created").first().reason
+            == DefaultTripReasons.DEPARTED
+        )
+
+    def test_readonly_admin_pages_render_disabled_map_widget(self):
+        """Verify TransitTripAdmin and referenced TransitAddressAdmin render read-only maps."""
+        admin_user, _ = get_user_model().objects.get_or_create_superuser(
+            username="transit_admin_ro_map_test",
+            phone_number="+919900009998",
+            password=None,
+        )
+        trip = TransitTripFactory()
+
+        client = Client()
+        client.force_login(admin_user)
+
+        trip_res = client.get(f"/admin/transit/transittrip/{trip.pk}/change/")
+        assert trip_res.status_code == 200
+        trip_html = trip_res.content.decode("utf-8")
+        assert "tile.openstreetmap.de" in trip_html
+        assert "dj_map_wrapper" in trip_html
+        assert "Delete all Features" not in trip_html
+
+        addr_res = client.get(f"/admin/transit/transitaddress/{trip.origin_id}/change/")
+        assert addr_res.status_code == 200
+        addr_html = addr_res.content.decode("utf-8")
+        assert "tile.openstreetmap.de" in addr_html
+        assert "dj_map_wrapper" in addr_html
+        assert "Delete all Features" not in addr_html

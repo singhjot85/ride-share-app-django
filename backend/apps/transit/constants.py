@@ -80,3 +80,23 @@ class OrderEventRole(models.TextChoices):
     SHIPPER = "shipper", _("Shipper")
     DRIVER = "driver", _("Driver")
     SYSTEM = "system", _("System")
+
+
+class DefaultTripReasons(models.TextChoices):
+    """
+    Default ``[System]`` reasons populated when a trip action omits a reason.
+    """
+
+    DEPARTED = "[System] Trip departed.", _("Departed")
+    COMPLETED = "[System] Trip completed.", _("Completed")
+    CANCELLED = "[System] Trip cancelled.", _("Cancelled")
+
+
+class DefaultOrderReasons(models.TextChoices):
+    """
+    Default ``[System]`` reasons populated when an order action omits a reason.
+    """
+
+    ACCEPTED = "[System] Order accepted by driver.", _("Accepted")
+    REJECTED = "[System] Order rejected by driver.", _("Rejected")
+    CANCELLED = "[System] Order cancelled.", _("Cancelled")
