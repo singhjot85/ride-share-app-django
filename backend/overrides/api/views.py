@@ -13,6 +13,7 @@ from functools import lru_cache
 from typing import Any
 
 from core.apps.crm import get_customer_model
+from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
 from core.utils.views import CoreTemplateView, LabelDict
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
@@ -221,9 +222,10 @@ class LandingPageView(BaseLanguageTemplateView):
         # Inject customer model if authenticated
         user = getattr(self.request, "user", None)
         if user and user.is_authenticated:
-            customer, _ = Customer.objects.get_or_create_for_user(user)
+            customer_data = UserCustomerAdapter().create(user)
+            customer_id = customer_data.get("id")
             customer = (
-                Customer.objects.filter(pk=customer.pk)
+                Customer.objects.filter(pk=customer_id)
                 .prefetch_related(
                     "phones",
                     "emails",
@@ -232,6 +234,8 @@ class LandingPageView(BaseLanguageTemplateView):
                     "preferences__preference_type",
                 )
                 .first()
+                if customer_id
+                else None
             )
             context["customer"] = customer
 
