@@ -63,6 +63,16 @@ class TestHostSetupJSONFiles:
         assert driver_pwd == "qwerty123"  # pragma: allowlist secret
         assert user_map["admin"].get("create_superuser") is True
 
+    def test_public_users_json_valid(self):
+        """Verify public_users/users.json defines a public superuser."""
+        path = SETUP_DIR / "public_users" / "users.json"
+        assert path.exists()
+        data = load_json(path)
+        assert isinstance(data, list)
+        user_map = {u["username"]: u for u in data}
+        assert "public_admin" in user_map
+        assert user_map["public_admin"].get("create_superuser") is True
+
     @pytest.mark.parametrize("file_path", CRM_CUSTOMER_FILES, ids=lambda p: p.stem)
     def test_crm_customer_json_file_valid(self, file_path: Path):
         """Verify individual customer JSON fixtures match the required schema."""

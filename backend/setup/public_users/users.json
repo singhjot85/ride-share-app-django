@@ -1,0 +1,13 @@
+[
+    {
+        "username": "public_admin",
+        "password": "qwerty123",
+        "email": "public-admin@rideshare.localhost",
+        "phone_number": "+919876543299",
+        "first_name": "Public",
+        "last_name": "Admin",
+        "create_superuser": true,
+        "is_booker": false,
+        "is_driver": false
+    }
+]
