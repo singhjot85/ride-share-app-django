@@ -17,10 +17,11 @@ from django_tenants.utils import (
 tenant_schema_name = getattr(settings, "TENANT_SCHEMA_NAME", "test_schema")
 
 
-@pytest.fixture(scope="session")
-def django_db_setup(django_test_environment, django_db_blocker):
+@pytest.fixture(scope="session", autouse=True)
+def provision_test_tenant(django_db_setup, django_db_blocker):
     """
-    Session-scoped DB setup: provision test tenant and both localhost/testserver domains.
+    Session-scoped tenant setup: provision test tenant and localhost/testserver domains
+    after ``django_db_setup`` creates and migrates the isolated test database.
     """
     Tenant = get_tenant_model()
     Domain = get_tenant_domain_model()
