@@ -12,6 +12,9 @@ if [ "$ENABLE_DEBUGPY" = "1" ]; then
     exec python manage.py migrate
 fi
 
+echo "Collecting static files..."
+python manage.py collectstatic --noinput
+
 echo "Running Django now..."
 
 if [ "$ENABLE_DEBUGPY" = "1" ]; then
