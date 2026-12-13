@@ -3,7 +3,7 @@
     "task": "apps.transit.tasks.sweep_payment_timeouts_task",
     "enabled": true,
     "crontab": {
-        "minute": "*",
+        "minute": "*/5",
         "hour": "*",
         "day_of_week": "*",
         "day_of_month": "*",

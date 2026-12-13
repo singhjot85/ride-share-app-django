@@ -62,7 +62,7 @@ description = "The uncompromising code formatter."
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "black-26.10.1-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:51d5e417e700fe6ec0b0ecdc408c6f6cb5def80328f31f724993d82c6486b746"},
     {file = "black-26.10.1-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:70ccbd175b7f6be29d2b727ee7ca6b4c54053df59da653a6df80b175d20a94fa"},
@@ -327,7 +327,7 @@ description = "Validate configuration and produce human readable error messages.
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "cfgv-3.5.0-py2.py3-none-any.whl", hash = "sha256:a8dc6b26ad22ff227d2634a65cb388215ce6cc96bbcc5cfde7641ae87e8dacc0"},
     {file = "cfgv-3.5.0.tar.gz", hash = "sha256:d5b1034354820651caa73ede66a6294d6e95c1b00acc5e9b098e917404669132"},
@@ -564,7 +564,7 @@ description = "An implementation of the Debug Adapter Protocol for Python"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "debugpy-1.8.22-cp310-cp310-macosx_15_0_x86_64.whl", hash = "sha256:fa47099176d1d612bef69e9f74658a5687a9f05bd80fb5710f99959bace85735"},
     {file = "debugpy-1.8.22-cp310-cp310-manylinux_2_34_x86_64.whl", hash = "sha256:7bf29e0d8ce80b100d37fb333e1b193b790d962739f3067796c2b03ffdc9afee"},
@@ -605,7 +605,7 @@ description = "Distribution utilities"
 optional = true
 python-versions = "*"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "distlib-0.4.4-py2.py3-none-any.whl", hash = "sha256:cf09d55b1e85a89576b036aeb71550bfd68320f3f21761ca329eadadad918638"},
     {file = "distlib-0.4.4.tar.gz", hash = "sha256:ca4175b4ac7f71223cc30ed7248c45d2b38c2439d8ee6e498ab67ed63cf3508d"},
@@ -957,7 +957,7 @@ description = "A platform independent file lock."
 optional = true
 python-versions = ">=3.11"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "filelock-4.2.12-py3-none-any.whl", hash = "sha256:21decfec02f116ed4c954433cdb31f28c3b346b784543177b6d7059da2702ee9"},
     {file = "filelock-4.2.12.tar.gz", hash = "sha256:7e7da24d3ac39268b0f156e56870001de44886318f092f9d851e692f7114d6dd"},
@@ -1012,7 +1012,7 @@ description = "AI coding assistant skill (Claude Code, CodeBuddy, Codex, OpenCod
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "python_version >= \"3.14\" and extra == \"geospatial\""
+markers = "python_version >= \"3.14\" and extra == \"dev\""
 files = [
     {file = "graphifyy-0.9.105-py3-none-any.whl", hash = "sha256:cc28c042c9031b2e07088506e576dc67b88a7dc86fb8a34b96a687bc27c2eae4"},
     {file = "graphifyy-0.9.105.tar.gz", hash = "sha256:3633bd65a9ddfb2fb1b19030e0e70f4e46fec8c07fe4b1b9f9fdf86fad171ee3"},
@@ -1089,7 +1089,7 @@ description = "AI coding assistant skill (Claude Code, CodeBuddy, Codex, OpenCod
 optional = true
 python-versions = "<3.15,>=3.11.5"
 groups = ["main"]
-markers = "python_version < \"3.14\" and extra == \"geospatial\""
+markers = "python_version < \"3.14\" and extra == \"dev\""
 files = [
     {file = "graphifyy-0.9.114-py3-none-any.whl", hash = "sha256:cf3cb57e87840a0c6ef7399578a95ad7ff6a83539dc71dcef0465b1b7f3a3453"},
     {file = "graphifyy-0.9.114.tar.gz", hash = "sha256:69eb5cb6061983f7c8ad2c86dda0a0e47e305f8d565a4f82e744f33aebfb5333"},
@@ -1166,7 +1166,7 @@ description = "File identification library for Python"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "identify-2.6.20-py2.py3-none-any.whl", hash = "sha256:6a16b69b93187244e0548cbfd25b3e4a6f9a7a2ad784625c3bec2b8d27b81aaa"},
     {file = "identify-2.6.20.tar.gz", hash = "sha256:ad729860a923858d26917c2f4fb0a1d83d27a75b1e090c06440c573f048f3285"},
@@ -1470,7 +1470,7 @@ description = "Type system extensions for programs checked with the mypy type ch
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "mypy_extensions-1.2.0-py3-none-any.whl", hash = "sha256:993e7a20aa5671eb41a7132cf555af30062da99729601601b9a8382b11cae768"},
     {file = "mypy_extensions-1.2.0.tar.gz", hash = "sha256:c6e275a07f1c2fc096b62940452d0eaa3f3af7de45d704787866240a7c6d5a51"},
@@ -1531,7 +1531,7 @@ description = "Node.js virtual environment builder"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "nodeenv-1.12.0-py3-none-any.whl", hash = "sha256:80644d65c10cc2be12e3e4b54b3367ff288c7ad24ae75c2dcc65454fc7449d4d"},
     {file = "nodeenv-1.12.0.tar.gz", hash = "sha256:4ea7f88339310afebc3253f2c7a91b94bacf97d73a36a5c108962abdfaca501e"},
@@ -1680,7 +1680,7 @@ description = "Utility library for gitignore style pattern matching of file path
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "pathspec-1.1.1-py3-none-any.whl", hash = "sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189"},
     {file = "pathspec-1.1.1.tar.gz", hash = "sha256:17db5ecd524104a120e173814c90367a96a98d07c45b2e10c2f3919fff91bf5a"},
@@ -1811,7 +1811,7 @@ description = "A small Python package for determining appropriate platform-speci
 optional = true
 python-versions = ">=3.11"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "platformdirs-4.14.8-py3-none-any.whl", hash = "sha256:1e34af590de4d978631b751eb2202f2fee4497537a17c1720b12fcf57b331392"},
     {file = "platformdirs-4.14.8.tar.gz", hash = "sha256:96893d686e84e9e6f358a9ea41a8de544df66dbf2ba6cda250e7dc73acf85b9b"},
@@ -1836,7 +1836,7 @@ description = "A framework for managing and maintaining multi-language pre-commi
 optional = true
 python-versions = ">=3.11"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "pre_commit-4.7.0-py2.py3-none-any.whl", hash = "sha256:2e229038ad3656081b70c27913157e4b636ef306f643f024a8a8e3f0f7b2f877"},
     {file = "pre_commit-4.7.0.tar.gz", hash = "sha256:1f3deee12b914c8fa184bd2b5953391c2e4f36763e403d4a23dc9983fa7c6e86"},
@@ -2214,7 +2214,7 @@ description = "Python interpreter discovery"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "python_discovery-1.9.6-py3-none-any.whl", hash = "sha256:93b10b90363d4151964cdeee2ec6601f3041b17fc2b253a1c3da7d6e7ddd8337"},
     {file = "python_discovery-1.9.6.tar.gz", hash = "sha256:383aa67858d73a9585a843a37a4383c6be98e4d86a981a031328e393a6eb2632"},
@@ -2230,7 +2230,7 @@ description = "A Fast, spec compliant Python 3.14+ tokenizer that runs on older 
 optional = true
 python-versions = ">=3.8"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "pytokens-0.4.1-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:2a44ed93ea23415c54f3face3b65ef2b844d96aeb3455b8a69b3df6beab6acc5"},
     {file = "pytokens-0.4.1-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:add8bf86b71a5d9fb5b89f023a80b791e04fba57960aa790cc6125f7f1d39dfe"},
@@ -2369,7 +2369,7 @@ description = "rapid fuzzy string matching"
 optional = true
 python-versions = ">=3.11"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "rapidfuzz-3.14.6-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:1c0dd0d765184366b6e213a8af3b0b3bb39dad27943bbfb193515d4ff96ac82a"},
     {file = "rapidfuzz-3.14.6-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:0c61cade182f130c9903231946bd1074539121721693a918e7b70382ae802bd8"},
@@ -2722,7 +2722,7 @@ description = "Python bindings to the Tree-sitter parsing library"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree-sitter-0.25.2.tar.gz", hash = "sha256:fe43c158555da46723b28b52e058ad444195afd1db3ca7720c59a254544e9c20"},
     {file = "tree_sitter-0.25.2-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:72a510931c3c25f134aac2daf4eb4feca99ffe37a35896d7150e50ac3eee06c7"},
@@ -2773,7 +2773,7 @@ description = "Bash grammar for tree-sitter"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_bash-0.25.1-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:0e6235f59e366d220dde7d830196bed597d01e853e44d8ccd1a82c5dd2500acf"},
     {file = "tree_sitter_bash-0.25.1-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:f4a34a6504c7c5b2a9b8c5c4065531dea19ca2c35026e706cf2eeeebe2c92512"},
@@ -2796,7 +2796,7 @@ description = "C grammar for tree-sitter"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_c-0.24.2-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:4d4579a8b54f0a442f903d88d3304cab77cd5c2031d4015baa4f2f8e15d6dcb7"},
     {file = "tree_sitter_c-0.24.2-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:97bc80a224d48215d4e6e6376bf30d114f4c317b8145ff1b02afe785d4ba7bdd"},
@@ -2819,7 +2819,7 @@ description = "C# grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_c_sharp-0.24.0-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:16930aa75a8ac0eacc41c6bcd4c161401c1c36c11473b2d88c25f3abe5ed14dc"},
     {file = "tree_sitter_c_sharp-0.24.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:a3acd20d848f7fb2f142b0bfd594746105b273644faf294d10c9b77febdc5812"},
@@ -2842,7 +2842,7 @@ description = "C++ grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_cpp-0.23.4-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:aacb1759f0efd9dbc25bd8ee88184a340483018869f75412d9c3bc32c039a520"},
     {file = "tree_sitter_cpp-0.23.4-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:bc3c404d9f0cbd87951213a85440afbf4c31e718f8d907fa9ee12bea4b8d276f"},
@@ -2864,7 +2864,7 @@ description = "Elixir grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_elixir-0.3.5-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:514078a2f68d27da9a1e6b6e9601b8456faba6260ecfa252e898a848c4f8584d"},
     {file = "tree_sitter_elixir-0.3.5-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:015f537731af690cfa238b0fb76a8af4f0d1a2c54a38563f159926d2967ce650"},
@@ -2887,7 +2887,7 @@ description = "Fortran grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_fortran-0.6.0-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:b6495c4c25cf68785ffd30e615b5481219415761ca66dde14a9577d03075714d"},
     {file = "tree_sitter_fortran-0.6.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:a0fe5929fd91d245aba5a3b414399a296fb9924942a549190cee226e5b1ec96c"},
@@ -2910,7 +2910,7 @@ description = "Go grammar for tree-sitter"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_go-0.25.0-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:b852993063a3429a443e7bd0aa376dd7dd329d595819fabf56ac4cf9d7257b54"},
     {file = "tree_sitter_go-0.25.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:503b81a2b4c31e302869a1de3a352ad0912ccab3df9ac9950197b0a9ceeabd8f"},
@@ -2933,7 +2933,7 @@ description = "Groovy grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_groovy-0.1.2-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:27adb7a4077511782dbd94a12f4635dfb52ccb88f734fe1569393e2d28b18bbd"},
     {file = "tree_sitter_groovy-0.1.2-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:db35a5bdceb826382c7f52d33db0b2075217473f698daf77eb8d4e557a161d51"},
@@ -2955,7 +2955,7 @@ description = "Java grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_java-0.23.5-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:355ce0308672d6f7013ec913dee4a0613666f4cda9044a7824240d17f38209df"},
     {file = "tree_sitter_java-0.23.5-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:24acd59c4720dedad80d548fe4237e43ef2b7a4e94c8549b0ca6e4c4d7bf6e69"},
@@ -2977,7 +2977,7 @@ description = "JavaScript grammar for tree-sitter"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_javascript-0.25.0-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:b70f887fb269d6e58c349d683f59fa647140c410cfe2bee44a883b20ec92e3dc"},
     {file = "tree_sitter_javascript-0.25.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:8264a996b8845cfce06965152a013b5d9cbb7d199bc3503e12b5682e62bb1de1"},
@@ -3000,7 +3000,7 @@ description = "JSON grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_json-0.24.8-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:59ac06c6db1877d0e2076bce54a5fddcdd2fc38ca778905662e80fa9ffcea2ab"},
     {file = "tree_sitter_json-0.24.8-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:62b4c45b561db31436a81a3f037f71ec29049f4fc9bf5269b6ec3ebaaa35a1cd"},
@@ -3022,7 +3022,7 @@ description = "Julia grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_julia-0.23.1-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:4bd4d8e76ab780a2de9af90cefada494cb174991d74993b6a243f28081e9432b"},
     {file = "tree_sitter_julia-0.23.1-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:8197c8d9b0cb51421aa2832f3fb539504d7b514cbb1fc79130bb1445c0b4a457"},
@@ -3044,7 +3044,7 @@ description = "Kotlin grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_kotlin-1.1.0-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:6cca5ef06d090e8494ac1d9f0aac71ed32207d412766b5df7da00d94334181a2"},
     {file = "tree_sitter_kotlin-1.1.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:910b41a580dae00d319e555075f3886a41386d1067931b14c7de504eeae3ae2a"},
@@ -3066,7 +3066,7 @@ description = "Lua grammar for tree-sitter"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_lua-0.5.0-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:cc4f2eb734dc9223bf96c0eeffa78a9485db207d00841e27e52c8b036f2164f7"},
     {file = "tree_sitter_lua-0.5.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:c14714ad395c4166566f3e4dd0cc0979411684cbcd23702e3c631c3e6eae84fd"},
@@ -3089,7 +3089,7 @@ description = "Objective-C grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_objc-3.0.2-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:bd25b3c4ca99263c0898aa7a362a1b8d9bb642692ae9ddd357755586019b1544"},
     {file = "tree_sitter_objc-3.0.2-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:9fa8b1221d2651a51cf42e1551c0804e9f48707da70f41f3195910c599b5522b"},
@@ -3111,7 +3111,7 @@ description = "PHP grammar for tree-sitter"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_php-0.24.1-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:d56e2dcf025450f84a2cdbf4b18a09e6cb88b92e9e6858e63de3d4133ab2e43e"},
     {file = "tree_sitter_php-0.24.1-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:29759c67d4c27a68c227ed82c0b7e4699617b1bd23757d50c081f81a12b4f80d"},
@@ -3132,7 +3132,7 @@ description = "A Powershell grammar for tree-sitter"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_powershell-0.26.4-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:0bf8beac7ed4501d1c52456f8ae9728ab2a5a079325548b06b1bc9746655524e"},
     {file = "tree_sitter_powershell-0.26.4-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:b5dde429c9de55b75906e240d6db1cf85417e2fc0a56d7b321810c2cd4cf3f98"},
@@ -3155,7 +3155,7 @@ description = "Python grammar for tree-sitter"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_python-0.25.0-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:14a79a47ddef72f987d5a2c122d148a812169d7484ff5c75a3db9609d419f361"},
     {file = "tree_sitter_python-0.25.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:480c21dbd995b7fe44813e741d71fed10ba695e7caab627fb034e3828469d762"},
@@ -3178,7 +3178,7 @@ description = "Ruby grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_ruby-0.23.1-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:39f391322d2210843f07081182dbf00f8f69cfbfa4687b9575cac6d324bae443"},
     {file = "tree_sitter_ruby-0.23.1-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:aa4ee7433bd42fac22e2dad4a3c0f332292ecf482e610316828c711a0bb7f794"},
@@ -3200,7 +3200,7 @@ description = "Rust grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_rust-0.24.2-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:3620cfd12340efa43082d45df76349ff511893a9c361da2f8d6d51e307020a59"},
     {file = "tree_sitter_rust-0.24.2-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:01a46622735498493f29f3e628a90de95c96a07bfbeb88996243eb986b1cee36"},
@@ -3223,7 +3223,7 @@ description = "Scala grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_scala-0.26.13-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:9f7022fa89f2adc58cdb678bb1ac5af16b226008ce490ad5a03e9095c164d065"},
     {file = "tree_sitter_scala-0.26.13-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:789d6dc51818834620f368f6689877b10c3d2e2bf947935afe1fc88810ddd7c2"},
@@ -3246,7 +3246,7 @@ description = "Swift grammar for tree-sitter"
 optional = true
 python-versions = ">=3.8"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_swift-0.7.4-cp38-abi3-macosx_10_9_x86_64.whl", hash = "sha256:e76bc562815bbeb4a6504a9fac6699ffc2b779ef55e12ea863f6a3f8fa0dfee6"},
     {file = "tree_sitter_swift-0.7.4-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:62ce592607fa532687a2d4656a90db2f04cbc197e34077038bca2e47073b6db7"},
@@ -3269,7 +3269,7 @@ description = "TypeScript and TSX grammars for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_typescript-0.23.2-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:3cd752d70d8e5371fdac6a9a4df9d8924b63b6998d268586f7d374c9fba2a478"},
     {file = "tree_sitter_typescript-0.23.2-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:c7cc1b0ff5d91bac863b0e38b1578d5505e718156c9db577c8baea2557f66de8"},
@@ -3291,7 +3291,7 @@ description = "Verilog grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_verilog-1.0.3-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:ee20fe0e21c93bf1a10e20c13cbca959eb3c9693194afb90b0567758cbf1744e"},
     {file = "tree_sitter_verilog-1.0.3-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:5b9d70d86cf6913abc08766b6180e285d72848c7491a3f3f8e7bb8d8c440049d"},
@@ -3313,7 +3313,7 @@ description = "Zig grammar for tree-sitter"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "tree_sitter_zig-1.1.2-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:e7542354a5edba377b5692b2add4f346501306d455e192974b7e76bf1a61a282"},
     {file = "tree_sitter_zig-1.1.2-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:daa2cdd7c1a2d278f2a917c85993adb6e84d37778bfc350ee9e342872e7f8be2"},
@@ -3436,7 +3436,7 @@ description = "Virtual Python Environment builder"
 optional = true
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "extra == \"geospatial\""
+markers = "extra == \"dev\""
 files = [
     {file = "virtualenv-21.15.11-py3-none-any.whl", hash = "sha256:0390c40275487b5e677a1e559e30204ff061db4c5fec39c81d0dff1b24d2b774"},
     {file = "virtualenv-21.15.11.tar.gz", hash = "sha256:6ad11e129f546835ae81d47a27f48ed32dcc4e2a0776014a159bab8895cdb9ac"},
@@ -3532,9 +3532,9 @@ files = [
 ]
 
 [extras]
-geospatial = ["core-common-django-apps"]
+dev = ["core-common-django-apps"]
 
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12, <4"
-content-hash = "ad30757cbe1744084a774b51a0615f422aad9f204a90368bad76dce79b5813d2"
+content-hash = "b5addd11a8e02ab0b9f00806e15bb715bc5ae88a9992ad0c04f6ad5a4f646bcd"

@@ -31,7 +31,8 @@ COPY backend/core-common-django-apps /core-common-django-apps
 RUN poetry export \
     -f requirements.txt \
     --output requirements.txt \
-    --without-hashes
+    --without-hashes \
+    --extras "dev"
 
 RUN pip wheel \
     --wheel-dir /usr/src/app/wheels \

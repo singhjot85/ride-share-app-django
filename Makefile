@@ -1,10 +1,18 @@
 DEV_YAML_PATH = compose/local/compose.local.yml
+DEBUGPY_YAML_PATH = compose/local/compose.debugpy.yml
+
+# Stack Naming
 PROJECT_NAME = rideshare
 STACK_NAME = rideshare
+DEFAULT_TENANT_SCHEMA = rideshare
+
+# Tests and scripts
 PATH_TO_MANAGE = ./manage.py
 TEST_DIR = tests
 TEST_SETTINGS ?= config.settings.test
 SCRIPTS_DIR = backend/core-common-django-apps/scripts
+
+# Skills
 SUBMODULE_SKILLS_DIR = backend/core-common-django-apps/.agents
 PARENT_SKILLS_DIR = .agents
 
