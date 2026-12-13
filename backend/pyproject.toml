@@ -12,7 +12,7 @@ dependencies = [
 
 # Mirror the submodule's extras on the parent project
 [project.optional-dependencies]
-geospatial = ["core-common-django-apps[dev] @ core-common-django-apps"]
+dev = ["core-common-django-apps[dev] @ core-common-django-apps"]
 
 
 [build-system]

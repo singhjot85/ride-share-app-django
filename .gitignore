@@ -186,3 +186,7 @@ compose/local/backend/postgres/pg_backup/*
 !compose/local/backend/postgres/pg_backup/.gitkeep
 *.dump
 *.tar.gz
+
+# Static collection and runtime branding uploads
+staticfiles/
+public_branding/

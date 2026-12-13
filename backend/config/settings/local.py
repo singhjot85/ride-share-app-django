@@ -9,6 +9,7 @@ MEDIA_ROOT = str(PROJECT_MEDIA_DIR)
 MEDIA_URL = "/media/"
 
 STORAGES = {
+    **STORAGES,
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
