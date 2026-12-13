@@ -29,7 +29,7 @@ services:
       - DJANGO_DEBUG=True
       - WATCHFILES_FORCE_POLLING=true
       - PYTHONPATH=/backend:/backend/core-common-django-apps
-      - BASE_URL=rideshare.localhost
+      - BASE_URL=localhost
       - DJANGO_SETTINGS_MODULE=config.settings.local
       - DJANGO_STATIC_ROOT=/backend/staticfiles
       - DJANGO_PUBLIC_BRANDING_ROOT=/backend/public_branding
