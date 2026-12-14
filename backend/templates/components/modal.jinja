@@ -3,7 +3,7 @@
    WAI-ARIA compliant accessible dialog and alertoverlay with backdrop blur,
    focus management, and keyboard dismissal.
    ============================================================================= #}
-{% from "core/components/common/icons.jinja" import icon %}
+{% from "components/icons.jinja" import icon %}
 {% macro modal(id, title="", desc="", variant="default", dismissible=true, role="dialog", extra_classes="", icon_name="", icon_size=44, icon_classes="") %}
     <div id="{{ id }}"
          class="ls-modal-overlay ls-modal--{{ variant }}{% if extra_classes %} {{ extra_classes }}{% endif %}"

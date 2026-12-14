@@ -16,7 +16,7 @@
      * All customer addresses with AddressTypeChoices mapping.
      * Dedicated slot for future CustomerIdentification KYC documents.
    ============================================================================= #}
-{% from "core/components/common/icons.jinja" import icon %}
+{% from "components/icons.jinja" import icon %}
 {% macro customer_card(customer=None, user=None, allow_edit=true, allow_maximize=true, is_maximized=false, id="account-card", extra_classes="", labels=None, labels_en=None, labels_hi=None) %}
     {% set lbls = labels if (labels is defined and labels) else {} %}
     {% set lbls_en = labels_en if (labels_en is defined and labels_en) else {} %}

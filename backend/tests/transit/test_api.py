@@ -12,7 +12,6 @@ import pytest
 from core.apps.crm import get_customer_model
 from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
 from core.utils.admin import private_admin_site
-from django.contrib.auth import get_user_model
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import Client, RequestFactory
 from django.utils import timezone
@@ -36,6 +35,7 @@ from apps.transit.factories import (
     TransitTripFactory,
     VehicleFactory,
 )
+from apps.users.factories import UserFactory
 
 TransitOrder = get_transit_order_model()
 TransitTrip = get_transit_trip_model()
@@ -44,14 +44,12 @@ TransitTrip = get_transit_trip_model()
 def _create_role_customer(
     *, is_driver: bool = False, is_booker: bool = False, suffix: str = "1"
 ):
-    user_model = get_user_model()
-    user, _ = user_model.objects.get_or_create_user(
+    user = UserFactory(
         username=f"transit_user_{suffix}",
         phone_number=f"+91990000{suffix.zfill(4)}",
+        is_driver=is_driver,
+        is_booker=is_booker,
     )
-    user.is_driver = is_driver
-    user.is_booker = is_booker
-    user.save(update_fields=["is_driver", "is_booker"])
     UserCustomerAdapter().create(user)
     customer = get_customer_model().available_objects.get(user=user)
     return user, customer
@@ -340,10 +338,11 @@ class TestVehicleAndAddressEndpoints:
 
     def test_transit_address_admin_add_renders_custom_map_widget(self):
         """Verify /admin/transit/transitaddress/add/ renders CustomTileOSMWidget without TemplateDoesNotExist."""
-        admin_user, _ = get_user_model().objects.get_or_create_superuser(
+        admin_user = UserFactory(
             username="transit_admin_map_test",
             phone_number="+919900009999",
-            password=None,
+            is_staff=True,
+            is_superuser=True,
         )
         client = Client()
         client.force_login(admin_user)
@@ -417,10 +416,11 @@ class TestVehicleAndAddressEndpoints:
 
     def test_readonly_admin_pages_render_disabled_map_widget(self):
         """Verify TransitTripAdmin and referenced TransitAddressAdmin render read-only maps."""
-        admin_user, _ = get_user_model().objects.get_or_create_superuser(
+        admin_user = UserFactory(
             username="transit_admin_ro_map_test",
             phone_number="+919900009998",
-            password=None,
+            is_staff=True,
+            is_superuser=True,
         )
         trip = TransitTripFactory()
 

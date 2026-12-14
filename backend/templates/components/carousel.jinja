@@ -1,5 +1,5 @@
 {# Carousel & Step-Wizard Component #}
-{% from "core/components/common/icons.jinja" import icon %}
+{% from "components/icons.jinja" import icon %}
 {% macro carousel(id, title=None, title_icon="search", total_steps=3, initial_step=1, variant="wizard", title_en=None, title_hi=None, extra_classes="") %}
     <section class="carousel-container carousel-{{ variant }} bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-4 md:p-6 shadow-sm space-y-4{% if extra_classes %} {{ extra_classes }}{% endif %}"
              id="{{ id }}"

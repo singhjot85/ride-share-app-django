@@ -37,6 +37,7 @@ from apps.transit.constants import (
 )
 from apps.transit.factories import (
     CargoDocumentFactory,
+    IdempotencyKeyFactory,
     OrderReviewFactory,
     OrderStatusEventFactory,
     TransitCargoFactory,
@@ -126,7 +127,7 @@ class TestPostGISAndConstraints:
 
     def test_idempotency_key_model_enforces_unique_key_command(self):
         """IdempotencyKey rejects duplicate (key, command) pairs."""
-        IdempotencyKey.objects.create(
+        IdempotencyKeyFactory(
             key="idem-1",
             command="order.accept",
             response_status=200,
@@ -134,7 +135,7 @@ class TestPostGISAndConstraints:
         )
         with pytest.raises(IntegrityError):
             with transaction.atomic():
-                IdempotencyKey.objects.create(
+                IdempotencyKeyFactory(
                     key="idem-1",
                     command="order.accept",
                     response_status=200,

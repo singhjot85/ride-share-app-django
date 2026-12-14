@@ -16,7 +16,6 @@ from core.apps.users.utils import OTP_NAMESPACE
 from core.config.middlewares import JWTCookieAuthenticationMiddleware
 from core.services.otp.service import OTPService
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.http import HttpResponse
@@ -24,6 +23,8 @@ from django.test import Client, RequestFactory
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.users import get_user_model
+from apps.users.factories import UserFactory
 from overrides.api.views import (
     DJANGO_LANGUAGE_COOKIE_NAME,
     LANGUAGE_COOKIE_NAME,
@@ -35,15 +36,10 @@ from overrides.api.views import (
 @pytest.fixture
 def user(db):
     """Create a standard active user for authenticated view tests."""
-    user_model = get_user_model()
-    user, _ = user_model.objects.get_or_create_user(
+    return UserFactory(
         username="driver_rajesh",
         phone_number="+919876543210",
     )
-    if not user.phone_number:
-        user.phone_number = "+919876543210"
-        user.save(update_fields=["phone_number"])
-    return user
 
 
 class TestLandingPageView:
@@ -62,8 +58,9 @@ class TestLandingPageView:
         assert response.status_code == 200
         content = response.render().content.decode("utf-8")
 
-        assert "form_otp_login" in content
-        assert "form_username_login" not in content
+        assert 'data-auth-mode="otp_only"' in content
+        assert 'data-auth-method="phone-otp"' in content
+        assert 'data-auth-method="password"' not in content
 
     def test_authenticated_landing_page_renders_dashboard(
         self, rf: RequestFactory, user
@@ -79,7 +76,7 @@ class TestLandingPageView:
         content = response.render().content.decode("utf-8")
 
         # OTP Login form is NOT shown for active session
-        assert "form_otp_login" not in content
+        assert 'data-auth-mode="otp_only"' not in content
 
     def test_layer2_bilingual_cookie_persistence(self, rf: RequestFactory, user):
         """Verify Layer 2 State Persistence: loadshare_lang cookie renders Hindi on SSR."""
@@ -130,8 +127,9 @@ class TestLoginView:
         content = response.content.decode("utf-8")
 
         # Enforces OTP without password/username switcher
-        assert "form_otp_login" in content
-        assert "form_username_login" not in content
+        assert 'data-auth-mode="otp_only"' in content
+        assert 'data-auth-method="phone-otp"' in content
+        assert 'data-auth-method="password"' not in content
 
     def test_signup_view_renders_signup_tab(self, client: Client):
         """Verify /signup/ renders the signup flow."""
@@ -139,7 +137,7 @@ class TestLoginView:
 
         assert response.status_code == 200
         content = response.content.decode("utf-8")
-        assert 'id="btn_otp_signup_submit"' in content
+        assert 'data-auth-tab="signup"' in content
 
     def test_client_get_landing_page_and_login(self, client: Client):
         """Verify full HTTP request-response cycle for root and login URLs."""

@@ -3,7 +3,7 @@
    Standard sub-navigation bar providing back links, route facts, breadcrumbs,
    and contextual action badges/CTAs.
    ============================================================================= #}
-{% from "core/components/common/icons.jinja" import icon %}
+{% from "components/icons.jinja" import icon %}
 {% macro context_bar(id="", variant="card", extra_classes="") %}
     <div {% if id %}id="{{ id }}"{% endif %}
          class="context-bar context-bar--{{ variant }}{% if extra_classes %} {{ extra_classes }}{% endif %}"

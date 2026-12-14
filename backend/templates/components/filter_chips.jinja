@@ -1,5 +1,5 @@
 {# Filter Chips / Pill Switcher Component #}
-{% from "core/components/common/icons.jinja" import icon %}
+{% from "components/icons.jinja" import icon %}
 {% macro filter_chips(id=None, items=None, active_value=None, on_change=None, variant="pills", size="md", extra_classes="") %}
     <div class="filter-chips-group filter-chips-{{ variant }} filter-chips-{{ size }}{% if extra_classes %} {{ extra_classes }}{% endif %}"
          {% if id %}id="{{ id }}"{% endif %}

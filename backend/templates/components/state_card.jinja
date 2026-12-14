@@ -1,5 +1,5 @@
 {# Multi-State Card & Container Component #}
-{% from "core/components/common/icons.jinja" import icon %}
+{% from "components/icons.jinja" import icon %}
 {% macro state_container(id, active_state="default", extra_classes="") %}
     <div class="state-container{% if extra_classes %} {{ extra_classes }}{% endif %}"
          id="{{ id }}"
