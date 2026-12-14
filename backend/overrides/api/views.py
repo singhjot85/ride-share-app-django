@@ -193,14 +193,32 @@ class LandingPageView(BaseLanguageTemplateView):
     """
     Template view serving the LoadShare root landing page on ``""``.
 
-    Inherits the project-specific authenticated view shell:
-    - If unauthenticated, displays the OTP-only sign-in gateway.
-    - If authenticated, renders the full LoadShare logistics dashboard.
-    - If user session expires, displays the session timeout overlay dialog.
-    - Provides bilingual support with Layer 2 state persistence.
+    - If unauthenticated, renders core's ``core/views/auth_view.jinja`` in OTP-only mode.
+    - If authenticated, renders ``user_landing_page.jinja`` with customer and bilingual context.
     """
 
     template_name = "user_landing_page.jinja"
+    include_branding = True
+    branding_assets = ("brand_logo", "favicon", "auth_hero")
+    branding_asset_fallbacks = {
+        "brand_logo": "/defaults/brand-logo.svg",
+        "favicon": "/defaults/favicon.svg",
+        "auth_hero": "/defaults/auth-hero.svg",
+    }
+    include_auth_routes = True
+    include_otp_actions = True
+    include_legal_routes = True
+    include_redirect_url = True
+
+    def _is_authenticated_request(self) -> bool:
+        user = getattr(self.request, "user", None)
+        return bool(user and user.is_authenticated)
+
+    def get_template_names(self) -> list[str]:
+        """Return core's auth view for anonymous visitors and landing dashboard for signed-in users."""
+        if not self._is_authenticated_request():
+            return ["core/views/auth_view.jinja"]
+        return [self.template_name]
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         """
@@ -218,10 +236,13 @@ class LandingPageView(BaseLanguageTemplateView):
         context.setdefault("redirect_url", default_redirect)
         context.setdefault("page_title", "LoadShare - Route-Based Logistics")
         context.setdefault("page_label", "Logistics Overview")
+        context.setdefault("auth_mode", "otp_only")
+        context.setdefault("initial_tab", "signin")
+        context.setdefault("initial_method", "phone-otp")
 
         # Inject customer model if authenticated
-        user = getattr(self.request, "user", None)
-        if user and user.is_authenticated:
+        if self._is_authenticated_request():
+            user = self.request.user
             customer_data = UserCustomerAdapter().create(user)
             customer_id = customer_data.get("id")
             customer = (

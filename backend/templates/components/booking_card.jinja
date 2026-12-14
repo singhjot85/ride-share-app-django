@@ -13,7 +13,7 @@
    - "empty" (Default): Clean empty state panel with call-to-action
    - "populated": List of booking cards with status filters
    ============================================================================= #}
-{% from "core/components/common/icons.jinja" import icon %}
+{% from "components/icons.jinja" import icon %}
 {% macro booking_card(code="RTW-7814-DEL", status="in_transit", route_from="Delhi (Sanjay Gandhi TN)", route_to="Jaipur (VKI)", time_label=None, time_label_en=None, time_label_hi=None, price="₹2,125", is_live=false, extra_classes="", labels=None, labels_en=None, labels_hi=None) %}
     {% set lbls = labels if (labels is defined and labels) else {} %}
     {% set lbls_en = labels_en if (labels_en is defined and labels_en) else {} %}

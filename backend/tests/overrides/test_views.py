@@ -58,8 +58,9 @@ class TestLandingPageView:
         assert response.status_code == 200
         content = response.render().content.decode("utf-8")
 
-        assert "form_otp_login" in content
-        assert "form_username_login" not in content
+        assert 'data-auth-mode="otp_only"' in content
+        assert 'data-auth-method="phone-otp"' in content
+        assert 'data-auth-method="password"' not in content
 
     def test_authenticated_landing_page_renders_dashboard(
         self, rf: RequestFactory, user
@@ -75,7 +76,7 @@ class TestLandingPageView:
         content = response.render().content.decode("utf-8")
 
         # OTP Login form is NOT shown for active session
-        assert "form_otp_login" not in content
+        assert 'data-auth-mode="otp_only"' not in content
 
     def test_layer2_bilingual_cookie_persistence(self, rf: RequestFactory, user):
         """Verify Layer 2 State Persistence: loadshare_lang cookie renders Hindi on SSR."""
@@ -126,8 +127,9 @@ class TestLoginView:
         content = response.content.decode("utf-8")
 
         # Enforces OTP without password/username switcher
-        assert "form_otp_login" in content
-        assert "form_username_login" not in content
+        assert 'data-auth-mode="otp_only"' in content
+        assert 'data-auth-method="phone-otp"' in content
+        assert 'data-auth-method="password"' not in content
 
     def test_signup_view_renders_signup_tab(self, client: Client):
         """Verify /signup/ renders the signup flow."""
@@ -135,7 +137,7 @@ class TestLoginView:
 
         assert response.status_code == 200
         content = response.content.decode("utf-8")
-        assert 'id="btn_otp_signup_submit"' in content
+        assert 'data-auth-tab="signup"' in content
 
     def test_client_get_landing_page_and_login(self, client: Client):
         """Verify full HTTP request-response cycle for root and login URLs."""
