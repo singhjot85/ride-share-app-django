@@ -7,6 +7,7 @@ from django.contrib.auth.models import AnonymousUser
 from rest_framework.test import APIRequestFactory
 
 from apps.users import get_user_model
+from apps.users.factories import UserFactory
 from apps.users.permissions import (
     IsAuthenticatedBooker,
     IsAuthenticatedDriver,
@@ -24,7 +25,7 @@ def api_factory():
 @pytest.fixture
 def regular_user(db):
     """Create an active user with neither driver nor booker role."""
-    return User.objects.create_user(
+    return UserFactory(
         username="regular_user",
         email="regular@example.com",
         phone_number="+919876543220",
@@ -35,7 +36,7 @@ def regular_user(db):
 @pytest.fixture
 def driver_user(db):
     """Create an active user with is_driver=True."""
-    return User.objects.create_user(
+    return UserFactory(
         username="driver_user",
         email="driver@example.com",
         phone_number="+919876543221",
@@ -47,7 +48,7 @@ def driver_user(db):
 @pytest.fixture
 def booker_user(db):
     """Create an active user with is_booker=True."""
-    return User.objects.create_user(
+    return UserFactory(
         username="booker_user",
         email="booker@example.com",
         phone_number="+919876543222",
@@ -59,7 +60,7 @@ def booker_user(db):
 @pytest.fixture
 def dual_role_user(db):
     """Create an active user with both is_driver=True and is_booker=True."""
-    return User.objects.create_user(
+    return UserFactory(
         username="dual_user",
         email="dual@example.com",
         phone_number="+919876543223",
@@ -72,7 +73,7 @@ def dual_role_user(db):
 @pytest.fixture
 def inactive_driver_user(db):
     """Create an inactive user with is_driver=True."""
-    return User.objects.create_user(
+    return UserFactory(
         username="inactive_driver",
         email="inactive_driver@example.com",
         phone_number="+919876543224",
@@ -84,7 +85,7 @@ def inactive_driver_user(db):
 @pytest.fixture
 def inactive_booker_user(db):
     """Create an inactive user with is_booker=True."""
-    return User.objects.create_user(
+    return UserFactory(
         username="inactive_booker",
         email="inactive_booker@example.com",
         phone_number="+919876543225",

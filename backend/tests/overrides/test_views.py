@@ -16,7 +16,6 @@ from core.apps.users.utils import OTP_NAMESPACE
 from core.config.middlewares import JWTCookieAuthenticationMiddleware
 from core.services.otp.service import OTPService
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.http import HttpResponse
@@ -24,6 +23,8 @@ from django.test import Client, RequestFactory
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.users import get_user_model
+from apps.users.factories import UserFactory
 from overrides.api.views import (
     DJANGO_LANGUAGE_COOKIE_NAME,
     LANGUAGE_COOKIE_NAME,
@@ -35,15 +36,10 @@ from overrides.api.views import (
 @pytest.fixture
 def user(db):
     """Create a standard active user for authenticated view tests."""
-    user_model = get_user_model()
-    user, _ = user_model.objects.get_or_create_user(
+    return UserFactory(
         username="driver_rajesh",
         phone_number="+919876543210",
     )
-    if not user.phone_number:
-        user.phone_number = "+919876543210"
-        user.save(update_fields=["phone_number"])
-    return user
 
 
 class TestLandingPageView:

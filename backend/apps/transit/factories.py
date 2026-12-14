@@ -16,6 +16,7 @@ from django.utils import timezone
 from apps.transit import (
     get_cargo_category_model,
     get_cargo_document_model,
+    get_idempotency_key_model,
     get_order_review_model,
     get_order_status_event_model,
     get_transit_address_model,
@@ -43,6 +44,7 @@ TransitOrder = get_transit_order_model()
 TransitCargo = get_transit_cargo_model()
 CargoDocument = get_cargo_document_model()
 OrderStatusEvent = get_order_status_event_model()
+IdempotencyKey = get_idempotency_key_model()
 OrderReview = get_order_review_model()
 TripStatusEvent = get_trip_status_event_model()
 
@@ -240,3 +242,17 @@ class TripStatusEventFactory(factory.django.DjangoModelFactory):
     actor = factory.SubFactory(CustomerFactory)
     actor_type = OrderEventRole.DRIVER
     reason = "Trip opened by driver"
+
+
+class IdempotencyKeyFactory(factory.django.DjangoModelFactory):
+    """
+    Factory for generating IdempotencyKey replay cache records.
+    """
+
+    class Meta:
+        model = IdempotencyKey
+
+    key = factory.Sequence(lambda n: f"idem-key-{n}")
+    command = "order.accept"
+    response_status = 200
+    response_body = factory.LazyFunction(lambda: {"status": "accepted"})
