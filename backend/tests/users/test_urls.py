@@ -6,7 +6,7 @@ from core.apps.users.api.template_views import LoginView, RegisterView, SignupVi
 from core.utils.views import SetLanguageView
 from django.urls import resolve, reverse
 
-from apps.users.api.template_views import LandingPageView
+from apps.users.api.template_views import HomeView, LandingPageView
 
 
 class TestURLRouting:
@@ -19,6 +19,13 @@ class TestURLRouting:
         match = resolve("/")
         assert match.url_name == "ui-root"
         assert match.func.view_class is LandingPageView
+
+    def test_home_url_resolves(self):
+        """Verify /home/ resolves to HomeView."""
+        match = resolve("/home/")
+        assert match.url_name == "ui-home"
+        assert match.func.view_class is HomeView
+        assert reverse("ui-home") == "/home/"
 
     def test_login_url_resolves(self):
         """Verify the login path resolves to LoginView without hash fragments."""

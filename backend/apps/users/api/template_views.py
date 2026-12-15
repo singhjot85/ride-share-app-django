@@ -2,15 +2,62 @@
 Template views for the RideShare host Users application.
 """
 
+from urllib.parse import urlparse
+
+from core.apps.users import app_settings
 from core.utils.views import CoreTemplateView
+from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+from django.shortcuts import redirect
+from rest_framework.exceptions import PermissionDenied as DRFPermissionDenied
+
+from apps.users.auth_hooks import resolve_auth_redirect_url, validate_login_user
 
 
-class LandingPageView(CoreTemplateView):
+class RideShareAuthDispatchMixin:
+    """
+    Shared dispatch guard for RideShare template views.
+
+    - Enforces ``require_authenticated`` by redirecting anonymous users to ``/?next=...``.
+    - Blocks non-staff drivers with HTTP 403 via ``validate_login_user``.
+    - Redirects authenticated users away from login pages when ``redirect_authenticated_user`` is True.
+    """
+
+    require_authenticated: bool = False
+    redirect_authenticated_user: bool = False
+
+    def dispatch(self, request, *args, **kwargs):
+        """Validate user role and handle auth/role-based redirects before rendering."""
+        user = getattr(request, "user", None)
+        is_authenticated = bool(user and user.is_authenticated)
+
+        if self.require_authenticated and not is_authenticated:
+            return redirect(f"/?next={request.path}")
+
+        if is_authenticated:
+            try:
+                validate_login_user(request, user)
+            except DRFPermissionDenied as exc:
+                raise DjangoPermissionDenied(str(exc)) from exc
+
+            if self.redirect_authenticated_user:
+                target = resolve_auth_redirect_url(
+                    request,
+                    user=user,
+                    same_hosts_only=app_settings.ONLY_ALLOW_IN_APP_REDIRECTS,
+                )
+                if (urlparse(target).path or "/") != request.path:
+                    return redirect(target)
+
+        return super().dispatch(request, *args, **kwargs)
+
+
+class LandingPageView(RideShareAuthDispatchMixin, CoreTemplateView):
     """
     Template view serving the RideShare root login gateway on ``""``.
     """
 
     template_name = "rideshare/auth_view.jinja"
+    redirect_authenticated_user = True
     include_branding = True
     branding_assets = ("brand_logo", "favicon", "auth_hero")
     branding_asset_fallbacks = {
@@ -23,5 +70,23 @@ class LandingPageView(CoreTemplateView):
     include_auth_routes = True
     include_legal_routes = True
     include_redirect_url = True
+    include_language_context = True
+    include_labels = True
+
+
+class HomeView(RideShareAuthDispatchMixin, CoreTemplateView):
+    """
+    Authenticated shipper landing page served on ``/home/``.
+    """
+
+    template_name = "rideshare/home_view.jinja"
+    require_authenticated = True
+    include_branding = True
+    branding_assets = ("brand_logo", "favicon")
+    branding_asset_fallbacks = {
+        "brand_logo": "/defaults/app_icon_logo_light.svg",
+        "favicon": "/defaults/app_favicon.svg",
+    }
+    include_auth_routes = True
     include_language_context = True
     include_labels = True
