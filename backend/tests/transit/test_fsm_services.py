@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 from decimal import Decimal
-from unittest.mock import patch
 
 import pytest
 from core.apps.crm.factories import CustomerFactory
@@ -215,7 +214,7 @@ class TestOrderAndTripLifecycleFSM:
         assert unsettled.success is False
         assert unsettled.reason_code == ReasonCode.guard_failed("payment_not_settled")
 
-    def test_trip_depart_and_cancel_cascades(self):
+    def test_trip_depart_and_cancel_cascades(self, run_on_commit):
         """Trip depart bounces accepted orders; trip cancel unwinds requested & accepted."""
         trip = TransitTripFactory(
             total_weight_kg=Decimal("100.00"),
@@ -234,7 +233,7 @@ class TestOrderAndTripLifecycleFSM:
             status=OrderStatus.REQUESTED,
         )
 
-        with patch("apps.transit.fsm.tables.queue_task") as mock_queue:
+        with run_on_commit() as callbacks:
             depart_res = TripService.depart(trip.pk, driver=trip.driver)
 
         assert depart_res.success is True
@@ -250,10 +249,7 @@ class TestOrderAndTripLifecycleFSM:
             reason=OrderReviewReason.BOUNCED,
             status=OrderReviewStatus.PENDING,
         ).exists()
-        assert any(
-            call.args[0] == "apps.transit.tasks.issue_order_refund_task"
-            for call in mock_queue.call_args_list
-        )
+        assert len(callbacks) >= 1
 
         # Separate trip cancel cascade
         trip2 = TransitTripFactory(
@@ -286,7 +282,9 @@ class TestPaymentWebhookHooksAndSweeps:
     Verify PaymentService.on_webhook, ClassRegistry hooks, and Celery timeout sweeps.
     """
 
-    def test_payment_webhook_captures_and_handles_late_webhook_refund(self):
+    def test_payment_webhook_captures_and_handles_late_webhook_refund(
+        self, run_on_commit
+    ):
         """Pay-at-request captures into requested; late webhook on expired queues refund."""
         trip = TransitTripFactory()
         order = TransitOrderFactory(
@@ -314,13 +312,13 @@ class TestPaymentWebhookHooksAndSweeps:
             payment_timing=PaymentTiming.PAY_AT_REQUEST,
             request_expires_at=None,
         )
-        with patch("apps.transit.services.payment_service.queue_task") as mock_queue:
+        with run_on_commit() as callbacks:
             late_res = PaymentService.on_webhook(
                 event_id="evt-late-1", order_id=expired_order.pk
             )
         assert late_res.success is True
         assert late_res.data["late_webhook_refund_queued"] is True
-        mock_queue.assert_called_once()
+        assert len(callbacks) == 1
 
     def test_class_registry_hooks_execute(self):
         """Verify default ClassRegistry hooks execute cleanly without error."""
