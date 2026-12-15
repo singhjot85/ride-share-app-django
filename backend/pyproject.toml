@@ -42,11 +42,18 @@ addopts = [
     "--maxfail=5",
 ]
 markers = [
-    "slow: marks tests that take longer to run",
-    "integration: marks tests that hit multiple components",
-    "unit: marks tests for isolated functions",
-    "celery: marks tests that involve celery tasks",
+    "e2e: end-to-end API flows (select with -m e2e)",
 ]
+
+[tool.coverage.run]
+source = ["apps", "overrides"]
+branch = true
+omit = ["*/migrations/*", "*/tests/*", "*/factories.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 0
 
 [tool.poetry]
 packages = [{ include = "core" }]

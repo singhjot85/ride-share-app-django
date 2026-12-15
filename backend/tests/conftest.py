@@ -3,7 +3,13 @@ import shutil
 
 import pytest
 from core.tests.conftest import (  # noqa: F401
+    auth,
+    other_tenant_client,
     public_schema,
+    run_on_commit,
+    second_tenant,
+    tenant_client,
+    tenant_host,
     tenant_schema,
 )
 from django.conf import settings
@@ -14,13 +20,15 @@ from django_tenants.utils import (
     schema_context,
 )
 
+from apps.users.factories import UserFactory
+
 tenant_schema_name = getattr(settings, "TENANT_SCHEMA_NAME", "test_schema")
 
 
 @pytest.fixture(scope="session", autouse=True)
 def provision_test_tenant(django_db_setup, django_db_blocker):
     """
-    Session-scoped tenant setup: provision test tenant and localhost/testserver domains
+    Session-scoped tenant setup: provision test tenant and localhost/testserver/test.localhost domains
     after ``django_db_setup`` creates and migrates the isolated test database.
     """
     Tenant = get_tenant_model()
@@ -47,7 +55,17 @@ def provision_test_tenant(django_db_setup, django_db_blocker):
                 domain="testserver",
                 defaults={"tenant": tenant, "is_primary": False},
             )
+            Domain.objects.update_or_create(
+                domain=tenant_host,
+                defaults={"tenant": tenant, "is_primary": False},
+            )
             tenant.create_schema(check_if_exists=True, sync_schema=True, verbosity=0)
+
+
+@pytest.fixture
+def user(db):
+    """A host user in the test tenant's schema."""
+    return UserFactory()
 
 
 @pytest.fixture(autouse=True)
