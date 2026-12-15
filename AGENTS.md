@@ -60,6 +60,7 @@ In addition to all 15 rules in [`backend/core-common-django-apps/AGENTS.md`](bac
 make t                          # Run all tests
 make t TEST_DIR=<path>          # Run tests in one directory
 make tf TEST_FILTER=<expr>      # Run filtered tests
+make cov TEST_DIR=<path>        # Run tests with branch coverage report
 make mm APP_LABEL=<app>         # Make migrations into backend/db_migrations/
 make m                          # Apply public migrations
 make ms                         # Apply tenant migrations
@@ -80,7 +81,7 @@ Skills live in `.agents/skills/` (mostly symlinked from `backend/core-common-dja
 - **Always load at session start:** `vcs-workflow`, `graphify`.
 - **Load for any code change (pick one):** `backend-bugfix` or `backend-feature-lifecycle`.
 - **Load when crossing into the submodule:** `core-boundary`.
-- **Load only when the step needs it:** `backend-pytest`, `backend-doc-string`, `backend-docs`, `create-django-app`, `add-seeder`.
+- **Load only when the step needs it:** `backend-pytest`, `backend-e2e-test`, `backend-doc-string`, `backend-docs`, `create-django-app`, `add-seeder`.
 
 ---
 
