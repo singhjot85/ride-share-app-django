@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#f8f9ff"/>
+  <g transform="translate(8, 8)">
+    <!-- Left parcel face (deep navy) -->
+    <path d="M146 178 L244 233 C200 250 162 270 146 284 Z" fill="#0f2942"/>
+    <!-- Lower-left parcel corner (deep navy) -->
+    <path d="M214 324 L248 344 L248 252 C233 272 221 298 214 324 Z" fill="#0f2942"/>
+
+    <!-- Sweeping highway lanes (deep navy) -->
+    <path d="M58 388 C102 320 164 266 244 238 C184 276 138 326 112 388 Z" fill="#0f2942"/>
+    <path d="M128 388 C156 322 194 274 246 242 C214 282 190 330 178 388 Z" fill="#0f2942"/>
+
+    <!-- Top parcel face (burnt orange, split by tape stripe) -->
+    <path d="M146 178 L206 144 L310 204 L252 238 Z" fill="#ab3600"/>
+    <path d="M224 134 L252 118 L358 178 L330 194 Z" fill="#ab3600"/>
+
+    <!-- Front-right parcel face & forward arrow (burnt orange) -->
+    <path d="M252 292 L358 232 L358 182 L446 260 L358 344 L358 296 L252 346 Z" fill="#ab3600"/>
+    <!-- Tape tab on front-right face -->
+    <path d="M308 205 L332 192 L332 236 L308 250 Z" fill="#ab3600"/>
+
+    <!-- Speed / road lines under arrow (burnt orange) -->
+    <path d="M262 346 L296 388 L336 388 L286 335 Z" fill="#ab3600"/>
+    <path d="M300 328 L378 388 L416 388 L318 318 Z" fill="#ab3600"/>
+  </g>
+</svg>

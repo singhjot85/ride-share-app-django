@@ -1,0 +1,227 @@
+/**
+ * variables.css: RideShare v1.0.0 Design Tokens
+ *
+ * Maps RideShare tokens onto both core CSS variables (consumed by core/css/style.css)
+ * and host semantic variables (consumed by rideshare component stylesheets).
+ */
+
+:root,
+:root[data-theme="light"],
+html[data-theme="light"],
+[data-theme="light"],
+body[data-theme="light"] {
+  /* Brand Colors */
+  --color-primary: #0f2942;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #112f4c;
+  --color-primary-active: #0a1c2e;
+  --color-primary-subtle: rgba(15, 41, 66, 0.08);
+  --color-primary-contrast: #ffffff;
+  --color-primary-container: #112f4c;
+  --color-on-primary-container: #e2e8f0;
+
+  --color-secondary: #ab3600;
+  --color-on-secondary: #ffffff;
+  --color-secondary-hover: #8f2d00;
+  --color-secondary-active: #732300;
+  --color-secondary-subtle: rgba(171, 54, 0, 0.12);
+  --color-secondary-contrast: #ffffff;
+  --color-secondary-container: #ffdbcf;
+  --color-secondary-fixed: #ffdbcf;
+  --color-on-secondary-fixed: #390c00;
+
+  --color-accent: #8f2d00;
+  --color-accent-hover: #ab3600;
+  --color-accent-subtle: rgba(143, 45, 0, 0.12);
+  --color-accent-contrast: #ffffff;
+
+  --color-tertiary: #0f2942;
+  --color-tertiary-container: #f1f5f9;
+  --color-on-tertiary-container: #0f172a;
+  --color-tertiary-fixed: #e2e8f0;
+  --color-on-tertiary: #ffffff;
+
+  /* Surfaces & Canvas */
+  --color-neutral: #f8f9ff;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-low: #f8fafc;
+  --color-surface-lowest: #ffffff;
+  --color-surface-dim: #f8fafc;
+  --color-surface-bright: #ffffff;
+  --color-surface-sunken: #f1f5f9;
+  --color-surface-raised: #ffffff;
+  --color-surface-container: #f1f5f9;
+  --color-surface-container-low: #f8fafc;
+  --color-surface-container-high: #e2e8f0;
+  --color-surface-container-highest: #e2e8f0;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-variant: #f1f5f9;
+  --color-surface-overlay: rgba(15, 23, 42, 0.65);
+  --color-hero-gradient-start: #f8f9ff;
+  --color-hero-gradient-end: #f1f5f9;
+
+  /* Component Shell Backdrops */
+  --color-header-bg: rgba(255, 255, 255, 0.95);
+  --color-chip-bg: rgba(255, 255, 255, 0.92);
+  --color-nav-bg: rgba(255, 255, 255, 0.96);
+
+  /* Text & Typography Colors */
+  --color-on-surface: #0f172a;
+  --color-on-surface-variant: #475569;
+  --color-text: #0f172a;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-title: #0f172a;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #94a3b8;
+  --color-text-inverse: #ffffff;
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-family-display: var(--font-sans);
+  --font-family-body: var(--font-sans);
+  --font-family-base: var(--font-sans);
+  --font-family-mono: var(--font-mono);
+
+  --font-size-xs: 0.75rem;       /* 12px (label-sm) */
+  --font-size-sm: 0.875rem;      /* 14px (body-sm) */
+  --font-size-md: 1rem;          /* 16px (body-md) */
+  --font-size-base: 1rem;        /* 16px */
+  --font-size-lg: 1.25rem;       /* 20px (title-lg) */
+  --font-size-xl: 1.5rem;        /* 24px (headline-sm) */
+  --font-size-2xl: 1.75rem;      /* 28px (headline-md) */
+  --font-size-3xl: 2rem;         /* 32px (headline-lg) */
+  --font-size-4xl: 2.25rem;      /* 36px (display-lg-mobile) */
+  --font-size-5xl: 3rem;         /* 48px (display-lg) */
+
+  /* Borders & Outlines */
+  --color-border: #e2e8f0;
+  --color-border-subtle: #f1f5f9;
+  --color-outline: #e2e8f0;
+  --color-outline-variant: #f1f5f9;
+  --color-divider: #f1f5f9;
+
+  /* Spacing (8px base grid) */
+  --space-xs: 0.25rem;           /* 4px */
+  --space-sm: 0.5rem;            /* 8px */
+  --space-md: 1rem;              /* 16px */
+  --space-lg: 1.5rem;            /* 24px */
+  --space-xl: 2rem;              /* 32px */
+
+  /* Radii */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-default: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+
+  /* Motion */
+  --ease-out: ease-out;
+  --ease-in-out: ease-in-out;
+  --transition-fast: 150ms ease-out;
+  --transition-standard: 250ms ease-in-out;
+  --transition-base: 250ms ease-in-out;
+  --transition-slow: 300ms ease-out;
+
+  /* Feedback Colors */
+  --color-success: #10b981;
+  --color-success-container: #d1fae5;
+  --color-on-success-container: #065f46;
+  --color-success-bg: #d1fae5;
+  --color-warning: #ab3600;
+  --color-warning-container: #ffdbcf;
+  --color-on-warning-container: #8f2d00;
+  --color-warning-bg: #ffdbcf;
+  --color-error: #ef4444;
+  --color-error-container: #fee2e2;
+  --color-on-error-container: #991b1b;
+  --color-danger: #ef4444;
+  --color-danger-bg: #fee2e2;
+  --color-live-pulse: #10b981;
+
+  /* Elevation & Depth */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.12);
+  --shadow-inner: inset 0 2px 4px rgba(15, 23, 42, 0.06);
+  --shadow-nav: 0 -4px 16px rgba(15, 23, 42, 0.06);
+  --shadow-chip: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.05);
+  --shadow-orange: 0 4px 14px rgba(171, 54, 0, 0.25);
+
+  /* Shimmer Gradients */
+  --shimmer-from: rgba(241, 245, 249, 0.8);
+  --shimmer-mid: rgba(226, 232, 240, 0.9);
+  --shimmer-to: rgba(241, 245, 249, 0.8);
+}
+
+/* ==========================================================================
+   Dark Theme Design Tokens
+   ========================================================================== */
+[data-theme="dark"],
+html.dark,
+body.dark {
+  --color-primary: #58a6ff;
+  --color-primary-hover: #79b8ff;
+  --color-primary-active: #388bfd;
+  --color-primary-subtle: rgba(88, 166, 255, 0.15);
+  --color-primary-contrast: #0f2942;
+  --color-on-primary: #0f2942;
+  --color-primary-container: #152c48;
+  --color-on-primary-container: #d0e5ff;
+
+  --color-secondary: #ff6e38;
+  --color-secondary-hover: #ff8555;
+  --color-secondary-active: #e5531d;
+  --color-secondary-subtle: rgba(255, 110, 56, 0.18);
+  --color-secondary-contrast: #ffffff;
+  --color-secondary-container: #8f2d00;
+  --color-secondary-fixed: #ffdbcf;
+  --color-on-secondary-fixed: #390c00;
+  --color-on-secondary: #ffffff;
+
+  --color-accent: var(--color-primary);
+  --color-accent-hover: var(--color-primary-hover);
+  --color-accent-subtle: var(--color-primary-subtle);
+  --color-accent-contrast: var(--color-primary-contrast);
+
+  --color-bg: #07121e;
+  --color-surface: #0e2035;
+  --color-surface-low: #0b1929;
+  --color-surface-lowest: #07121e;
+  --color-surface-dim: #050e18;
+  --color-surface-bright: #172f4a;
+  --color-surface-sunken: #050e18;
+  --color-surface-raised: #13273e;
+  --color-surface-container: #13273e;
+  --color-surface-container-low: #0e2035;
+  --color-surface-container-high: #1b324d;
+  --color-surface-container-highest: #243e5e;
+  --color-surface-container-lowest: #091726;
+  --color-surface-variant: #243e5e;
+  --color-surface-overlay: rgba(7, 10, 18, 0.85);
+
+  --color-header-bg: rgba(14, 32, 53, 0.95);
+  --color-chip-bg: rgba(19, 39, 62, 0.94);
+  --color-nav-bg: rgba(14, 32, 53, 0.96);
+
+  --color-on-surface: #e2e8f0;
+  --color-on-surface-variant: #94a3b8;
+  --color-text: #e2e8f0;
+  --color-text-primary: #e2e8f0;
+  --color-text-secondary: #94a3b8;
+  --color-text-title: #ffffff;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #64748b;
+  --color-text-inverse: #0f172a;
+
+  --color-border: rgba(226, 232, 240, 0.18);
+  --color-border-subtle: rgba(226, 232, 240, 0.1);
+  --color-outline: #475569;
+  --color-outline-variant: rgba(226, 232, 240, 0.18);
+  --color-divider: rgba(255, 255, 255, 0.08);
+}

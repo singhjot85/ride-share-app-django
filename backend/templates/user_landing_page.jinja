@@ -19,21 +19,30 @@
               rel="stylesheet">
         <!-- Core Design Tokens & Host Styles -->
         <link rel="stylesheet" href="{{ static('core/css/variables.css') }}">
-        <link rel="stylesheet" href="{{ static('css/variables.css') }}">
-        <link rel="stylesheet" href="{{ static('css/theme_override.css') }}">
-        <link rel="stylesheet" href="{{ static('css/landing_layout.css') }}">
-        <link rel="stylesheet" href="{{ static('css/floating_chip.css') }}">
-        <link rel="stylesheet" href="{{ static('css/bottom_navbar.css') }}">
-        <link rel="stylesheet" href="{{ static('css/components/carousel.css') }}">
-        <link rel="stylesheet" href="{{ static('css/components/state_card.css') }}">
-        <link rel="stylesheet" href="{{ static('css/components/accordion.css') }}">
+        <link rel="stylesheet" href="{{ static('rideshare/css/variables.css') }}">
         <link rel="stylesheet"
-              href="{{ static('css/components/filter_chips.css') }}">
+              href="{{ static('rideshare/css/theme_override.css') }}">
         <link rel="stylesheet"
-              href="{{ static('css/components/context_bar.css') }}">
-        <link rel="stylesheet" href="{{ static('css/components/modal.css') }}">
-        <link rel="stylesheet" href="{{ static('css/components/sticky_bar.css') }}">
-        <script src="{{ static('js/theme_toggle.js') }}"></script>
+              href="{{ static('rideshare/css/landing_layout.css') }}">
+        <link rel="stylesheet"
+              href="{{ static('rideshare/css/floating_chip.css') }}">
+        <link rel="stylesheet"
+              href="{{ static('rideshare/css/bottom_navbar.css') }}">
+        <link rel="stylesheet"
+              href="{{ static('rideshare/css/components/carousel.css') }}">
+        <link rel="stylesheet"
+              href="{{ static('rideshare/css/components/state_card.css') }}">
+        <link rel="stylesheet"
+              href="{{ static('rideshare/css/components/accordion.css') }}">
+        <link rel="stylesheet"
+              href="{{ static('rideshare/css/components/filter_chips.css') }}">
+        <link rel="stylesheet"
+              href="{{ static('rideshare/css/components/context_bar.css') }}">
+        <link rel="stylesheet"
+              href="{{ static('rideshare/css/components/modal.css') }}">
+        <link rel="stylesheet"
+              href="{{ static('rideshare/css/components/sticky_bar.css') }}">
+        <script src="{{ static('rideshare/js/theme_toggle.js') }}"></script>
         {% if customer %}
             <meta name="customer-id" content="{{ customer.id }}">
             <script>
@@ -105,17 +114,17 @@
                    class="ls-modal-btn ls-modal-btn--primary w-full">{{ labels.return_to_login }}</a>
             </div>
         {% endcall %}
-        <script src="{{ static('js/components/carousel.js') }}"></script>
-        <script src="{{ static('js/components/state_card.js') }}"></script>
-        <script src="{{ static('js/components/accordion.js') }}"></script>
-        <script src="{{ static('js/components/filter_chips.js') }}"></script>
-        <script src="{{ static('js/components/modal.js') }}"></script>
-        <script src="{{ static('js/components/sticky_bar.js') }}"></script>
-        <script src="{{ static('js/language_toggle.js') }}"></script>
-        <script src="{{ static('js/customerService.js') }}?v=3"></script>
-        <script src="{{ static('js/states/navigation_state.js') }}"></script>
-        <script src="{{ static('js/states/corridor_state.js') }}"></script>
-        <script src="{{ static('js/states/profile_state.js') }}?v=3"></script>
-        <script src="{{ static('js/session_sync.js') }}"></script>
+        <script src="{{ static('rideshare/js/components/carousel.js') }}"></script>
+        <script src="{{ static('rideshare/js/components/state_card.js') }}"></script>
+        <script src="{{ static('rideshare/js/components/accordion.js') }}"></script>
+        <script src="{{ static('rideshare/js/components/filter_chips.js') }}"></script>
+        <script src="{{ static('rideshare/js/components/modal.js') }}"></script>
+        <script src="{{ static('rideshare/js/components/sticky_bar.js') }}"></script>
+        <script src="{{ static('rideshare/js/language_toggle.js') }}"></script>
+        <script src="{{ static('rideshare/js/customerService.js') }}?v=3"></script>
+        <script src="{{ static('rideshare/js/states/navigation_state.js') }}"></script>
+        <script src="{{ static('rideshare/js/states/corridor_state.js') }}"></script>
+        <script src="{{ static('rideshare/js/states/profile_state.js') }}?v=3"></script>
+        <script src="{{ static('rideshare/js/session_sync.js') }}"></script>
     </body>
 </html>
