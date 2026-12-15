@@ -1,0 +1,25 @@
+{% from "rideshare/components/status_badge.jinja" import status_badge %}
+{% macro info_row(title, subtitle, icon_name, badge_label="", badge_variant="verified", icon_muted=false, value_class="", align_top=false, view_aria_label="") %}
+    <div class="ui-row{% if align_top %} ui-row--top{% endif %}">
+        <div class="ui-row-main{% if align_top %} ui-row-main--top{% endif %}">
+            <span class="material-symbols-outlined ui-row-icon{% if icon_muted %} ui-row-icon--muted{% endif %}{% if align_top %} ui-row-icon--top{% endif %}">{{ icon_name }}</span>
+            <div class="ui-row-text">
+                <span class="ui-row-title{% if value_class %} {{ value_class }}{% endif %}"
+                      data-design-text-token="body-md">{{ title }}</span>
+                <span class="ui-row-subtitle" data-design-text-token="label-sm">{{ subtitle }}</span>
+            </div>
+        </div>
+        {% if badge_label or view_aria_label %}
+            <div class="ui-row-trailing">
+                {% if badge_label %}{{ status_badge(badge_label, variant=badge_variant) }}{% endif %}
+                {% if view_aria_label %}
+                    <button type="button"
+                            aria-label="{{ view_aria_label }}"
+                            class="ui-row-view-btn">
+                        <span class="material-symbols-outlined">visibility</span>
+                    </button>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}

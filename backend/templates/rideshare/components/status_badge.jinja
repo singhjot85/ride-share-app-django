@@ -1,0 +1,9 @@
+{% macro status_badge(label, variant="verified", icon_name="", filled_icon=false) %}
+    <span class="ui-badge ui-badge--{{ variant }}"
+          data-design-text-token="label-sm">
+        {% if icon_name %}
+            <span class="material-symbols-outlined ui-badge-icon{% if filled_icon %} ui-icon--filled{% endif %}">{{ icon_name }}</span>
+        {% endif %}
+        <span>{{ label }}</span>
+    </span>
+{% endmacro %}
