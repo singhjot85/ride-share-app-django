@@ -1,0 +1,21 @@
+{% extends "core/views/auth_view.jinja" %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{{ static('rideshare/css/variables.css') }}">
+{% endblock extra_head %}
+{% block authentication_navbar %}
+    <div class="auth-nav-tabs"
+         role="tablist"
+         aria-label="Authentication method">
+        <button type="button"
+                role="tab"
+                class="auth-nav-tab{% if active_method == 'password' %} is-active{% endif %}"
+                aria-selected="{% if active_method == 'password' %}true{% else %}false{% endif %}"
+                data-auth-method="password">{{ labels.password }}</button>
+        <button type="button"
+                role="tab"
+                class="auth-nav-tab{% if active_method == 'phone-otp' %} is-active{% endif %}"
+                aria-selected="{% if active_method == 'phone-otp' %}true{% else %}false{% endif %}"
+                data-auth-method="phone-otp">{{ labels.phone }}</button>
+    </div>
+{% endblock authentication_navbar %}

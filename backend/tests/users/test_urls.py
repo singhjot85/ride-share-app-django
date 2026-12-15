@@ -6,7 +6,7 @@ from core.apps.users.api.template_views import LoginView, RegisterView, SignupVi
 from core.utils.views import SetLanguageView
 from django.urls import resolve, reverse
 
-from overrides.api.views import LandingPageView
+from apps.users.api.template_views import LandingPageView
 
 
 class TestURLRouting:

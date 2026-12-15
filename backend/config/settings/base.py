@@ -24,7 +24,7 @@ MEDIA_URL = "/media/"
 # -------------------------------------------------------
 #   Host Project Django Specifics
 # -------------------------------------------------------
-ROOT_URL_PATH = "overrides.api.views.LandingPageView"
+ROOT_URL_PATH = "apps.users.api.template_views.LandingPageView"
 API_TENANT_PATH = "config.api_urls"
 API_PROTECTED_TENANT_PATH = "config.api_protected"
 LANGUAGE_COOKIE_NAME = "loadshare_lang"
@@ -32,15 +32,20 @@ SUPPORTED_LANGUAGES = [
     ("en", "English"),
     ("hi", "हिन्दी"),
 ]
+TEMPLATE_LABELS_FILES = {
+    "users_template_label": os.path.join(
+        BASE_DIR, "labels", "users_template_label.json"
+    ),
+}
 CORE_USERS_SETTINGS = {
-    "ENABLE_PASSWORD_LOGIN": False,
+    "ENABLE_PASSWORD_LOGIN": True,
     "ENABLE_OTP_LOGIN": True,
     "ENABLE_SOCIAL_LOGIN": False,
 }
 
 # Resolve installed, shared, and tenant apps using the core app resolver
 RESOLVED_APPS = resolve_apps(
-    project_apps=[*PROJECT_APPS, "django.contrib.gis", "overrides"],
+    project_apps=[*PROJECT_APPS, "django.contrib.gis"],
     public_apps=[*DJANGO_TENANT_PUBLIC_APPS, "django.contrib.gis"],
     tenant_apps=[*DJANGO_TENANT_PRIVATE_APPS, "django.contrib.gis"],
     override_map=APP_OVERRIDE_MAP,
