@@ -190,6 +190,31 @@ body[data-theme="light"] {
   --home-nav-active-hover-fg: #8f2d00;
   --home-nav-inactive-fg: #475569;
   --home-nav-inactive-hover-fg: #0f2942;
+
+  /* Shared Card, Badge & Profile Tokens */
+  --ui-card-bg: #ffffff;
+  --ui-card-border: #e2e8f0;
+  --ui-row-bg: #f8fafc;
+  --ui-row-border: #f1f5f9;
+  --ui-title: #0f2942;
+  --ui-text: #0f172a;
+  --ui-muted: #475569;
+  --ui-avatar-bg: #0f2942;
+  --ui-avatar-fg: #ffffff;
+  --ui-action-link: #ab3600;
+  --ui-outline-btn-bg: #ffffff;
+  --ui-outline-btn-bg-mobile: #f8fafc;
+  --ui-outline-btn-border: #e2e8f0;
+  --ui-outline-btn-fg: #0f2942;
+  --ui-outline-btn-hover: #f1f5f9;
+  --ui-badge-verified-bg: #f1f5f9;
+  --ui-badge-verified-border: #e2e8f0;
+  --ui-badge-verified-fg: #0f2942;
+  --ui-badge-neutral-bg: #f1f5f9;
+  --ui-badge-neutral-border: transparent;
+  --ui-badge-neutral-fg: #475569;
+  --ui-badge-review-bg: rgba(171, 54, 0, 0.1);
+  --ui-badge-review-fg: #ab3600;
 }
 
 /* ==========================================================================
@@ -284,4 +309,29 @@ body.dark {
   --home-nav-active-hover-fg: #ffffff;
   --home-nav-inactive-fg: #94a3b8;
   --home-nav-inactive-hover-fg: #ffffff;
+
+  /* Shared Card, Badge & Profile Tokens */
+  --ui-card-bg: #112f4c;
+  --ui-card-border: rgba(71, 85, 105, 0.3);
+  --ui-row-bg: #0f2942;
+  --ui-row-border: rgba(71, 85, 105, 0.3);
+  --ui-title: #ffffff;
+  --ui-text: #ffffff;
+  --ui-muted: #94a3b8;
+  --ui-avatar-bg: #ab3600;
+  --ui-avatar-fg: #ffffff;
+  --ui-action-link: #ffffff;
+  --ui-outline-btn-bg: #112f4c;
+  --ui-outline-btn-bg-mobile: #0f2942;
+  --ui-outline-btn-border: rgba(71, 85, 105, 0.4);
+  --ui-outline-btn-fg: #ffffff;
+  --ui-outline-btn-hover: #0f2942;
+  --ui-badge-verified-bg: #0f2942;
+  --ui-badge-verified-border: rgba(71, 85, 105, 0.3);
+  --ui-badge-verified-fg: #ffffff;
+  --ui-badge-neutral-bg: #112f4c;
+  --ui-badge-neutral-border: rgba(71, 85, 105, 0.3);
+  --ui-badge-neutral-fg: #94a3b8;
+  --ui-badge-review-bg: rgba(171, 54, 0, 0.2);
+  --ui-badge-review-fg: #ffffff;
 }

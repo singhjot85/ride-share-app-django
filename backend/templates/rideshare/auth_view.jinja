@@ -19,3 +19,8 @@
                 data-auth-method="phone-otp">{{ labels.phone }}</button>
     </div>
 {% endblock authentication_navbar %}
+{% block extra_scripts %}
+    <script src="{{ static('rideshare/js/services/BaseService.js') }}" defer></script>
+    <script src="{{ static('rideshare/js/services/customerService.js') }}" defer></script>
+    <script src="{{ static('rideshare/js/auth_customer.js') }}" defer></script>
+{% endblock extra_scripts %}

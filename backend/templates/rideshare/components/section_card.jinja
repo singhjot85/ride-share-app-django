@@ -1,0 +1,19 @@
+{% macro section_card(title="", action_label="", action_icon="", action_variant="link", action_id="", extra_class="", action_class="") %}
+    <section class="ui-card{% if extra_class %} {{ extra_class }}{% endif %}">
+        {% if title %}
+            <div class="ui-card-header">
+                <h2 class="ui-card-title" data-design-text-token="title-lg">{{ title }}</h2>
+                {% if action_label %}
+                    <button type="button"
+                            {% if action_id %}id="{{ action_id }}"{% endif %}
+                            class="ui-card-action ui-card-action--{{ action_variant }}{% if action_class %} {{ action_class }}{% endif %}"
+                            data-design-text-token="label-sm">
+                        {% if action_icon %}<span class="material-symbols-outlined ui-card-action-icon">{{ action_icon }}</span>{% endif %}
+                        <span>{{ action_label }}</span>
+                    </button>
+                {% endif %}
+            </div>
+        {% endif %}
+        {{ caller() }}
+    </section>
+{% endmacro %}
