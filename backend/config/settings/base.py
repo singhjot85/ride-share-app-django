@@ -42,8 +42,8 @@ CORE_USERS_SETTINGS = {
     "ENABLE_PASSWORD_LOGIN": True,
     "ENABLE_OTP_LOGIN": True,
     "ENABLE_SOCIAL_LOGIN": False,
-    "AUTH_LOGIN_VALIDATOR": "apps.users.auth_hooks.validate_login_user",
-    "AUTH_REDIRECT_RESOLVER": "apps.users.auth_hooks.resolve_auth_redirect_url",
+    "AUTH_LOGIN_VALIDATOR": "apps.users.utils.validate_login_user",
+    "AUTH_REDIRECT_RESOLVER": "apps.users.utils.resolve_auth_redirect_url",
 }
 
 # Resolve installed, shared, and tenant apps using the core app resolver

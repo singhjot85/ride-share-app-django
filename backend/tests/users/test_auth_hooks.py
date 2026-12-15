@@ -9,8 +9,8 @@ from django.core.cache import cache
 from django.test import Client, RequestFactory
 from rest_framework.exceptions import PermissionDenied
 
-from apps.users.auth_hooks import resolve_auth_redirect_url, validate_login_user
 from apps.users.factories import UserFactory
+from apps.users.utils import resolve_auth_redirect_url, validate_login_user
 
 
 class TestValidateLoginUser:

@@ -10,7 +10,7 @@ from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.shortcuts import redirect
 from rest_framework.exceptions import PermissionDenied as DRFPermissionDenied
 
-from apps.users.auth_hooks import resolve_auth_redirect_url, validate_login_user
+from apps.users.utils import resolve_auth_redirect_url, validate_login_user
 
 
 class RideShareAuthDispatchMixin:
