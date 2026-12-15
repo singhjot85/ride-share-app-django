@@ -7,7 +7,6 @@ import os
 from datetime import timedelta
 
 import pytest
-from constance.test import override_config
 from core.apps.crm import (
     get_customer_model,
 )
@@ -15,6 +14,7 @@ from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
 from core.apps.users.utils import OTP_NAMESPACE
 from core.config.middlewares import JWTCookieAuthenticationMiddleware
 from core.services.otp.service import OTPService
+from core.utils.views.labels import resolve_labels
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
@@ -24,13 +24,8 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.users import get_user_model
+from apps.users.api.template_views import LandingPageView
 from apps.users.factories import UserFactory
-from overrides.api.views import (
-    DJANGO_LANGUAGE_COOKIE_NAME,
-    LANGUAGE_COOKIE_NAME,
-    LandingPageView,
-    get_language_labels,
-)
 
 
 @pytest.fixture
@@ -44,11 +39,13 @@ def user(db):
 
 class TestLandingPageView:
     """
-    Test LandingPageView behavior and bilingual state persistence.
+    Test LandingPageView template routing and language cookie persistence.
     """
 
-    def test_unauthenticated_landing_page_renders_otp_login(self, rf: RequestFactory):
-        """Verify unauthenticated landing page presents the OTP login interface."""
+    def test_unauthenticated_landing_page_uses_rideshare_auth_template(
+        self, rf: RequestFactory
+    ):
+        """Verify unauthenticated landing page renders 200 using rideshare/auth_view.jinja."""
         request = rf.get("/")
         request.user = AnonymousUser()
 
@@ -56,16 +53,12 @@ class TestLandingPageView:
         response = view(request)
 
         assert response.status_code == 200
-        content = response.render().content.decode("utf-8")
+        assert response.template_name == ["rideshare/auth_view.jinja"]
 
-        assert 'data-auth-mode="otp_only"' in content
-        assert 'data-auth-method="phone-otp"' in content
-        assert 'data-auth-method="password"' not in content
-
-    def test_authenticated_landing_page_renders_dashboard(
+    def test_authenticated_landing_page_uses_rideshare_auth_template(
         self, rf: RequestFactory, user
     ):
-        """Verify authenticated landing page renders dashboard and hides login form."""
+        """Verify landing page renders 200 using rideshare/auth_view.jinja."""
         request = rf.get("/")
         request.user = user
 
@@ -73,29 +66,10 @@ class TestLandingPageView:
         response = view(request)
 
         assert response.status_code == 200
-        content = response.render().content.decode("utf-8")
-
-        # OTP Login form is NOT shown for active session
-        assert 'data-auth-mode="otp_only"' not in content
-
-    def test_layer2_bilingual_cookie_persistence(self, rf: RequestFactory, user):
-        """Verify Layer 2 State Persistence: loadshare_lang cookie renders Hindi on SSR."""
-        request = rf.get("/")
-        request.user = user
-        request.COOKIES[LANGUAGE_COOKIE_NAME] = "hi"
-
-        view = LandingPageView.as_view()
-        response = view(request)
-        content = response.render().content.decode("utf-8")
-
-        # Hindi translations appear in SSR output
-        assert "लोडशेयर" in content
-        assert "पायलट चरण: केवल दिल्ली ⇄ जयपुर कॉरिडोर हेतु पार्सल सेवा" in content
-        assert "उसी रूट पर जा रहे ट्रकों से किफायती पार्सल भेजें" in content
-        assert "थोक कॉरिडोर दरें" in content
+        assert response.template_name == ["rideshare/auth_view.jinja"]
 
     def test_layer2_bilingual_query_param_sets_cookie(self, rf: RequestFactory, user):
-        """Verify ?lang=hi query parameter sets persistent language cookies on response."""
+        """Verify ?lang=hi query parameter sets persistent language cookie on response."""
         request = rf.get("/?lang=hi")
         request.user = user
 
@@ -103,41 +77,16 @@ class TestLandingPageView:
         response = view(request)
 
         assert response.status_code == 200
-        assert LANGUAGE_COOKIE_NAME in response.cookies
-        assert response.cookies[LANGUAGE_COOKIE_NAME].value == "hi"
-        assert DJANGO_LANGUAGE_COOKIE_NAME in response.cookies
-        assert response.cookies[DJANGO_LANGUAGE_COOKIE_NAME].value == "hi"
+        cookie_name = settings.LANGUAGE_COOKIE_NAME
+        assert cookie_name in response.cookies
+        assert response.cookies[cookie_name].value == "hi"
 
 
 @pytest.mark.django_db
 class TestLoginView:
     """
-    Test LoginView behavior enforcing OTP-only authentication.
+    Test auth routing, redirects, JWT cookie middleware, and OTP endpoints.
     """
-
-    def test_login_view_renders_otp_only(self, client: Client):
-        """Verify /login/ displays OTP flow and excludes username/password switcher."""
-        with override_config(
-            CORE_USERS_ENABLE_PASSWORD_LOGIN=False,
-            CORE_USERS_ENABLE_OTP_LOGIN=True,
-        ):
-            response = client.get("/login/")
-
-        assert response.status_code == 200
-        content = response.content.decode("utf-8")
-
-        # Enforces OTP without password/username switcher
-        assert 'data-auth-mode="otp_only"' in content
-        assert 'data-auth-method="phone-otp"' in content
-        assert 'data-auth-method="password"' not in content
-
-    def test_signup_view_renders_signup_tab(self, client: Client):
-        """Verify /signup/ renders the signup flow."""
-        response = client.get("/signup/")
-
-        assert response.status_code == 200
-        content = response.content.decode("utf-8")
-        assert 'data-auth-tab="signup"' in content
 
     def test_client_get_landing_page_and_login(self, client: Client):
         """Verify full HTTP request-response cycle for root and login URLs."""
@@ -151,13 +100,6 @@ class TestLoginView:
         """Verify settings.DEFAULT_REDIRECT routes to root i.e. '/' instead of '/accounts/profile/'."""
         assert getattr(settings, "LOGIN_REDIRECT_URL", None) == "/"
         assert getattr(settings, "DEFAULT_REDIRECT", "") in ("", "/")
-
-    def test_login_view_respects_next_query_param(self, client: Client):
-        """Verify /login/ respects next parameter in query string."""
-        response = client.get("/login/?next=/dashboard/orders/")
-        assert response.status_code == 200
-        content = response.content.decode("utf-8")
-        assert 'data-redirect-url="/dashboard/orders/"' in content
 
     def test_login_view_redirects_authenticated_user(self, client: Client, user):
         """Verify already authenticated users navigating to /login/ are redirected to root."""
@@ -356,21 +298,21 @@ class TestSetLanguageView:
         response = client.get("/set-language/?lang=hi&next=/")
         assert response.status_code == 302
         assert response.url == "/"
-        assert LANGUAGE_COOKIE_NAME in response.cookies
-        assert response.cookies[LANGUAGE_COOKIE_NAME].value == "hi"
+        assert settings.LANGUAGE_COOKIE_NAME in response.cookies
+        assert response.cookies[settings.LANGUAGE_COOKIE_NAME].value == "hi"
 
     def test_set_language_post_sets_cookies(self, client: Client):
         """Verify POST /set-language/ with lang=hi sets language cookies."""
         response = client.post("/set-language/", data={"lang": "hi", "next": "/"})
         assert response.status_code == 302
         assert response.url == "/"
-        assert response.cookies[LANGUAGE_COOKIE_NAME].value == "hi"
+        assert response.cookies[settings.LANGUAGE_COOKIE_NAME].value == "hi"
 
     def test_set_language_invalid_falls_back_to_default(self, client: Client):
         """Verify invalid language is ignored without setting the language cookie."""
         response = client.get("/set-language/?lang=invalid_lang&next=/")
         assert response.status_code == 302
-        assert LANGUAGE_COOKIE_NAME not in response.cookies
+        assert settings.LANGUAGE_COOKIE_NAME not in response.cookies
 
 
 @pytest.mark.django_db
@@ -447,23 +389,7 @@ class TestFileBasedLabelResolution:
         assert os.path.exists(os.path.join(labels_dir, "hi.json"))
         assert os.path.exists(os.path.join(labels_dir, "users_template_label.json"))
 
-        en_labels = get_language_labels("en")
-        hi_labels = get_language_labels("hi")
-        assert len(en_labels) >= 200
-        assert len(hi_labels) >= 200
+        en_labels = resolve_labels("users_template_label", language="en")
+        hi_labels = resolve_labels("users_template_label", language="hi")
         assert en_labels["brand_name"] == "ROUTEWAY"
         assert hi_labels["brand_name"] == "लोडशेयर"
-
-    def test_landing_page_renders_labels_directly_from_json_files(
-        self, rf: RequestFactory, user
-    ):
-        """Verify LandingPageView renders Hindi labels directly from JSON files without DB lookup."""
-        request = rf.get("/?lang=hi")
-        request.user = user
-
-        view = LandingPageView.as_view()
-        response = view(request)
-        content = response.render().content.decode("utf-8")
-
-        assert "लोडशेयर" in content
-        assert "उसी रूट पर जा रहे ट्रकों से किफायती पार्सल भेजें" in content

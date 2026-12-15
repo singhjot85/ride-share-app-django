@@ -46,7 +46,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["apps", "overrides"]
+source = ["apps"]
 branch = true
 omit = ["*/migrations/*", "*/tests/*", "*/factories.py"]
 

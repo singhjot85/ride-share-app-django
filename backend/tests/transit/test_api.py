@@ -42,13 +42,13 @@ TransitTrip = get_transit_trip_model()
 
 
 def _create_role_customer(
-    *, is_driver: bool = False, is_booker: bool = False, suffix: str = "1"
+    *, is_driver: bool = False, is_shipper: bool = False, suffix: str = "1"
 ):
     user = UserFactory(
         username=f"transit_user_{suffix}",
         phone_number=f"+91990000{suffix.zfill(4)}",
         is_driver=is_driver,
-        is_booker=is_booker,
+        is_shipper=is_shipper,
     )
     UserCustomerAdapter().create(user)
     customer = get_customer_model().available_objects.get(user=user)
@@ -64,12 +64,12 @@ class TestTransitViewSetsAPI:
     def test_vehicle_address_and_trip_validation(self):
         """Verify address/vehicle creation, missing Idempotency-Key (400), 404, and 403."""
         driver_user, _ = _create_role_customer(is_driver=True, suffix="101")
-        booker_user, _ = _create_role_customer(is_booker=True, suffix="102")
+        shipper_user, _ = _create_role_customer(is_shipper=True, suffix="102")
 
         driver_client = APIClient()
         driver_client.force_authenticate(user=driver_user)
-        booker_client = APIClient()
-        booker_client.force_authenticate(user=booker_user)
+        shipper_client = APIClient()
+        shipper_client.force_authenticate(user=shipper_user)
 
         orig_res = driver_client.post(
             "/api/transit/v1/addresses/",
@@ -145,7 +145,7 @@ class TestTransitViewSetsAPI:
         )
         assert not_found_res.status_code == 404
 
-        forbidden_trip = booker_client.post(
+        forbidden_trip = shipper_client.post(
             "/api/transit/v1/trips/",
             {},
             format="json",
@@ -156,15 +156,15 @@ class TestTransitViewSetsAPI:
     def test_end_to_end_trip_order_lifecycle(self):
         """Create trip and order via API, then execute accept -> pickup -> deliver."""
         driver_user, driver = _create_role_customer(is_driver=True, suffix="103")
-        booker_user, _ = _create_role_customer(is_booker=True, suffix="104")
+        shipper_user, _ = _create_role_customer(is_shipper=True, suffix="104")
 
         driver_client = APIClient()
         driver_client.force_authenticate(user=driver_user)
-        booker_client = APIClient()
-        booker_client.force_authenticate(user=booker_user)
+        shipper_client = APIClient()
+        shipper_client.force_authenticate(user=shipper_user)
 
         trip = TransitTripFactory(driver=driver)
-        order_res = booker_client.post(
+        order_res = shipper_client.post(
             "/api/transit/v1/orders/",
             {
                 "trip_id": str(trip.pk),
@@ -306,7 +306,7 @@ class TestVehicleAndAddressEndpoints:
 
     def test_address_create_retrieve_and_fuzzy_search_stub(self):
         """Authenticated users can create/retrieve TransitAddress; fuzzy-search returns 501."""
-        user, _ = _create_role_customer(is_booker=True, suffix="303")
+        user, _ = _create_role_customer(is_shipper=True, suffix="303")
         client = APIClient()
         client.force_authenticate(user=user)
 
@@ -353,7 +353,7 @@ class TestVehicleAndAddressEndpoints:
     def test_order_accept_and_reject_autofill_actor_type_and_reason(self):
         """Verify _run_driver_reason_action auto-fills actor_type and default reason."""
         driver_user, driver = _create_role_customer(is_driver=True, suffix="401")
-        booker_user, booker = _create_role_customer(is_booker=True, suffix="402")
+        shipper_user, shipper = _create_role_customer(is_shipper=True, suffix="402")
         trip = TransitTripFactory(
             driver=driver,
             total_weight_kg=Decimal("500.00"),
@@ -362,12 +362,12 @@ class TestVehicleAndAddressEndpoints:
         )
         order_accept = TransitOrderFactory(
             trip=trip,
-            shipper=booker,
+            shipper=shipper,
             status=OrderStatus.REQUESTED,
         )
         order_reject = TransitOrderFactory(
             trip=trip,
-            shipper=booker,
+            shipper=shipper,
             status=OrderStatus.REQUESTED,
         )
 

@@ -44,13 +44,13 @@ class TestTransitOrderLifecycleFlow:
     def test_trip_publish_order_booking_fulfillment_and_tenant_isolation(
         self,
         driver_client,
-        booker_client,
+        shipper_client,
         other_driver_client,
         run_on_commit,
     ):
         """
         Flow:
-            Driver publishes an open trip -> Booker creates a pay_after_accept order (requested)
+            Driver publishes an open trip -> Shipper creates a pay_after_accept order (requested)
             -> Driver accepts (accepted, receives pickup_otp) -> Driver picks up (picked_up,
             receives delivery_otp) -> Driver departs trip (in_transit) -> Driver delivers order
             (delivered) -> Driver completes trip (completed) -> Other tenant checks isolation.
@@ -73,7 +73,7 @@ class TestTransitOrderLifecycleFlow:
 
         with run_on_commit():
             order = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],
@@ -150,16 +150,16 @@ class TestTransitOrderRejectionAndCancellationFlow:
     def test_order_reject_and_cancel_from_requested_and_accepted(
         self,
         driver_client,
-        booker_client,
+        shipper_client,
         other_driver_client,
         run_on_commit,
     ):
         """
         Flow:
-            Driver publishes open trip (200 kg) -> Booker places 3 orders (requested):
+            Driver publishes open trip (200 kg) -> Shipper places 3 orders (requested):
             1) Driver rejects Order 1 (rejected).
-            2) Booker cancels Order 2 while requested (cancelled).
-            3) Driver accepts Order 3 (accepted), then Booker cancels Order 3 (cancelled).
+            2) Shipper cancels Order 2 while requested (cancelled).
+            3) Driver accepts Order 3 (accepted), then Shipper cancels Order 3 (cancelled).
             4) Verify terminal orders reject further accept transitions and full 200 kg
                capacity is available for a new order.
 
@@ -183,7 +183,7 @@ class TestTransitOrderRejectionAndCancellationFlow:
         # 1. Driver rejects a requested order
         with run_on_commit():
             ord1 = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],
@@ -204,10 +204,10 @@ class TestTransitOrderRejectionAndCancellationFlow:
             expected_status=409,
         )
 
-        # 2. Booker cancels a requested order
+        # 2. Shipper cancels a requested order
         with run_on_commit():
             ord2 = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],
@@ -216,16 +216,16 @@ class TestTransitOrderRejectionAndCancellationFlow:
         ord2_id = ord2["data"]["order_id"]
         with run_on_commit():
             cancelled2 = steps.cancel_order(
-                booker_client,
+                shipper_client,
                 order_id=ord2_id,
                 idempotency_key="e2e-cancel-2",
             )
         assert cancelled2["status"] == "cancelled"
 
-        # 3. Booker cancels an accepted order (capacity restored)
+        # 3. Shipper cancels an accepted order (capacity restored)
         with run_on_commit():
             ord3 = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],
@@ -240,7 +240,7 @@ class TestTransitOrderRejectionAndCancellationFlow:
             )
         with run_on_commit():
             cancelled3 = steps.cancel_order(
-                booker_client,
+                shipper_client,
                 order_id=ord3_id,
                 idempotency_key="e2e-cancel-3",
             )
@@ -249,7 +249,7 @@ class TestTransitOrderRejectionAndCancellationFlow:
         # Full 200 kg capacity is available again
         with run_on_commit():
             full_order = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],
@@ -274,12 +274,12 @@ class TestTransitTripDepartAndCancelCascadeFlow:
     def test_trip_depart_bounces_accepted_and_cancels_requested(
         self,
         driver_client,
-        booker_client,
+        shipper_client,
         run_on_commit,
     ):
         """
         Flow:
-            Driver publishes open trip -> Booker creates Order 1 (accepted by driver) and
+            Driver publishes open trip -> Shipper creates Order 1 (accepted by driver) and
             Order 2 (left requested) -> Driver departs trip (in_transit) -> Driver completes trip.
 
         Expected:
@@ -301,7 +301,7 @@ class TestTransitTripDepartAndCancelCascadeFlow:
 
         with run_on_commit():
             ord1 = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],
@@ -318,7 +318,7 @@ class TestTransitTripDepartAndCancelCascadeFlow:
 
         with run_on_commit():
             ord2 = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],
@@ -359,12 +359,12 @@ class TestTransitTripDepartAndCancelCascadeFlow:
     def test_trip_cancel_cascades_to_accepted_and_requested_orders(
         self,
         driver_client,
-        booker_client,
+        shipper_client,
         run_on_commit,
     ):
         """
         Flow:
-            Driver publishes open trip -> Booker creates Order 1 (accepted) and Order 2
+            Driver publishes open trip -> Shipper creates Order 1 (accepted) and Order 2
             (requested) -> Driver cancels trip.
 
         Expected:
@@ -382,7 +382,7 @@ class TestTransitTripDepartAndCancelCascadeFlow:
 
         with run_on_commit():
             ord1 = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],
@@ -399,7 +399,7 @@ class TestTransitTripDepartAndCancelCascadeFlow:
 
         with run_on_commit():
             ord2 = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],
@@ -438,12 +438,12 @@ class TestTransitPayAtRequestFlow:
     def test_pay_at_request_enters_payment_pending_and_blocks_accept(
         self,
         driver_client,
-        booker_client,
+        shipper_client,
         run_on_commit,
     ):
         """
         Flow:
-            Driver publishes open trip -> Booker creates order with payment_timing='pay_at_request'
+            Driver publishes open trip -> Shipper creates order with payment_timing='pay_at_request'
             -> Driver attempts to accept while order is payment_pending.
 
         Expected:
@@ -463,7 +463,7 @@ class TestTransitPayAtRequestFlow:
 
         with run_on_commit():
             order = steps.create_order(
-                booker_client,
+                shipper_client,
                 trip_id=trip_id,
                 pickup_id=origin["id"],
                 drop_id=destination["id"],

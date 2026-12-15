@@ -15,7 +15,7 @@ loadshare/
 ├── backend/                     # Django + DRF API, Celery workers
 │   ├── apps/
 │   │   ├── transit/             # PostGIS routes, orders, cargo, FSMs, services, tasks
-│   │   └── users/               # Swapped AUTH_USER_MODEL (is_driver, is_booker) + permissions
+│   │   └── users/               # Swapped AUTH_USER_MODEL (is_driver, is_shipper) + permissions
 │   ├── config/                  # Settings (base, local, test, production), URLs, WSGI/ASGI
 │   ├── core-common-django-apps/ # Git submodule — shared core framework (READ-ONLY)
 │   ├── db_migrations/           # All concrete migrations (via MIGRATION_MODULES)

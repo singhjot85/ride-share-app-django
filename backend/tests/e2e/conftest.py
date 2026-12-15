@@ -9,13 +9,13 @@ from apps.users.factories import UserFactory
 
 
 def _make_role_client(
-    client: APIClient, *, is_driver: bool = False, is_booker: bool = False, suffix: str
+    client: APIClient, *, is_driver: bool = False, is_shipper: bool = False, suffix: str
 ):
     user = UserFactory(
         username=f"e2e_user_{suffix}",
         phone_number=f"+91980000{suffix.zfill(4)}",
         is_driver=is_driver,
-        is_booker=is_booker,
+        is_shipper=is_shipper,
     )
     UserCustomerAdapter().create(user)
     client.force_authenticate(user=user)
@@ -29,10 +29,10 @@ def driver_client(tenant_client):
 
 
 @pytest.fixture
-def booker_client(db):
-    """Authenticated booker APIClient in the default test tenant."""
+def shipper_client(db):
+    """Authenticated shipper APIClient in the default test tenant."""
     client = APIClient(HTTP_HOST="test.localhost")
-    return _make_role_client(client, is_booker=True, suffix="2")
+    return _make_role_client(client, is_shipper=True, suffix="2")
 
 
 @pytest.fixture

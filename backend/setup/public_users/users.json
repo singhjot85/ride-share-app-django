@@ -7,7 +7,7 @@
         "first_name": "Public",
         "last_name": "Admin",
         "create_superuser": true,
-        "is_booker": false,
+        "is_shipper": false,
         "is_driver": false
     }
 ]

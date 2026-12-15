@@ -12,17 +12,17 @@ User = get_user_model()
 
 class UserAdmin(CoreUserAdmin):
     """
-    Host UserAdmin extending core's admin with driver and booker flags.
+    Host UserAdmin extending core's admin with driver and shipper flags.
     """
 
-    list_display = (*CoreUserAdmin.list_display, "is_driver", "is_booker")
-    list_filter = (*CoreUserAdmin.list_filter, "is_driver", "is_booker")
+    list_display = (*CoreUserAdmin.list_display, "is_driver", "is_shipper")
+    list_filter = (*CoreUserAdmin.list_filter, "is_driver", "is_shipper")
 
     fieldsets = (
         *CoreUserAdmin.fieldsets[:2],
         (
             _("Roles & Flags"),
-            {"fields": ("is_driver", "is_booker")},
+            {"fields": ("is_driver", "is_shipper")},
         ),
         *CoreUserAdmin.fieldsets[2:],
     )

@@ -27,6 +27,8 @@ from config.settings.base import (  # noqa: F401
     SHARED_APPS,
     STATICFILES_DIRS,
     SUPPORTED_LANGUAGES,
+    TEMPLATE_LABELS_FILES,
+    TEMPLATE_URLS,
     TEMPLATES,
     TENANT_APPS,
 )

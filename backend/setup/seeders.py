@@ -55,7 +55,7 @@ class UserCreationMethod(GetorCreateObject):
 
 
 class DevUserSeeder(BaseSeeder):
-    """Development mock seeder for Users app with ``is_booker`` and ``is_driver`` flags."""
+    """Development mock seeder for Users app with ``is_shipper`` and ``is_driver`` flags."""
 
     label = "dev_user_seeder"
     execution_order: int = 1
@@ -73,7 +73,7 @@ class DevUserSeeder(BaseSeeder):
             "last_name",
             "phone_number",
             "create_superuser",
-            "is_booker",
+            "is_shipper",
             "is_driver",
         ],
     )

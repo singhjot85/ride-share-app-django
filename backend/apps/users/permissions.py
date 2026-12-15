@@ -36,10 +36,10 @@ class IsAuthenticatedDriver(BaseUserRolePermission):
     message = "User is not registered as a driver."
 
 
-class IsAuthenticatedBooker(BaseUserRolePermission):
+class IsAuthenticatedShipper(BaseUserRolePermission):
     """
-    Allows access only to authenticated, active bookers/senders.
+    Allows access only to authenticated, active shippers/senders.
     """
 
-    role_flag = "is_booker"
-    message = "User is not registered as a booker."
+    role_flag = "is_shipper"
+    message = "User is not registered as a shipper."

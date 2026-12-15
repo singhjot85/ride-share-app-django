@@ -13,7 +13,7 @@ from django.utils.translation import gettext_lazy as _
 
 class User(AbstractUser):
     """
-    Concrete User model for the host application with driver and booker role support.
+    Concrete User model for the host application with driver and shipper role support.
     """
 
     is_driver = models.BooleanField(
@@ -21,10 +21,10 @@ class User(AbstractUser):
         default=False,
         help_text=_("Designates whether the user is a registered vehicle driver."),
     )
-    is_booker = models.BooleanField(
-        _("Is Booker"),
+    is_shipper = models.BooleanField(
+        _("Is Shipper"),
         default=False,
-        help_text=_("Designates whether the user is a parcel booker/sender."),
+        help_text=_("Designates whether the user is a parcel shipper/sender."),
     )
 
     class Meta(AbstractUser.Meta):
