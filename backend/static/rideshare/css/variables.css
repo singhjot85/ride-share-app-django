@@ -160,6 +160,36 @@ body[data-theme="light"] {
   --shimmer-from: rgba(241, 245, 249, 0.8);
   --shimmer-mid: rgba(226, 232, 240, 0.9);
   --shimmer-to: rgba(241, 245, 249, 0.8);
+
+  /* /home/ Shell Tokens */
+  --home-bg: #f8f9ff;
+  --home-surface: #ffffff;
+  --home-surface-container: #f1f5f9;
+  --home-header-bg: #ffffff;
+  --home-footer-bg: #0f2942;
+  --home-footer-border: #112f4c;
+  --home-nav-bg: #ffffff;
+  --home-border: #e2e8f0;
+  --home-text: #0f172a;
+  --home-text-variant: #475569;
+  --home-text-muted: #94a3b8;
+  --home-brand-text: #0f2942;
+  --home-secondary: #ab3600;
+  --home-accent: #8f2d00;
+  --home-on-primary: #ffffff;
+  --home-pill-active-bg: #f1f5f9;
+  --home-pill-active-fg: #ab3600;
+  --home-soon-bg: #f1f5f9;
+  --home-soon-border: #e2e8f0;
+  --home-icon-btn-bg: #f1f5f9;
+  --home-icon-btn-border: #e2e8f0;
+  --home-icon-btn-fg: #475569;
+  --home-icon-btn-hover-fg: #0f2942;
+  --home-icon-btn-hover-bg: #e2e8f0;
+  --home-nav-active-fg: #ab3600;
+  --home-nav-active-hover-fg: #8f2d00;
+  --home-nav-inactive-fg: #475569;
+  --home-nav-inactive-hover-fg: #0f2942;
 }
 
 /* ==========================================================================
@@ -227,4 +257,31 @@ body.dark {
   --color-outline: #475569;
   --color-outline-variant: rgba(226, 232, 240, 0.18);
   --color-divider: rgba(255, 255, 255, 0.08);
+
+  /* /home/ Shell Tokens */
+  --home-bg: #0f2942;
+  --home-surface: #112f4c;
+  --home-surface-container: #0f2942;
+  --home-header-bg: #112f4c;
+  --home-footer-bg: #112f4c;
+  --home-footer-border: rgba(71, 85, 105, 0.3);
+  --home-nav-bg: #112f4c;
+  --home-border: rgba(71, 85, 105, 0.3);
+  --home-text: #ffffff;
+  --home-text-variant: #94a3b8;
+  --home-text-muted: #94a3b8;
+  --home-brand-text: #ffffff;
+  --home-pill-active-bg: #ab3600;
+  --home-pill-active-fg: #ffffff;
+  --home-soon-bg: #0f2942;
+  --home-soon-border: rgba(71, 85, 105, 0.3);
+  --home-icon-btn-bg: #0f2942;
+  --home-icon-btn-border: rgba(71, 85, 105, 0.4);
+  --home-icon-btn-fg: #ffffff;
+  --home-icon-btn-hover-fg: #ffffff;
+  --home-icon-btn-hover-bg: #112f4c;
+  --home-nav-active-fg: #ffffff;
+  --home-nav-active-hover-fg: #ffffff;
+  --home-nav-inactive-fg: #94a3b8;
+  --home-nav-inactive-hover-fg: #ffffff;
 }

@@ -74,12 +74,11 @@ class LandingPageView(RideShareAuthDispatchMixin, CoreTemplateView):
     include_labels = True
 
 
-class HomeView(RideShareAuthDispatchMixin, CoreTemplateView):
+class RideShareAuthenticatedPageView(RideShareAuthDispatchMixin, CoreTemplateView):
     """
-    Authenticated shipper landing page served on ``/home/``.
+    Shared base view for authenticated RideShare shipper pages.
     """
 
-    template_name = "rideshare/home_view.jinja"
     require_authenticated = True
     include_branding = True
     branding_assets = ("brand_logo", "favicon")
@@ -90,3 +89,35 @@ class HomeView(RideShareAuthDispatchMixin, CoreTemplateView):
     include_auth_routes = True
     include_language_context = True
     include_labels = True
+
+
+class HomeView(RideShareAuthenticatedPageView):
+    """
+    Authenticated shipper landing page served on ``/home/``.
+    """
+
+    template_name = "rideshare/home_view.jinja"
+
+
+class CorridorView(RideShareAuthenticatedPageView):
+    """
+    Authenticated shipper corridor page served on ``/corridor/``.
+    """
+
+    template_name = "rideshare/corridor_view.jinja"
+
+
+class ProfileView(RideShareAuthenticatedPageView):
+    """
+    Authenticated shipper profile page served on ``/profile/``.
+    """
+
+    template_name = "rideshare/profile_view.jinja"
+
+
+class BookView(RideShareAuthenticatedPageView):
+    """
+    Authenticated shipper booking page served on ``/book/``.
+    """
+
+    template_name = "rideshare/book_view.jinja"

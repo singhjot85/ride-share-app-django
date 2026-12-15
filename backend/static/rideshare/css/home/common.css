@@ -1,0 +1,204 @@
+/**
+ * home/common.css: Shared layout, theme tokens, and component styles for /home/.
+ */
+
+.home-body {
+  margin: 0;
+  background-color: var(--home-bg);
+  color: var(--home-text);
+  font-family: var(--font-sans, "Inter", sans-serif);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.home-body .material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.home-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Brand logo light/dark swap without FOUC */
+.brand-logo-dark {
+  display: none;
+}
+
+html.dark .brand-logo-light,
+[data-theme="dark"] .brand-logo-light,
+body.dark .brand-logo-light {
+  display: none;
+}
+
+html.dark .brand-logo-dark,
+[data-theme="dark"] .brand-logo-dark,
+body.dark .brand-logo-dark {
+  display: block;
+}
+
+/* Sticky Header */
+.home-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background-color: var(--home-header-bg);
+  border-bottom: 1px solid var(--home-border);
+}
+
+.home-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.home-brand-logo-sm {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.home-brand-logo-lg {
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.home-brand-name {
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--home-brand-text);
+}
+
+.home-icon-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background-color: var(--home-icon-btn-bg);
+  border: 1px solid var(--home-icon-btn-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--home-icon-btn-fg);
+  text-decoration: none;
+  cursor: pointer;
+  padding: 0;
+  transition: color 150ms ease-out, background-color 150ms ease-out;
+}
+
+.home-icon-btn:hover {
+  color: var(--home-icon-btn-hover-fg);
+  background-color: var(--home-icon-btn-hover-bg);
+}
+
+.home-icon-btn--active {
+  color: var(--home-pill-active-fg);
+  background-color: var(--home-pill-active-bg);
+  border-color: var(--home-secondary);
+}
+
+.home-icon-btn--active .material-symbols-outlined {
+  font-variation-settings: 'FILL' 1;
+}
+
+.home-icon-btn .material-symbols-outlined {
+  font-size: 20px;
+}
+
+/* Main Content Slot */
+.home-main {
+  flex: 1 1 0%;
+  background-color: var(--home-bg);
+}
+
+/* Footer */
+.home-footer {
+  background-color: var(--home-footer-bg);
+  color: var(--home-on-primary);
+  border-top: 1px solid var(--home-border);
+}
+
+.home-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-footer-row-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--home-footer-border);
+}
+
+.home-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-footer-logo-sm {
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+
+.home-footer-logo-lg {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.home-footer-title {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--home-on-primary);
+}
+
+.home-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--home-on-primary);
+  text-decoration: none;
+}
+
+.home-footer-link:hover {
+  text-decoration: underline;
+}
+
+.home-footer-link--sm {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.home-footer-meta {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--home-text-muted);
+  text-decoration: none;
+}
+
+a.home-footer-meta:hover {
+  color: var(--home-on-primary);
+  transition: color 150ms ease-out;
+}

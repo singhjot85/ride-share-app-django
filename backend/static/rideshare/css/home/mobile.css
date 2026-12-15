@@ -1,0 +1,121 @@
+/**
+ * home/mobile.css: Mobile viewport (< 1024px) styles for /home/.
+ */
+
+.home-shell {
+  padding-bottom: 4rem;
+}
+
+.home-header-desktop {
+  display: none;
+}
+
+.home-header-mobile {
+  width: 100%;
+  padding: 0 16px;
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.home-main {
+  min-height: 560px;
+}
+
+.home-footer {
+  padding: 24px 16px;
+}
+
+.home-footer-desktop {
+  display: none;
+}
+
+.home-footer-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.home-footer-row-bottom {
+  padding-top: 8px;
+}
+
+/* Fixed Mobile Bottom Navigation */
+.home-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background-color: var(--home-nav-bg);
+  border-top: 1px solid var(--home-border);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.home-bottom-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: 4rem;
+  align-items: center;
+  padding: 0 4px;
+}
+
+.home-bottom-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
+  color: var(--home-nav-inactive-fg);
+  text-decoration: none;
+  transition: color 150ms ease-out;
+}
+
+.home-bottom-item:hover {
+  color: var(--home-nav-inactive-hover-fg);
+}
+
+.home-bottom-item--disabled {
+  color: var(--home-text-muted);
+  opacity: 0.6;
+  cursor: not-allowed;
+  user-select: none;
+}
+
+html.dark .home-bottom-item--disabled,
+[data-theme="dark"] .home-bottom-item--disabled,
+body.dark .home-bottom-item--disabled {
+  opacity: 0.5;
+}
+
+.home-bottom-item--active {
+  color: var(--home-pill-active-fg);
+}
+
+.home-bottom-pill {
+  width: 2.5rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background-color: var(--home-pill-active-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-bottom-pill .material-symbols-outlined {
+  color: var(--home-pill-active-fg);
+  font-variation-settings: 'FILL' 1;
+}
+
+.home-bottom-icon {
+  font-size: 20px;
+}
+
+.home-bottom-label {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+  margin-top: 4px;
+}
