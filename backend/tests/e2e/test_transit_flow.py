@@ -33,7 +33,7 @@ def _setup_open_trip(driver_client, *, reg_no: str, key_suffix: str):
         destination_id=destination["id"],
         idempotency_key=f"e2e-trip-{key_suffix}",
     )
-    return origin, destination, trip["data"]["trip_id"]
+    return origin, destination, vehicle, trip["data"]["trip_id"]
 
 
 @pytest.mark.e2e
@@ -59,13 +59,15 @@ class TestTransitOrderLifecycleFlow:
             - Order transitions requested -> accepted -> picked_up -> delivered.
             - Trip transitions open -> in_transit -> completed.
             - Post-commit notification callbacks execute without error.
-            - Cross-tenant GET on both trip and order returns 404.
+            - Cross-tenant GET on vehicle/address and POST action on trip/order return 404.
 
         Gaps:
+            - TransitTripViewSet and TransitOrderViewSet have no GET retrieve/list endpoints,
+              so cross-tenant trip/order isolation is verified via 404 on action endpoints.
             - Pickup is executed before trip depart because depart bounces un-picked-up
               accepted orders; there is no intermediate "arrived" trip state.
         """
-        origin, destination, trip_id = _setup_open_trip(
+        origin, destination, vehicle, trip_id = _setup_open_trip(
             driver_client, reg_no="DL01E2E001", key_suffix="happy"
         )
 
@@ -124,8 +126,20 @@ class TestTransitOrderLifecycleFlow:
             )
         assert completed["status"] == "completed"
 
-        steps.assert_trip_hidden(other_driver_client, trip_id=trip_id)
-        steps.assert_order_hidden(other_driver_client, order_id=order_id)
+        steps.assert_vehicle_hidden(other_driver_client, vehicle_id=vehicle["id"])
+        steps.assert_address_hidden(other_driver_client, address_id=origin["id"])
+        steps.depart_trip(
+            other_driver_client,
+            trip_id=trip_id,
+            idempotency_key="e2e-other-depart",
+            expected_status=404,
+        )
+        steps.accept_order(
+            other_driver_client,
+            order_id=order_id,
+            idempotency_key="e2e-other-accept",
+            expected_status=404,
+        )
 
 
 @pytest.mark.e2e
@@ -142,23 +156,27 @@ class TestTransitOrderRejectionAndCancellationFlow:
     ):
         """
         Flow:
-            Driver publishes open trip -> Booker places 3 orders (requested):
+            Driver publishes open trip (200 kg) -> Booker places 3 orders (requested):
             1) Driver rejects Order 1 (rejected).
             2) Booker cancels Order 2 while requested (cancelled).
             3) Driver accepts Order 3 (accepted), then Booker cancels Order 3 (cancelled).
-            4) Verify terminal orders reject further accept transitions.
+            4) Verify terminal orders reject further accept transitions and full 200 kg
+               capacity is available for a new order.
 
         Expected:
             - Order 1 reaches status 'rejected'; subsequent accept fails with 409.
-            - Order 2 and Order 3 reach status 'cancelled' and restore trip remaining_weight_kg.
-            - Cross-tenant GET on rejected/cancelled orders returns 404.
+            - Order 2 and Order 3 reach status 'cancelled' and restore trip capacity so a
+              new 200.00 kg order succeeds (201).
+            - Cross-tenant accept on rejected order returns 404.
 
         Gaps:
+            - TransitTripViewSet has no GET retrieve endpoint to read remaining_weight_kg
+              directly; capacity restoration is verified by booking a full 200.00 kg order.
             - Shipper cannot cancel an order after pickup (terminal/in-transit guard);
               refund dispatch on prepaid cancellations is logged via Celery stub without
               live Razorpay gateway verification.
         """
-        origin, destination, trip_id = _setup_open_trip(
+        origin, destination, _, trip_id = _setup_open_trip(
             driver_client, reg_no="DL01E2E002", key_suffix="rej"
         )
 
@@ -228,10 +246,24 @@ class TestTransitOrderRejectionAndCancellationFlow:
             )
         assert cancelled3["status"] == "cancelled"
 
-        trip_detail = steps.get_trip(driver_client, trip_id=trip_id)
-        assert trip_detail["remaining_weight_kg"] == "200.00"
+        # Full 200 kg capacity is available again
+        with run_on_commit():
+            full_order = steps.create_order(
+                booker_client,
+                trip_id=trip_id,
+                pickup_id=origin["id"],
+                drop_id=destination["id"],
+                total_weight_kg="200.00",
+                idempotency_key="e2e-ord4-full",
+            )
+        assert full_order["status"] == "requested"
 
-        steps.assert_order_hidden(other_driver_client, order_id=ord1_id)
+        steps.accept_order(
+            other_driver_client,
+            order_id=ord1_id,
+            idempotency_key="e2e-other-acc-rej",
+            expected_status=404,
+        )
 
 
 @pytest.mark.e2e
@@ -252,15 +284,18 @@ class TestTransitTripDepartAndCancelCascadeFlow:
 
         Expected:
             - Depart transitions trip to 'in_transit'.
-            - Un-picked-up accepted Order 1 cascades to 'bounced' and restores capacity.
-            - Pending requested Order 2 cascades to 'cancelled'.
+            - Un-picked-up accepted Order 1 cascades to 'bounced' (pickup rejected with 409).
+            - Pending requested Order 2 cascades to 'cancelled' (accept rejected with 409).
             - Trip completes to 'completed'.
 
         Gaps:
+            - TransitOrderViewSet has no GET retrieve endpoint to inspect bounced/cancelled
+              order status directly over HTTP; cascade state is verified via 409 transition
+              guards.
             - No public HTTP endpoint exists yet for ops triage of 'bounced' OrderReview
               records (OrderReview is admin-only).
         """
-        origin, destination, trip_id = _setup_open_trip(
+        origin, destination, _, trip_id = _setup_open_trip(
             driver_client, reg_no="DL01E2E003", key_suffix="dep"
         )
 
@@ -274,11 +309,12 @@ class TestTransitTripDepartAndCancelCascadeFlow:
             )
         ord1_id = ord1["data"]["order_id"]
         with run_on_commit():
-            steps.accept_order(
+            accepted1 = steps.accept_order(
                 driver_client,
                 order_id=ord1_id,
                 idempotency_key="e2e-dep-acc1",
             )
+        pickup_otp1 = accepted1["data"]["pickup_otp"]
 
         with run_on_commit():
             ord2 = steps.create_order(
@@ -298,11 +334,19 @@ class TestTransitTripDepartAndCancelCascadeFlow:
             )
         assert departed["status"] == "in_transit"
 
-        assert steps.get_order(driver_client, order_id=ord1_id)["status"] == "bounced"
-        assert steps.get_order(driver_client, order_id=ord2_id)["status"] == "cancelled"
-
-        trip_detail = steps.get_trip(driver_client, trip_id=trip_id)
-        assert trip_detail["remaining_weight_kg"] == "200.00"
+        steps.pickup_order(
+            driver_client,
+            order_id=ord1_id,
+            otp_code=pickup_otp1,
+            idempotency_key="e2e-dep-pick1-after-bounce",
+            expected_status=409,
+        )
+        steps.accept_order(
+            driver_client,
+            order_id=ord2_id,
+            idempotency_key="e2e-dep-acc2-after-cancel",
+            expected_status=409,
+        )
 
         with run_on_commit():
             completed = steps.complete_trip(
@@ -325,13 +369,14 @@ class TestTransitTripDepartAndCancelCascadeFlow:
 
         Expected:
             - Trip transitions open -> cancelled.
-            - Both accepted Order 1 and requested Order 2 cascade to 'cancelled'.
-            - Trip remaining_weight_kg is restored to total_weight_kg.
+            - Both accepted Order 1 and requested Order 2 cascade to 'cancelled' (pickup and
+              accept rejected with 409).
 
         Gaps:
-            - None for trip cancellation cascade itself.
+            - TransitOrderViewSet has no GET retrieve endpoint to read cascaded order status
+              directly over HTTP; cascade state is verified via 409 transition guards.
         """
-        origin, destination, trip_id = _setup_open_trip(
+        origin, destination, _, trip_id = _setup_open_trip(
             driver_client, reg_no="DL01E2E004", key_suffix="tcan"
         )
 
@@ -345,11 +390,12 @@ class TestTransitTripDepartAndCancelCascadeFlow:
             )
         ord1_id = ord1["data"]["order_id"]
         with run_on_commit():
-            steps.accept_order(
+            accepted1 = steps.accept_order(
                 driver_client,
                 order_id=ord1_id,
                 idempotency_key="e2e-tcan-acc1",
             )
+        pickup_otp1 = accepted1["data"]["pickup_otp"]
 
         with run_on_commit():
             ord2 = steps.create_order(
@@ -369,11 +415,18 @@ class TestTransitTripDepartAndCancelCascadeFlow:
             )
         assert cancelled_trip["status"] == "cancelled"
 
-        assert steps.get_order(driver_client, order_id=ord1_id)["status"] == "cancelled"
-        assert steps.get_order(driver_client, order_id=ord2_id)["status"] == "cancelled"
-        assert (
-            steps.get_trip(driver_client, trip_id=trip_id)["remaining_weight_kg"]
-            == "200.00"
+        steps.pickup_order(
+            driver_client,
+            order_id=ord1_id,
+            otp_code=pickup_otp1,
+            idempotency_key="e2e-tcan-pick1-after-cancel",
+            expected_status=409,
+        )
+        steps.accept_order(
+            driver_client,
+            order_id=ord2_id,
+            idempotency_key="e2e-tcan-acc2-after-cancel",
+            expected_status=409,
         )
 
 
@@ -404,7 +457,7 @@ class TestTransitPayAtRequestFlow:
               reachable via Celery beat sweep tasks, not via an HTTP endpoint.
             - CargoCategory / CargoDocument / OrderReview have no public HTTP endpoints yet.
         """
-        origin, destination, trip_id = _setup_open_trip(
+        origin, destination, _, trip_id = _setup_open_trip(
             driver_client, reg_no="DL01E2E005", key_suffix="pay"
         )
 

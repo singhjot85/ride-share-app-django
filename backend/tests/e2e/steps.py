@@ -87,14 +87,6 @@ def create_trip(
     return response.json()
 
 
-def get_trip(client, *, trip_id: str, expected_status: int = 200):
-    """Fetch a TransitTrip detail payload and assert expected status."""
-    url = reverse("transit-api:trip-detail", kwargs={"pk": trip_id})
-    response = client.get(url)
-    assert response.status_code == expected_status, response.content
-    return response.json()
-
-
 def depart_trip(
     client,
     *,
@@ -186,14 +178,6 @@ def create_order(
         HTTP_IDEMPOTENCY_KEY=idempotency_key,
     )
     assert response.status_code == 201, response.content
-    return response.json()
-
-
-def get_order(client, *, order_id: str, expected_status: int = 200):
-    """Fetch a TransitOrder detail payload and assert expected status."""
-    url = reverse("transit-api:order-detail", kwargs={"pk": order_id})
-    response = client.get(url)
-    assert response.status_code == expected_status, response.content
     return response.json()
 
 
@@ -296,15 +280,15 @@ def deliver_order(
     return response.json()
 
 
-def assert_trip_hidden(client, *, trip_id: str):
-    """Assert a trip is invisible (404) from another tenant."""
-    url = reverse("transit-api:trip-detail", kwargs={"pk": trip_id})
+def assert_vehicle_hidden(client, *, vehicle_id: str):
+    """Assert a vehicle is invisible (404) from another tenant."""
+    url = reverse("transit-api:vehicle-detail", kwargs={"pk": vehicle_id})
     response = client.get(url)
     assert response.status_code == 404, response.content
 
 
-def assert_order_hidden(client, *, order_id: str):
-    """Assert an order is invisible (404) from another tenant."""
-    url = reverse("transit-api:order-detail", kwargs={"pk": order_id})
+def assert_address_hidden(client, *, address_id: str):
+    """Assert an address is invisible (404) from another tenant."""
+    url = reverse("transit-api:address-detail", kwargs={"pk": address_id})
     response = client.get(url)
     assert response.status_code == 404, response.content
