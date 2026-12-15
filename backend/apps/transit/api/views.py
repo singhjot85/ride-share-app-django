@@ -41,7 +41,7 @@ from apps.transit.constants import (
     OrderEventRole,
 )
 from apps.transit.services import OrderService, TripService
-from apps.users.permissions import IsAuthenticatedBooker, IsAuthenticatedDriver
+from apps.users.permissions import IsAuthenticatedDriver, IsAuthenticatedShipper
 
 if TYPE_CHECKING:
     from apps.transit.fsm.types import TransitionResult
@@ -183,19 +183,19 @@ class TransitTripViewSet(_BaseTransitViewSet):
 
 class TransitOrderViewSet(_BaseTransitViewSet):
     """
-    Booker and driver endpoints for creating and transitioning TransitOrders.
+    Shipper and driver endpoints for creating and transitioning TransitOrders.
     """
 
     queryset = get_transit_order_model().available_objects.none()
 
     def get_permissions(self):
-        """Assign booker, driver, or dual-role permissions per action."""
+        """Assign shipper, driver, or dual-role permissions per action."""
         if self.action == "create":
-            return [IsAuthenticatedBooker()]
+            return [IsAuthenticatedShipper()]
         if self.action == "cancel":
             return [
                 IsAuthenticated(),
-                (IsAuthenticatedBooker | IsAuthenticatedDriver)(),
+                (IsAuthenticatedShipper | IsAuthenticatedDriver)(),
             ]
         return [IsAuthenticatedDriver()]
 

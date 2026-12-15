@@ -9,8 +9,8 @@ from rest_framework.test import APIRequestFactory
 from apps.users import get_user_model
 from apps.users.factories import UserFactory
 from apps.users.permissions import (
-    IsAuthenticatedBooker,
     IsAuthenticatedDriver,
+    IsAuthenticatedShipper,
 )
 
 User = get_user_model()
@@ -24,7 +24,7 @@ def api_factory():
 
 @pytest.fixture
 def regular_user(db):
-    """Create an active user with neither driver nor booker role."""
+    """Create an active user with neither driver nor shipper role."""
     return UserFactory(
         username="regular_user",
         email="regular@example.com",
@@ -46,27 +46,27 @@ def driver_user(db):
 
 
 @pytest.fixture
-def booker_user(db):
-    """Create an active user with is_booker=True."""
+def shipper_user(db):
+    """Create an active user with is_shipper=True."""
     return UserFactory(
-        username="booker_user",
-        email="booker@example.com",
+        username="shipper_user",
+        email="shipper@example.com",
         phone_number="+919876543222",
         is_active=True,
-        is_booker=True,
+        is_shipper=True,
     )
 
 
 @pytest.fixture
 def dual_role_user(db):
-    """Create an active user with both is_driver=True and is_booker=True."""
+    """Create an active user with both is_driver=True and is_shipper=True."""
     return UserFactory(
         username="dual_user",
         email="dual@example.com",
         phone_number="+919876543223",
         is_active=True,
         is_driver=True,
-        is_booker=True,
+        is_shipper=True,
     )
 
 
@@ -83,14 +83,14 @@ def inactive_driver_user(db):
 
 
 @pytest.fixture
-def inactive_booker_user(db):
-    """Create an inactive user with is_booker=True."""
+def inactive_shipper_user(db):
+    """Create an inactive user with is_shipper=True."""
     return UserFactory(
-        username="inactive_booker",
-        email="inactive_booker@example.com",
+        username="inactive_shipper",
+        email="inactive_shipper@example.com",
         phone_number="+919876543225",
         is_active=False,
-        is_booker=True,
+        is_shipper=True,
     )
 
 
@@ -102,24 +102,24 @@ class TestUserModel:
         assert User.__module__ == "apps.users.models"
 
     def test_user_flags_default_to_false(self, regular_user):
-        """Assert is_driver and is_booker default to False."""
+        """Assert is_driver and is_shipper default to False."""
         assert regular_user.is_driver is False
-        assert regular_user.is_booker is False
+        assert regular_user.is_shipper is False
 
     def test_create_driver_user(self, driver_user):
         """Assert user can be created with is_driver=True."""
         assert driver_user.is_driver is True
-        assert driver_user.is_booker is False
+        assert driver_user.is_shipper is False
 
-    def test_create_booker_user(self, booker_user):
-        """Assert user can be created with is_booker=True."""
-        assert booker_user.is_driver is False
-        assert booker_user.is_booker is True
+    def test_create_shipper_user(self, shipper_user):
+        """Assert user can be created with is_shipper=True."""
+        assert shipper_user.is_driver is False
+        assert shipper_user.is_shipper is True
 
     def test_create_dual_role_user(self, dual_role_user):
-        """Assert user can have both driver and booker flags set to True."""
+        """Assert user can have both driver and shipper flags set to True."""
         assert dual_role_user.is_driver is True
-        assert dual_role_user.is_booker is True
+        assert dual_role_user.is_shipper is True
 
 
 class TestIsAuthenticatedDriverPermission:
@@ -161,40 +161,40 @@ class TestIsAuthenticatedDriverPermission:
         assert permission.has_permission(request, None) is False
 
 
-class TestIsAuthenticatedBookerPermission:
-    """Tests for the IsAuthenticatedBooker permission class."""
+class TestIsAuthenticatedShipperPermission:
+    """Tests for the IsAuthenticatedShipper permission class."""
 
     def test_anonymous_user_denied(self, api_factory):
         """Assert unauthenticated user is denied."""
         request = api_factory.get("/")
         request.user = AnonymousUser()
-        permission = IsAuthenticatedBooker()
+        permission = IsAuthenticatedShipper()
         assert permission.has_permission(request, None) is False
 
     def test_regular_user_denied(self, api_factory, regular_user):
-        """Assert authenticated user without is_booker is denied."""
+        """Assert authenticated user without is_shipper is denied."""
         request = api_factory.get("/")
         request.user = regular_user
-        permission = IsAuthenticatedBooker()
+        permission = IsAuthenticatedShipper()
         assert permission.has_permission(request, None) is False
 
-    def test_booker_user_allowed(self, api_factory, booker_user):
-        """Assert authenticated active booker is granted access."""
+    def test_shipper_user_allowed(self, api_factory, shipper_user):
+        """Assert authenticated active shipper is granted access."""
         request = api_factory.get("/")
-        request.user = booker_user
-        permission = IsAuthenticatedBooker()
+        request.user = shipper_user
+        permission = IsAuthenticatedShipper()
         assert permission.has_permission(request, None) is True
 
     def test_dual_role_user_allowed(self, api_factory, dual_role_user):
-        """Assert user with both roles is granted booker access."""
+        """Assert user with both roles is granted shipper access."""
         request = api_factory.get("/")
         request.user = dual_role_user
-        permission = IsAuthenticatedBooker()
+        permission = IsAuthenticatedShipper()
         assert permission.has_permission(request, None) is True
 
-    def test_inactive_booker_denied(self, api_factory, inactive_booker_user):
-        """Assert inactive booker user is denied."""
+    def test_inactive_shipper_denied(self, api_factory, inactive_shipper_user):
+        """Assert inactive shipper user is denied."""
         request = api_factory.get("/")
-        request.user = inactive_booker_user
-        permission = IsAuthenticatedBooker()
+        request.user = inactive_shipper_user
+        permission = IsAuthenticatedShipper()
         assert permission.has_permission(request, None) is False

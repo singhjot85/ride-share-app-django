@@ -19,7 +19,7 @@ apps.users.models.User
 
 | Model | Inherits From | Key Attributes & Responsibilities |
 |---|---|---|
-| `User` | `core_abstract.AbstractUser` | Swappable `AUTH_USER_MODEL`. Adds `is_driver` and `is_booker` role flags. |
+| `User` | `core_abstract.AbstractUser` | Swappable `AUTH_USER_MODEL`. Adds `is_driver` and `is_shipper` role flags. |
 | `SocialAccount` | `core_abstract.AbstractSocialAccount` | Swappable `USERS_SOCIAL_ACCOUNT_MODEL`. Links OAuth2 identity providers. |
 | `OTPLog` | `core_abstract.AbstractOTPLog` | Swappable `USERS_OTP_LOG_MODEL`. Delivery lifecycle audit trail for SMS/email OTPs. |
 
@@ -44,26 +44,26 @@ OTPLog = get_otp_log_model()
 ### Model Flags
 
 - `is_driver` (`bool`, default: `False`): Designates whether the user is a registered vehicle driver.
-- `is_booker` (`bool`, default: `False`): Designates whether the user is a parcel booker/sender.
+- `is_shipper` (`bool`, default: `False`): Designates whether the user is a parcel shipper/sender.
 
 ### DRF Permissions (`apps.users.permissions`)
 
 - **`IsAuthenticatedDriver`**:
   Enforces `request.user.is_authenticated and request.user.is_active and request.user.is_driver`.
-- **`IsAuthenticatedBooker`**:
-  Enforces `request.user.is_authenticated and request.user.is_active and request.user.is_booker`.
+- **`IsAuthenticatedShipper`**:
+  Enforces `request.user.is_authenticated and request.user.is_active and request.user.is_shipper`.
 
 Usage in DRF viewsets:
 
 ```python
 from rest_framework.viewsets import ModelViewSet
-from apps.users.permissions import IsAuthenticatedDriver, IsAuthenticatedBooker
+from apps.users.permissions import IsAuthenticatedDriver, IsAuthenticatedShipper
 
 class DriverRouteViewSet(ModelViewSet):
     permission_classes = [IsAuthenticatedDriver]
     ...
 
 class ParcelBookingViewSet(ModelViewSet):
-    permission_classes = [IsAuthenticatedBooker]
+    permission_classes = [IsAuthenticatedShipper]
     ...
 ```

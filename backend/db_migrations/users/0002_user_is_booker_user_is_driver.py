@@ -12,8 +12,8 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddField(
             model_name='user',
-            name='is_booker',
-            field=models.BooleanField(default=False, help_text='Designates whether the user is a parcel booker/sender.', verbose_name='Is Booker'),
+            name='is_shipper',
+            field=models.BooleanField(default=False, help_text='Designates whether the user is a parcel shipper/sender.', verbose_name='Is Shipper'),
         ),
         migrations.AddField(
             model_name='user',

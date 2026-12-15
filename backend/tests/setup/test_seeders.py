@@ -128,9 +128,9 @@ class TestHostSeederExecution:
 
         driver = User.objects.get(username="driver_rajesh")
         assert driver.is_driver is True
-        assert driver.is_booker is False
+        assert driver.is_shipper is False
         sender = User.objects.get(username="sender_priya")
-        assert sender.is_booker is True
+        assert sender.is_shipper is True
         assert sender.is_driver is False
 
         customer = Customer.objects.filter(

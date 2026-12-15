@@ -16,10 +16,10 @@ User = get_user_model()
 
 
 class UserFactory(CoreUserFactory):
-    """Factory for generating host User instances with driver and booker flags."""
+    """Factory for generating host User instances with driver and shipper flags."""
 
     class Meta:
         model = User
 
     is_driver = False
-    is_booker = False
+    is_shipper = False

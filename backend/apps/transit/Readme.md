@@ -29,7 +29,7 @@ All concrete models subclass abstract bases organized under `apps/transit/models
 ```mermaid
 flowchart TB
     subgraph CALLERS["Callers"]
-        API["DRF API<br/>(driver / booker)"]
+        API["DRF API<br/>(driver / shipper)"]
         ADMIN["Django admin<br/>(actions call services)"]
         CRON["Celery beat<br/>(timeout sweeps)"]
         WH["Razorpay webhook"]
@@ -71,21 +71,21 @@ flowchart TB
 stateDiagram-v2
     direction TB
 
-    [*] --> PAYMENT_PENDING : create — pay-first (booker)
-    [*] --> REQUESTED : create — pay-later (booker)
+    [*] --> PAYMENT_PENDING : create — pay-first (shipper)
+    [*] --> REQUESTED : create — pay-later (shipper)
 
     PAYMENT_PENDING --> REQUESTED : payment_captured (system · webhook)
     PAYMENT_PENDING --> EXPIRED : payment_timeout (system · cron)
-    PAYMENT_PENDING --> CANCELLED : cancel (booker)
+    PAYMENT_PENDING --> CANCELLED : cancel (shipper)
 
     REQUESTED --> ACCEPTED : accept (driver)
     REQUESTED --> REJECTED : reject (driver)
     REQUESTED --> EXPIRED : request_timeout (system · cron)
-    REQUESTED --> CANCELLED : cancel (booker)
+    REQUESTED --> CANCELLED : cancel (shipper)
 
     ACCEPTED --> PICKED_UP : pickup (driver · OTP)
     ACCEPTED --> BOUNCED : trip_departed (system · trip departed)
-    ACCEPTED --> CANCELLED : cancel (driver or booker)
+    ACCEPTED --> CANCELLED : cancel (driver or shipper)
     ACCEPTED --> CANCELLED : payment_overdue (system · cron)
 
     PICKED_UP --> DELIVERED : deliver (driver · OTP)
