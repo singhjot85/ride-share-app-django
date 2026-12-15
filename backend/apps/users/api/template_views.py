@@ -96,7 +96,7 @@ class HomeView(RideShareAuthenticatedPageView):
     Authenticated shipper landing page served on ``/home/``.
     """
 
-    template_name = "rideshare/home_view.jinja"
+    template_name = "rideshare/views/home/home_view.jinja"
 
 
 class CorridorView(RideShareAuthenticatedPageView):
@@ -104,7 +104,7 @@ class CorridorView(RideShareAuthenticatedPageView):
     Authenticated shipper corridor page served on ``/corridor/``.
     """
 
-    template_name = "rideshare/corridor_view.jinja"
+    template_name = "rideshare/views/corridor/corridor_view.jinja"
 
 
 class ProfileView(RideShareAuthenticatedPageView):
@@ -112,7 +112,7 @@ class ProfileView(RideShareAuthenticatedPageView):
     Authenticated shipper profile page served on ``/profile/``.
     """
 
-    template_name = "rideshare/profile_view.jinja"
+    template_name = "rideshare/views/profile/profile_view.jinja"
 
 
 class BookView(RideShareAuthenticatedPageView):
@@ -120,4 +120,4 @@ class BookView(RideShareAuthenticatedPageView):
     Authenticated shipper booking page served on ``/book/``.
     """
 
-    template_name = "rideshare/book_view.jinja"
+    template_name = "rideshare/views/book/book_view.jinja"
