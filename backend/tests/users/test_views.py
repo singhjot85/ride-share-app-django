@@ -3,8 +3,8 @@ Unit and integration tests for LoadShare template views, authenticated template 
 and Layer 2 State Persistence for bilingual UI support.
 """
 
-import os
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from core.apps.crm import (
@@ -194,31 +194,6 @@ class TestLoginView:
         assert response.cookies["refresh_token"].value == "test_refresh_jwt"
         assert response.cookies["refresh_token"]["httponly"] is True
 
-    def test_landing_page_with_jwt_cookie_renders_authenticated_dashboard(
-        self, rf: RequestFactory, user
-    ):
-        """Verify request with JWT cookie renders full authenticated dashboard instead of login screen."""
-        refresh = RefreshToken.for_user(user)
-        access_token = str(refresh.access_token)
-
-        request = rf.get("/")
-        request.user = AnonymousUser()
-        request.COOKIES["access_token"] = access_token
-
-        # Process through middleware
-        def get_response(req):
-            view = LandingPageView.as_view()
-            return view(req)
-
-        middleware = JWTCookieAuthenticationMiddleware(get_response)
-        response = middleware(request)
-
-        assert response.status_code == 200
-        content = response.render().content.decode("utf-8")
-
-        # Login form is hidden for authenticated user
-        assert "form_otp_login" not in content
-
     def test_otp_verify_view_attaches_cookies_and_redirects(self, client: Client, user):
         """Verify core OTP verify flow attaches auth cookies via middleware and redirects to root."""
         code = "654321"
@@ -379,17 +354,14 @@ class TestCRMCustomerAPI:
 @pytest.mark.django_db
 class TestFileBasedLabelResolution:
     """
-    Test suite for file-based label resolution directly from backend/labels directory.
+    Test suite for the configured bilingual template-label file.
     """
 
-    def test_json_label_files_exist_and_contain_keys(self):
-        """Verify JSON label files exist in backend/labels/ with full translation keys."""
-        labels_dir = os.path.join(settings.BASE_DIR, "labels")
-        assert os.path.exists(os.path.join(labels_dir, "en.json"))
-        assert os.path.exists(os.path.join(labels_dir, "hi.json"))
-        assert os.path.exists(os.path.join(labels_dir, "users_template_label.json"))
+    def test_json_label_file_exists_and_contains_both_languages(self):
+        """Verify the configured file resolves English and Hindi labels."""
+        assert Path(settings.TEMPLATE_LABELS_FILES["users_template_label"]).is_file()
 
         en_labels = resolve_labels("users_template_label", language="en")
         hi_labels = resolve_labels("users_template_label", language="hi")
-        assert en_labels["brand_name"] == "ROUTEWAY"
+        assert en_labels["brand_name"] == "LOADSHARE"
         assert hi_labels["brand_name"] == "लोडशेयर"

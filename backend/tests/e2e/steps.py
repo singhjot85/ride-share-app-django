@@ -34,6 +34,46 @@ def create_address(
     return response.json()
 
 
+def search_addresses(client, *, query: str):
+    """Search saved addresses through the booking API and return matching records."""
+    url = reverse("transit-api:address-fuzzy-search")
+    response = client.get(url, {"q": query})
+    assert response.status_code == 200, response.content
+    return response.json()
+
+
+def list_cargo_categories(client):
+    """Read the active cargo categories offered by the booking API."""
+    response = client.get(reverse("transit-api:cargo-category-list"))
+    assert response.status_code == 200, response.content
+    return response.json()
+
+
+def find_trips(
+    client, *, origin_id: str, destination_id: str, weight_kg: str, **filters
+):
+    """Find eligible open trips using the booking search filters."""
+    response = client.get(
+        reverse("transit-api:trip-list"),
+        {
+            "origin_id": origin_id,
+            "destination_id": destination_id,
+            "weight_kg": weight_kg,
+            **filters,
+        },
+    )
+    assert response.status_code == 200, response.content
+    return response.json()
+
+
+def get_trip_route(client, *, trip_id: str, expected_status: int = 200):
+    """Read saved trip GeoJSON and assert the expected HTTP status."""
+    url = reverse("transit-api:trip-route", kwargs={"pk": trip_id})
+    response = client.get(url)
+    assert response.status_code == expected_status, response.content
+    return response.json()
+
+
 def create_vehicle(
     client,
     *,

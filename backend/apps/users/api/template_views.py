@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 
 from core.apps.users import app_settings
 from core.utils.views import CoreTemplateView
+from django.conf import settings
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.shortcuts import redirect
 from rest_framework.exceptions import PermissionDenied as DRFPermissionDenied
@@ -121,3 +122,9 @@ class BookView(RideShareAuthenticatedPageView):
     """
 
     template_name = "rideshare/views/book/book_view.jinja"
+
+    def get_context_data(self, **kwargs):
+        """Provide the configured public basemap style URL to the booking page."""
+        context = super().get_context_data(**kwargs)
+        context["map_style_url"] = settings.MAP_STYLE_URL
+        return context
