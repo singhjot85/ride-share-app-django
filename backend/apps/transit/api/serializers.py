@@ -4,9 +4,16 @@ Explicit DRF serializers for Transit API action payloads.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from rest_framework import serializers
 
-from apps.transit import get_transit_address_model, get_vehicle_model
+from apps.transit import (
+    get_cargo_category_model,
+    get_transit_address_model,
+    get_transit_trip_model,
+    get_vehicle_model,
+)
 from apps.transit.constants import OrderEventRole, PaymentTiming
 
 
@@ -18,7 +25,9 @@ class OrderCreateSerializer(serializers.Serializer):
     trip_id = serializers.UUIDField()
     pickup_id = serializers.UUIDField()
     drop_id = serializers.UUIDField()
-    total_weight_kg = serializers.DecimalField(max_digits=8, decimal_places=2)
+    total_weight_kg = serializers.DecimalField(
+        max_digits=8, decimal_places=2, min_value=Decimal("0.01")
+    )
     price = serializers.DecimalField(max_digits=10, decimal_places=2)
     recipient_name = serializers.CharField(max_length=150)
     recipient_phone = serializers.CharField(max_length=15)
@@ -73,6 +82,18 @@ class TripActionSerializer(serializers.Serializer):
     """
 
     reason = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class TripSearchSerializer(serializers.Serializer):
+    """Validate the filters used by shipper trip discovery."""
+
+    origin_id = serializers.UUIDField()
+    destination_id = serializers.UUIDField()
+    weight_kg = serializers.DecimalField(
+        max_digits=8, decimal_places=2, min_value=Decimal("0.01")
+    )
+    cargo_category_id = serializers.UUIDField(required=False)
+    is_hazardous = serializers.BooleanField(required=False, default=False)
 
 
 class VehicleSerializer(serializers.ModelSerializer):
@@ -136,6 +157,38 @@ class TransitAddressSerializer(serializers.ModelSerializer):
     def get_longitude(obj) -> float | None:
         """Return WGS84 longitude from the GeoDjango point."""
         return obj.point.x if obj.point else None
+
+
+class TripSummarySerializer(serializers.ModelSerializer):
+    """Expose the fields needed by the shipper trip list."""
+
+    origin = TransitAddressSerializer(read_only=True)
+    destination = TransitAddressSerializer(read_only=True)
+    vehicle_name = serializers.CharField(source="vehicle.make_model", read_only=True)
+
+    class Meta:
+        model = get_transit_trip_model()
+        fields = (
+            "id",
+            "origin",
+            "destination",
+            "vehicle_name",
+            "departure_at",
+            "eta",
+            "remaining_weight_kg",
+            "price_per_kg",
+            "allows_hazardous",
+        )
+        read_only_fields = fields
+
+
+class CargoCategorySerializer(serializers.ModelSerializer):
+    """Expose active cargo categories for the booking form."""
+
+    class Meta:
+        model = get_cargo_category_model()
+        fields = ("id", "name", "is_hazardous", "is_perishable", "requires_description")
+        read_only_fields = fields
 
 
 class TransitAddressCreateSerializer(serializers.Serializer):

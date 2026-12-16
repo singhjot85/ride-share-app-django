@@ -40,3 +40,11 @@ def other_driver_client(other_tenant_client, second_tenant):
     """Authenticated driver APIClient in the isolated second tenant."""
     with schema_context(second_tenant.schema_name):
         return _make_role_client(other_tenant_client, is_driver=True, suffix="3")
+
+
+@pytest.fixture
+def other_shipper_client(second_tenant):
+    """Authenticated shipper APIClient in the isolated second tenant."""
+    client = APIClient(HTTP_HOST="other.localhost")
+    with schema_context(second_tenant.schema_name):
+        return _make_role_client(client, is_shipper=True, suffix="4")

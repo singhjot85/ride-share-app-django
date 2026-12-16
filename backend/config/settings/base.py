@@ -20,6 +20,9 @@ PROJECT_STATIC_DIR = BASE_DIR / "static"
 PROJECT_MEDIA_DIR = BASE_DIR / "media"
 MEDIA_ROOT = str(PROJECT_MEDIA_DIR)
 MEDIA_URL = "/media/"
+MAP_STYLE_URL = os.getenv(
+    "MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/liberty"
+)
 
 # -------------------------------------------------------
 #   Host Project Django Specifics
