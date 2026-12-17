@@ -24,6 +24,9 @@
     var currentStep = 1;
     var routeMap = null;
     var routeMarkers = [];
+    var currentLocationMarker = null;
+    var currentLocationCoordinate = null;
+    var mapSelectionKind = null;
     var map = null;
     var bookingKey = null;
 
@@ -48,9 +51,9 @@
 
     /** Refresh the summary from the current API-backed selections and form fields. */
     function updateSummary() {
-        var route = [source.value.trim(), destination.value.trim()].filter(Boolean).join(" → ");
         var category = categories.find(function (item) { return item.id === cargoType.value; });
-        document.getElementById("book-summary-route").textContent = route || copy.summary_route_empty;
+        document.getElementById("book-summary-source").textContent = source.value.trim() || copy.summary_route_empty;
+        document.getElementById("book-summary-destination").textContent = destination.value.trim() || copy.summary_route_empty;
         document.getElementById("book-summary-cargo").textContent = category ? category.name : copy.summary_cargo_empty;
         document.getElementById("book-summary-weight").textContent = weight.value ? weight.value + " " + copy.weight_unit : copy.summary_weight_empty;
         document.getElementById("book-summary-payment").textContent = payNow.checked ? copy.pay_at_request : copy.summary_payment_default;
@@ -73,6 +76,10 @@
                 button.textContent = addressLabel(address);
                 button.addEventListener("click", function () {
                     selectedAddresses[kind] = address;
+                    if (kind === "source" && currentLocationMarker) {
+                        currentLocationMarker.remove();
+                        currentLocationMarker = null;
+                    }
                     document.getElementById("book-" + kind).value = button.textContent;
                     results.hidden = true;
                     bookingKey = null;
@@ -135,7 +142,11 @@
                 center: [78.9629, 22.5937],
                 zoom: 4
             });
-            routeMap.addControl(new window.maplibregl.NavigationControl(), "top-right");
+            lockRouteMap();
+            routeMap.on("click", function (event) {
+                if (!mapSelectionKind) return;
+                placeMapPin(mapSelectionKind, event.lngLat);
+            });
             routeMap.on("error", function () {
                 if (mapText.textContent.indexOf(copy.map_tiles_unavailable) === -1) {
                     mapText.textContent += copy.map_tiles_unavailable_summary;
@@ -145,6 +156,113 @@
             routeMap = null;
             mapText.textContent = copy.map_unavailable;
         }
+    }
+
+    /** Disable direct map interaction outside explicit point-selection mode. */
+    function lockRouteMap() {
+        mapSelectionKind = null;
+        document.getElementById("book-map-mode").textContent = copy.map_locked;
+        document.getElementById("book-route-map-canvas").classList.remove("is-selecting");
+        if (!routeMap) return;
+        routeMap.dragPan.disable();
+        routeMap.scrollZoom.disable();
+        routeMap.doubleClickZoom.disable();
+        routeMap.touchZoomRotate.disable();
+        routeMap.boxZoom.disable();
+        routeMap.keyboard.disable();
+        routeMap.dragRotate.disable();
+    }
+
+    /** Unlock map interaction to place one pin for an already selected address. */
+    function selectOnMap(kind) {
+        if (!selectedAddresses[kind]) {
+            showError(new Error(copy.map_address_required));
+            return;
+        }
+        if (!routeMap) {
+            showError(new Error(copy.map_unavailable));
+            return;
+        }
+        pageError.hidden = true;
+        mapSelectionKind = kind;
+        document.getElementById("book-map-mode").textContent = copy.map_select_hint;
+        document.getElementById("book-route-map-canvas").classList.add("is-selecting");
+        routeMap.dragPan.enable();
+        routeMap.scrollZoom.enable();
+        routeMap.touchZoomRotate.enable();
+    }
+
+    /** Measure whether a pinpoint remains near the address used for its details. */
+    function pinDistanceKm(address, position) {
+        var lat1 = Number(address.latitude) * Math.PI / 180;
+        var lat2 = position.lat * Math.PI / 180;
+        var latDelta = lat2 - lat1;
+        var lngDelta = (position.lng - Number(address.longitude)) * Math.PI / 180;
+        var arc = Math.sin(latDelta / 2) ** 2
+            + Math.cos(lat1) * Math.cos(lat2) * Math.sin(lngDelta / 2) ** 2;
+        return 6371 * 2 * Math.atan2(Math.sqrt(arc), Math.sqrt(1 - arc));
+    }
+
+    /** Save a selected map coordinate as a new address used for trip search and booking. */
+    async function placeMapPin(kind, position) {
+        var previous = selectedAddresses[kind];
+        if (pinDistanceKm(previous, position) > 10) {
+            showError(new Error(copy.map_pin_too_far));
+            return;
+        }
+        lockRouteMap();
+        try {
+            var address = await service.createAddress({
+                address_line_1: previous.address_line_1,
+                address_line_2: previous.address_line_2 || "",
+                city: previous.city,
+                state: previous.state,
+                postal_code: previous.postal_code,
+                country: previous.country,
+                latitude: position.lat,
+                longitude: position.lng
+            });
+            selectedAddresses[kind] = address;
+            document.getElementById("book-" + kind).value = addressLabel(address);
+            bookingKey = null;
+            if (kind === "source" && currentLocationMarker) {
+                currentLocationMarker.remove();
+                currentLocationMarker = null;
+            }
+            updateSummary();
+            updateRouteMap();
+            document.getElementById("book-route-map-text").textContent = copy.map_pin_ready;
+        } catch (error) {
+            showError(error);
+        }
+    }
+
+    /** Mark the user's current position as the provisional starting point. */
+    function locateUser(useAsAddress) {
+        var mapText = document.getElementById("book-route-map-text");
+        if (!navigator.geolocation) {
+            mapText.textContent = copy.location_not_supported;
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(function (position) {
+            currentLocationCoordinate = [position.coords.longitude, position.coords.latitude];
+            if (useAsAddress && selectedAddresses.source) {
+                placeMapPin("source", { lng: position.coords.longitude, lat: position.coords.latitude });
+                return;
+            }
+            if (currentLocationMarker) currentLocationMarker.remove();
+            if (routeMap && !selectedAddresses.source) {
+                var markerElement = document.createElement("span");
+                markerElement.className = "book-current-marker";
+                markerElement.title = copy.current_location;
+                currentLocationMarker = new window.maplibregl.Marker({ element: markerElement })
+                    .setLngLat(currentLocationCoordinate).addTo(routeMap);
+                routeMap.flyTo({ center: currentLocationCoordinate, zoom: 13 });
+            }
+            if (!selectedAddresses.source) mapText.textContent = copy.current_location_hint;
+        }, function () {
+            mapText.textContent = copy.location_unavailable;
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
     }
 
     /** Display selected address markers and fit the basemap to their bounds. */
@@ -164,8 +282,13 @@
             }).setLngLat(coordinate).addTo(routeMap));
             bounds.extend(coordinate);
         });
-        if (routeMarkers.length === 2) routeMap.fitBounds(bounds, { padding: 48, maxZoom: 12 });
-        else if (routeMarkers.length === 1) routeMap.flyTo({ center: bounds.getCenter(), zoom: 10 });
+        var visiblePoints = routeMarkers.length;
+        if (currentLocationMarker && !selectedAddresses.source) {
+            bounds.extend(currentLocationCoordinate);
+            visiblePoints += 1;
+        }
+        if (visiblePoints === 2) routeMap.fitBounds(bounds, { padding: 48, maxZoom: 12 });
+        else if (visiblePoints === 1) routeMap.flyTo({ center: bounds.getCenter(), zoom: 10 });
         var mapText = document.getElementById("book-route-map-text");
         mapText.textContent = routeMarkers.length === 2
             ? addressLabel(selectedAddresses.source) + " → " + addressLabel(selectedAddresses.destination) + copy.saved_route_after_selection
@@ -204,6 +327,7 @@
     /** Show one wizard panel and update its active step button. */
     function showStep(step) {
         currentStep = step;
+        if (step !== 1 && mapSelectionKind) lockRouteMap();
         page.querySelectorAll("[data-panel]").forEach(function (panel) {
             panel.hidden = Number(panel.dataset.panel) !== step;
         });
@@ -353,6 +477,7 @@
             var kind = input === source ? "source" : "destination";
             input.addEventListener("input", function () {
                 selectedAddresses[kind] = null;
+                if (mapSelectionKind) lockRouteMap();
                 bookingKey = null;
                 clearTimeout(timer);
                 timer = setTimeout(function () { searchAddress(kind, input.value); }, 200);
@@ -364,6 +489,10 @@
             input.addEventListener("input", function () { bookingKey = null; updateSummary(); });
         });
         cargoType.addEventListener("change", updateCargoFields);
+        document.getElementById("book-use-location").addEventListener("click", function () { locateUser(true); });
+        page.querySelectorAll("[data-map-select]").forEach(function (button) {
+            button.addEventListener("click", function () { selectOnMap(button.dataset.mapSelect); });
+        });
         page.querySelectorAll("[data-next], [data-step]").forEach(function (button) {
             button.addEventListener("click", function () {
                 var step = Number(button.dataset.next || button.dataset.step);
@@ -385,5 +514,6 @@
         updateSummary();
         showStep(currentStep);
         initRouteMap();
+        locateUser(false);
     }
 })(window, document);

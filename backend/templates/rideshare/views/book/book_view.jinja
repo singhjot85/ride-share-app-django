@@ -2,7 +2,60 @@
 
 {% set active_nav = "book" %}
 {% block title %}
-    <title>{{ brand_label }} — Book Delivery</title>
+    <title>{{ brand_label }} — {{ labels.book_title }}</title>
 {% endblock title %}
+{% block styles %}
+    {{ super() }}
+    <link rel="stylesheet"
+          href="{{ static('rideshare/vendor/maplibre-gl/maplibre-gl.css') }}">
+    <link rel="stylesheet" href="{{ static('rideshare/css/book/common.css') }}">
+    <link rel="stylesheet"
+          href="{{ static('rideshare/css/book/mobile.css') }}"
+          media="(max-width: 1023px)">
+    <link rel="stylesheet"
+          href="{{ static('rideshare/css/book/desktop.css') }}"
+          media="(min-width: 1024px)">
+{% endblock styles %}
 {% block content %}
+    <div class="book-page"
+         id="book-page"
+         data-map-style="{{ map_style_url }}"
+         data-book-labels='{{ labels.defaults|tojson }}'>
+        <div class="book-intro">
+            <div>
+                <h1>{{ labels.book_title }}</h1>
+                <p>{{ labels.book_intro }}</p>
+            </div>
+            <nav class="book-steps" aria-label="{{ labels.booking_steps }}">
+                <button type="button"
+                        class="book-step is-active"
+                        data-step="1"
+                        aria-current="step">{{ labels.step_route }}</button>
+                <button type="button" class="book-step" data-step="2">{{ labels.step_cargo }}</button>
+                <button type="button" class="book-step" data-step="3">{{ labels.step_trips }}</button>
+            </nav>
+        </div>
+        <div class="book-layout">
+            <div class="book-panels">
+                <p class="book-error book-page-error"
+                   id="book-page-error"
+                   role="alert"
+                   hidden></p>
+                {% include "rideshare/views/book/route_page.jinja" %}
+                {% include "rideshare/views/book/cargo_page.jinja" %}
+                {% include "rideshare/views/book/trips_page.jinja" %}
+
+            </div>
+            {% include "rideshare/views/book/summary_page.jinja" %}
+
+        </div>
+    </div>
 {% endblock content %}
+{% block body_scripts %}
+    <script src="{{ static('rideshare/js/services/BaseService.js') }}" defer></script>
+    <script src="{{ static('rideshare/js/services/customerService.js') }}" defer></script>
+    <script src="{{ static('rideshare/js/services/OrderService.js') }}" defer></script>
+    <script src="{{ static('rideshare/vendor/maplibre-gl/maplibre-gl.js') }}"
+            defer></script>
+    <script src="{{ static('rideshare/js/book.js') }}" defer></script>
+{% endblock body_scripts %}

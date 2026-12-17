@@ -67,17 +67,9 @@
     "en": "Search pickup and drop-off hubs along active corridors.",
     "hi": "उपलब्ध मार्गों पर पिकअप और ड्रॉप-ऑफ केंद्र खोजें।"
   },
-  "source_address": {
-    "en": "Source Address",
-    "hi": "स्रोत का पता"
-  },
   "source_placeholder": {
     "en": "Search pickup hub or city",
     "hi": "पिकअप केंद्र या शहर खोजें"
-  },
-  "destination_address": {
-    "en": "Destination Address",
-    "hi": "गंतव्य का पता"
   },
   "destination_placeholder": {
     "en": "Search destination hub or city",
@@ -270,5 +262,57 @@
   "booking_service_unavailable": {
     "en": "Booking service is unavailable.",
     "hi": "बुकिंग सेवा उपलब्ध नहीं है।"
+  },
+  "starting_point": {
+    "en": "Starting point",
+    "hi": "शुरुआती स्थान"
+  },
+  "ending_point": {
+    "en": "Ending point",
+    "hi": "अंतिम स्थान"
+  },
+  "select_on_map": {
+    "en": "Select on map",
+    "hi": "मानचित्र पर चुनें"
+  },
+  "use_current_location": {
+    "en": "Use current location",
+    "hi": "वर्तमान स्थान का उपयोग करें"
+  },
+  "current_location": {
+    "en": "Current location",
+    "hi": "वर्तमान स्थान"
+  },
+  "location_unavailable": {
+    "en": "Current location is unavailable. Enter a starting address.",
+    "hi": "वर्तमान स्थान उपलब्ध नहीं है। शुरुआती पता दर्ज करें।"
+  },
+  "location_not_supported": {
+    "en": "This browser cannot access your location. Enter a starting address.",
+    "hi": "यह ब्राउज़र आपका स्थान नहीं जान सकता। शुरुआती पता दर्ज करें।"
+  },
+  "map_locked": {
+    "en": "Map locked",
+    "hi": "मानचित्र लॉक है"
+  },
+  "map_select_hint": {
+    "en": "Tap the map to place the selected point.",
+    "hi": "चुने हुए स्थान को चिह्नित करने के लिए मानचित्र पर टैप करें।"
+  },
+  "map_address_required": {
+    "en": "Choose an address suggestion before placing its pin on the map.",
+    "hi": "मानचित्र पर पिन लगाने से पहले पता सुझाव चुनें।"
+  },
+  "map_pin_ready": {
+    "en": "Pin saved. Nearby trips will use this exact pickup or drop-off point.",
+    "hi": "पिन सहेजा गया। नज़दीकी यात्राएँ इसी पिकअप या ड्रॉप-ऑफ स्थान से खोजी जाएँगी।"
+  },
+  "current_location_hint": {
+    "en": "Your current location is shown as a provisional starting point. Choose a saved address, then use current location to set the exact pickup point.",
+    "hi": "आपका वर्तमान स्थान अस्थायी शुरुआती स्थान के रूप में दिखाया गया है। सटीक पिकअप स्थान तय करने के लिए पहले सहेजा गया पता चुनें, फिर वर्तमान स्थान का उपयोग करें।"
+  },
+  "map_pin_too_far": {
+    "en": "Choose a point within 10 km of the selected address, or select a closer address first.",
+    "hi": "चुने गए पते से 10 किमी के भीतर स्थान चुनें, या पहले कोई नज़दीकी पता चुनें।"
   }
 }

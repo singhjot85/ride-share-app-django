@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import LineString, Point
+from django.contrib.gis.measure import D
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
@@ -103,6 +105,7 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
     permission_classes = [IsAuthenticatedDriver]
     serializer_class = TripSummarySerializer
     queryset = get_transit_trip_model().available_objects.none()
+    search_radius_km = 10
 
     def get_permissions(self):
         """Allow shippers to read open trips while keeping driver commands private."""
@@ -118,13 +121,36 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
             .select_related("origin", "destination", "vehicle")
         )
         if self.action == "list":
+            # TODO: Move trip discovery and proximity filtering to a dedicated
+            # trip search service when that service is built.
             filters = TripSearchSerializer(data=self.request.query_params)
             filters.is_valid(raise_exception=True)
             data = filters.validated_data
-            trips = trips.filter(
-                origin_id=data["origin_id"],
-                destination_id=data["destination_id"],
-                remaining_weight_kg__gte=data["weight_kg"],
+            address_model = get_transit_address_model()
+            origin = address_model.available_objects.filter(
+                pk=data["origin_id"]
+            ).first()
+            destination = address_model.available_objects.filter(
+                pk=data["destination_id"]
+            ).first()
+            if origin is None or destination is None:
+                return trips.none()
+            trips = (
+                trips.filter(
+                    remaining_weight_kg__gte=data["weight_kg"],
+                )
+                .annotate(
+                    pickup_distance=Distance(
+                        "origin__point", origin.point, spheroid=True
+                    ),
+                    drop_distance=Distance(
+                        "destination__point", destination.point, spheroid=True
+                    ),
+                )
+                .filter(
+                    pickup_distance__lte=D(km=self.search_radius_km),
+                    drop_distance__lte=D(km=self.search_radius_km),
+                )
             )
             if data["is_hazardous"]:
                 trips = trips.filter(allows_hazardous=True)

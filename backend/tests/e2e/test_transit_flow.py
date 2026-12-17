@@ -79,6 +79,69 @@ class TestTransitBookingDiscoveryFlow:
             )
         ] == [trip_id]
 
+    def test_map_selected_addresses_find_nearby_trip_and_book(
+        self, driver_client, shipper_client, run_on_commit
+    ):
+        """New pinpoint addresses find a nearby trip and become the order endpoints."""
+        origin, destination, _, trip_id = _setup_open_trip(
+            driver_client, reg_no="DL01E2E007", key_suffix="pin"
+        )
+        pickup = steps.create_address(
+            shipper_client,
+            address_line_1=origin["address_line_1"],
+            city=origin["city"],
+            state=origin["state"],
+            postal_code=origin["postal_code"],
+            latitude=28.54,
+            longitude=77.28,
+        )
+        drop = steps.create_address(
+            shipper_client,
+            address_line_1=destination["address_line_1"],
+            city=destination["city"],
+            state=destination["state"],
+            postal_code=destination["postal_code"],
+            latitude=26.78,
+            longitude=75.85,
+        )
+
+        assert [
+            trip["id"]
+            for trip in steps.find_trips(
+                shipper_client,
+                origin_id=pickup["id"],
+                destination_id=drop["id"],
+                weight_kg="50.00",
+            )
+        ] == [trip_id]
+        far_pickup = steps.create_address(
+            shipper_client,
+            address_line_1="Far pickup",
+            city="Agra",
+            state="UP",
+            postal_code="282001",
+            latitude=27.1767,
+            longitude=78.0081,
+        )
+        assert (
+            steps.find_trips(
+                shipper_client,
+                origin_id=far_pickup["id"],
+                destination_id=drop["id"],
+                weight_kg="50.00",
+            )
+            == []
+        )
+        with run_on_commit():
+            order = steps.create_order(
+                shipper_client,
+                trip_id=trip_id,
+                pickup_id=pickup["id"],
+                drop_id=drop["id"],
+                idempotency_key="e2e-pin-order",
+            )
+        assert order["status"] == "requested"
+
 
 @pytest.mark.e2e
 @pytest.mark.django_db
