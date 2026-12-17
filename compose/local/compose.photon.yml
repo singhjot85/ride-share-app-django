@@ -9,8 +9,5 @@ services:
     environment:
       REGION: india
       UPDATE_STRATEGY: DISABLED
-      PHOTON_PARAMS: -cors-any
-    ports:
-      - "127.0.0.1:${PHOTON_PORT:-2322}:2322"
     volumes:
       - photon_data:/photon/data

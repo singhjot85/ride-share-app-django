@@ -23,7 +23,7 @@ MEDIA_URL = "/media/"
 MAP_STYLE_URL = os.getenv(
     "MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/liberty"
 )
-LOCAL_PHOTON_URL = os.getenv("LOCAL_PHOTON_URL", "http://localhost:2322")
+LOCAL_PHOTON_URL = os.getenv("LOCAL_PHOTON_URL", "/photon/")
 
 # -------------------------------------------------------
 #   Host Project Django Specifics
