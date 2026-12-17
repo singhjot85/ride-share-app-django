@@ -25,7 +25,9 @@
 
     /** Query Photon using only search text and coarse location bias. */
     async function searchPhoton(query, photonUrl, bias, signal) {
-        var url = new URL("/api", photonUrl);
+        var baseUrl = new URL(photonUrl, window.location.origin);
+        if (!baseUrl.pathname.endsWith("/")) baseUrl.pathname += "/";
+        var url = new URL("api", baseUrl);
         url.searchParams.set("q", query);
         url.searchParams.set("countrycode", "IN");
         url.searchParams.set("limit", "5");
