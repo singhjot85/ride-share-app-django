@@ -11,6 +11,7 @@ from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.shortcuts import redirect
 from rest_framework.exceptions import PermissionDenied as DRFPermissionDenied
 
+from apps.transit import app_settings as transit_settings
 from apps.users.utils import resolve_auth_redirect_url, validate_login_user
 
 
@@ -125,7 +126,12 @@ class BookView(RideShareAuthenticatedPageView):
     template_label_interface_type = "book_template_label"
 
     def get_context_data(self, **kwargs):
-        """Provide the configured public basemap style URL to the booking page."""
+        """Provide map and geocoder settings to the booking page."""
         context = super().get_context_data(**kwargs)
         context["map_style_url"] = settings.MAP_STYLE_URL
+        context["photon_url"] = (
+            transit_settings.PUBLIC_PHOTON_URL
+            if transit_settings.ENABLE_PUBLIC_PHOTON
+            else settings.LOCAL_PHOTON_URL
+        )
         return context

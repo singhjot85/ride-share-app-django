@@ -76,6 +76,8 @@ Template labels resolve from the bilingual `backend/labels/users_template_label.
 
 Booking page copy is kept in `backend/labels/book_template_label.json`. `BookView.template_label_interface_type` loads it into `labels` for the Route, Cargo, and Trips templates. The template passes the label map to `book.js`, which selects the active language for dynamic messages; the shared layout resolves its brand label separately.
 
+Address suggestions show tenant-saved addresses first. The browser then queries the configured Photon URL for Indian places after three characters. Start the optional local instance with `docker compose --env-file ./.env -p rideshare -f compose/local/compose.local.yml -f compose/local/compose.photon.yml up -d photon`; its first start downloads the India index. The backend sends only one URL to the booking page. The Transit Constance flag `TRANSIT_ENABLE_PUBLIC_PHOTON`, off by default, selects `TRANSIT_PUBLIC_PHOTON_URL` instead of Django's `LOCAL_PHOTON_URL`. The local URL defaults to `http://localhost:2322`, and the public URL defaults to `https://photon.komoot.io`. Selecting a provider place opens editable address fields; confirmation saves it through the Transit address API. Provider errors leave saved-address search available.
+
 `OrderService.js` maps the frontend to `/api/transit/v1/`:
 
 | Frontend methods | API endpoints | Backend |

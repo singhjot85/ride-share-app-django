@@ -143,6 +143,46 @@
   font-size: 20px;
 }
 
+.book-address-dialog {
+  width: min(460px, calc(100% - 32px));
+  border: 1px solid var(--home-border);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  background: var(--home-surface);
+  color: var(--home-text);
+}
+
+.book-address-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.book-address-dialog form {
+  display: grid;
+  gap: 8px;
+}
+
+.book-address-dialog input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--home-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-dim);
+  color: var(--home-text);
+}
+
+.book-address-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.book-suggestions-attribution {
+  margin: 4px 12px 8px;
+  color: var(--home-text-variant);
+  font-size: var(--font-size-sm);
+}
+
 .book-field {
   display: flex;
   flex-direction: column;

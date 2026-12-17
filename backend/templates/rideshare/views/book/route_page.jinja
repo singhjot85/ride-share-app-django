@@ -46,6 +46,26 @@
         <div class="book-map-canvas" id="book-route-map-canvas"></div>
         <p class="book-map-text" id="book-route-map-text">{{ labels.route_map_hint }}</p>
     </div>
+    <dialog class="book-address-dialog"
+            id="book-address-dialog"
+            aria-labelledby="book-address-dialog-title">
+        <form id="book-address-form">
+            <h3 id="book-address-dialog-title">{{ labels.confirm_address }}</h3>
+            <label for="book-address-line">{{ labels.address_line }}</label>
+            <input id="book-address-line" name="address_line_1" required>
+            <label for="book-address-city">{{ labels.address_city }}</label>
+            <input id="book-address-city" name="city" required>
+            <label for="book-address-state">{{ labels.address_state }}</label>
+            <input id="book-address-state" name="state" required>
+            <label for="book-address-postcode">{{ labels.address_postcode }}</label>
+            <input id="book-address-postcode" name="postal_code" required>
+            <p>{{ labels.address_pin_note }}</p>
+            <div class="book-address-dialog-actions">
+                <button type="button" id="book-address-cancel">{{ labels.back }}</button>
+                <button type="submit">{{ labels.save_address }}</button>
+            </div>
+        </form>
+    </dialog>
     <div class="book-actions book-actions--end">
         <button type="button" class="book-button book-button--primary" data-next="2">
             {{ labels.next_cargo }} <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>

@@ -29,6 +29,8 @@
     var mapSelectionKind = null;
     var map = null;
     var bookingKey = null;
+    var searchControllers = { source: null, destination: null };
+    var pendingProvider = null;
 
     /** Select the active language from the label map supplied by the template. */
     function resolveBookingCopy(rawCopy, activeLanguage) {
@@ -49,6 +51,30 @@
         pageError.hidden = false;
     }
 
+    /** Use a saved address or a newly confirmed provider address in the booking flow. */
+    function selectAddress(kind, address) {
+        selectedAddresses[kind] = address;
+        if (kind === "source" && currentLocationMarker) {
+            currentLocationMarker.remove();
+            currentLocationMarker = null;
+        }
+        document.getElementById("book-" + kind).value = addressLabel(address);
+        document.getElementById("book-" + kind + "-results").hidden = true;
+        bookingKey = null;
+        updateSummary();
+        updateRouteMap();
+    }
+
+    /** Ask the shipper to complete and confirm a Photon suggestion. */
+    function confirmProviderAddress(kind, suggestion) {
+        pendingProvider = { kind: kind, suggestion: suggestion };
+        var form = document.getElementById("book-address-form");
+        ["address_line_1", "city", "state", "postal_code"].forEach(function (field) {
+            form.elements[field].value = suggestion[field] || "";
+        });
+        document.getElementById("book-address-dialog").showModal();
+    }
+
     /** Refresh the summary from the current API-backed selections and form fields. */
     function updateSummary() {
         var category = categories.find(function (item) { return item.id === cargoType.value; });
@@ -63,33 +89,56 @@
     async function searchAddress(kind, query) {
         var results = document.getElementById("book-" + kind + "-results");
         results.replaceChildren();
+        if (searchControllers[kind]) searchControllers[kind].abort();
         if (query.trim().length < 2) {
             results.hidden = true;
             return;
         }
+        results.textContent = copy.searching_addresses;
+        results.hidden = false;
+        var controller = new AbortController();
+        searchControllers[kind] = controller;
         try {
-            var addresses = await service.searchAddresses(query.trim());
+            var matches = await window.AddressSearchService.search(query.trim(), {
+                photonUrl: page.dataset.photonUrl,
+                bias: currentLocationCoordinate,
+                signal: controller.signal
+            });
             if (document.getElementById("book-" + kind).value !== query) return;
-            addresses.forEach(function (address) {
+            results.replaceChildren();
+            matches.saved.forEach(function (address) {
                 var button = document.createElement("button");
                 button.type = "button";
                 button.textContent = addressLabel(address);
-                button.addEventListener("click", function () {
-                    selectedAddresses[kind] = address;
-                    if (kind === "source" && currentLocationMarker) {
-                        currentLocationMarker.remove();
-                        currentLocationMarker = null;
-                    }
-                    document.getElementById("book-" + kind).value = button.textContent;
-                    results.hidden = true;
-                    bookingKey = null;
-                    updateSummary();
-                    updateRouteMap();
-                });
+                button.addEventListener("click", function () { selectAddress(kind, address); });
                 results.appendChild(button);
             });
-            results.hidden = addresses.length === 0;
+            matches.provider.forEach(function (suggestion) {
+                var button = document.createElement("button");
+                button.type = "button";
+                button.textContent = suggestion.label + " · " + copy.provider_result;
+                button.addEventListener("click", function () { confirmProviderAddress(kind, suggestion); });
+                results.appendChild(button);
+            });
+            if (matches.provider.length) {
+                var attribution = document.createElement("p");
+                attribution.className = "book-suggestions-attribution";
+                attribution.textContent = copy.provider_attribution;
+                results.appendChild(attribution);
+            }
+            if (matches.providerError) {
+                var notice = document.createElement("p");
+                notice.textContent = copy.provider_unavailable;
+                results.appendChild(notice);
+            }
+            if (!results.childElementCount) {
+                var empty = document.createElement("p");
+                empty.textContent = copy.no_addresses_found;
+                results.appendChild(empty);
+            }
+            results.hidden = results.childElementCount === 0;
         } catch (error) {
+            if (error.name === "AbortError") return;
             showError(error);
         }
     }
@@ -472,15 +521,44 @@
 
     /** Wire form input, address search, and wizard controls to the page. */
     function bindEvents() {
+        var addressDialog = document.getElementById("book-address-dialog");
+        document.getElementById("book-address-cancel").addEventListener("click", function () {
+            pendingProvider = null;
+            addressDialog.close();
+        });
+        document.getElementById("book-address-form").addEventListener("submit", async function (event) {
+            event.preventDefault();
+            if (!pendingProvider) return;
+            var form = event.currentTarget;
+            var suggestion = pendingProvider.suggestion;
+            try {
+                var address = await service.createAddress({
+                    address_line_1: form.elements.address_line_1.value.trim(),
+                    city: form.elements.city.value.trim(),
+                    state: form.elements.state.value.trim(),
+                    postal_code: form.elements.postal_code.value.trim(),
+                    country: "IN",
+                    longitude: suggestion.longitude,
+                    latitude: suggestion.latitude,
+                    geocoder_place_id: suggestion.geocoder_place_id
+                });
+                selectAddress(pendingProvider.kind, address);
+                pendingProvider = null;
+                addressDialog.close();
+            } catch (error) {
+                showError(error);
+            }
+        });
         [source, destination].forEach(function (input) {
             var timer;
             var kind = input === source ? "source" : "destination";
             input.addEventListener("input", function () {
                 selectedAddresses[kind] = null;
+                document.getElementById("book-" + kind + "-results").hidden = true;
                 if (mapSelectionKind) lockRouteMap();
                 bookingKey = null;
                 clearTimeout(timer);
-                timer = setTimeout(function () { searchAddress(kind, input.value); }, 200);
+                timer = setTimeout(function () { searchAddress(kind, input.value); }, 350);
                 updateSummary();
                 updateRouteMap();
             });

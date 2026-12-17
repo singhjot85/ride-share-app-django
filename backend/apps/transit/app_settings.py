@@ -3,7 +3,7 @@ App-level configuration descriptors for the Transit application.
 """
 
 from core.libraries.swappable_settings import BaseSettings
-from core.libraries.swappable_settings.types import Settings
+from core.libraries.swappable_settings.types import Constance, Settings
 
 
 class TransitSettings(BaseSettings):
@@ -12,6 +12,17 @@ class TransitSettings(BaseSettings):
     """
 
     SETTINGS_KEY = "TRANSIT_SETTINGS"
+
+    ENABLE_PUBLIC_PHOTON = Constance(
+        default=False,
+        data_type=bool,
+        help_text="Use the public Photon endpoint for booking address suggestions.",
+    )
+    PUBLIC_PHOTON_URL = Constance(
+        default="https://photon.komoot.io",
+        data_type=str,
+        help_text="Public Photon base URL used when public Photon is enabled.",
+    )
 
     MAX_OTP_ATTEMPTS = Settings(
         default=5,

@@ -314,5 +314,53 @@
   "map_pin_too_far": {
     "en": "Choose a point within 10 km of the selected address, or select a closer address first.",
     "hi": "चुने गए पते से 10 किमी के भीतर स्थान चुनें, या पहले कोई नज़दीकी पता चुनें।"
+  },
+  "confirm_address": {
+    "en": "Confirm address",
+    "hi": "पते की पुष्टि करें"
+  },
+  "address_line": {
+    "en": "Address line",
+    "hi": "पता"
+  },
+  "address_city": {
+    "en": "City",
+    "hi": "शहर"
+  },
+  "address_state": {
+    "en": "State",
+    "hi": "राज्य"
+  },
+  "address_postcode": {
+    "en": "Postal code",
+    "hi": "पिन कोड"
+  },
+  "address_pin_note": {
+    "en": "Confirm the address before saving. You can refine its pin on the map afterward.",
+    "hi": "सहेजने से पहले पते की पुष्टि करें। इसके बाद मानचित्र पर पिन सही जगह लगा सकते हैं।"
+  },
+  "save_address": {
+    "en": "Save address",
+    "hi": "पता सहेजें"
+  },
+  "provider_unavailable": {
+    "en": "Map address suggestions are unavailable. Saved addresses still work.",
+    "hi": "मानचित्र पता सुझाव उपलब्ध नहीं हैं। सहेजे गए पते उपलब्ध हैं।"
+  },
+  "provider_result": {
+    "en": "Map result",
+    "hi": "मानचित्र परिणाम"
+  },
+  "provider_attribution": {
+    "en": "Photon · © OpenStreetMap contributors",
+    "hi": "Photon · © OpenStreetMap योगदानकर्ता"
+  },
+  "searching_addresses": {
+    "en": "Searching addresses…",
+    "hi": "पते खोजे जा रहे हैं…"
+  },
+  "no_addresses_found": {
+    "en": "No addresses found.",
+    "hi": "कोई पता नहीं मिला।"
   }
 }
