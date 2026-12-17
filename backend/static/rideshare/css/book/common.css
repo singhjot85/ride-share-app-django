@@ -96,6 +96,53 @@
   gap: 16px;
 }
 
+.book-route-field-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.book-map-select,
+.book-current-location {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-secondary);
+  font: 600 var(--font-size-sm) var(--font-sans);
+  cursor: pointer;
+}
+
+.book-current-location {
+  align-self: flex-start;
+}
+
+.book-map-canvas.is-selecting {
+  cursor: crosshair;
+}
+
+.book-current-marker {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.book-summary-route-points {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+}
+
+.book-summary-route-points > .material-symbols-outlined {
+  color: var(--color-secondary);
+  font-size: 20px;
+}
+
 .book-field {
   display: flex;
   flex-direction: column;
