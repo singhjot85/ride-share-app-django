@@ -122,6 +122,7 @@ class BookView(RideShareAuthenticatedPageView):
     """
 
     template_name = "rideshare/views/book/book_view.jinja"
+    template_label_interface_type = "book_template_label"
 
     def get_context_data(self, **kwargs):
         """Provide the configured public basemap style URL to the booking page."""

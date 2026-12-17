@@ -68,7 +68,7 @@ backend/
 
 ### A. Token Mapping
 
-| Token Property | Core Default | LoadShare / Routeway Override | Purpose |
+| Token Property | Core Default | LoadShare Override | Purpose |
 |---|---|---|---|
 | `--color-primary` | `#0284c7` (Sky Blue) | `#001428` (Deep Navy) | Main brand elements, headings, primary buttons |
 | `--color-primary-hover` | `#0369a1` | `#0f2942` | Primary hover states |

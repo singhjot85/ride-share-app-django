@@ -209,6 +209,7 @@
      * @param {string} [options.method="GET"] - HTTP method.
      * @param {Object|FormData|null} [options.data=null] - Body or query params for GET.
      * @param {boolean} [options.retryOn401=true] - Retry once after refreshing token on 401.
+     * @param {Object} [options.headers] - Additional headers for the request.
      * @returns {Promise<*>} Parsed JSON response payload (or null for empty/non-JSON responses).
      */
     async function request(endpoint, options) {
@@ -235,7 +236,7 @@
 
         var fetchOptions = {
             method: method,
-            headers: getAuthHeaders(isFormData),
+            headers: Object.assign(getAuthHeaders(isFormData), opts.headers || {}),
             credentials: "same-origin"
         };
 
@@ -245,7 +246,7 @@
 
         var response = await fetch(url, fetchOptions);
         if (response.status === 401 && retryOn401 && await refreshAccessToken()) {
-            fetchOptions.headers = getAuthHeaders(isFormData);
+            fetchOptions.headers = Object.assign(getAuthHeaders(isFormData), opts.headers || {});
             response = await fetch(url, fetchOptions);
         }
 
@@ -265,6 +266,25 @@
         return payload;
     }
 
+    /**
+     * Send a mutating API command with one stable idempotency key.
+     * @param {string} endpoint
+     * @param {string} method
+     * @param {Object} data
+     * @param {string} [key] - Reuse this key when retrying the same command.
+     * @returns {Promise<Object>}
+     */
+    function requestCommand(endpoint, method, data, key) {
+        if (!key && (!window.crypto || typeof window.crypto.randomUUID !== "function")) {
+            throw new Error("BaseService: Secure UUID generation is required for API commands.");
+        }
+        return request(endpoint, {
+            method: method,
+            data: data,
+            headers: { "Idempotency-Key": key || window.crypto.randomUUID() }
+        });
+    }
+
     window.BaseService = {
         getCookie: getCookie,
         setCookie: setCookie,
@@ -277,6 +297,7 @@
         computeInitials: computeInitials,
         parseApiError: parseApiError,
         refreshAccessToken: refreshAccessToken,
-        request: request
+        request: request,
+        requestCommand: requestCommand
     };
 })(window, document);

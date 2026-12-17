@@ -365,3 +365,13 @@ class TestFileBasedLabelResolution:
         hi_labels = resolve_labels("users_template_label", language="hi")
         assert en_labels["brand_name"] == "LOADSHARE"
         assert hi_labels["brand_name"] == "लोडशेयर"
+
+    def test_booking_labels_resolve_for_both_languages(self):
+        """Resolve booking copy from its dedicated English and Hindi label file."""
+        assert Path(settings.TEMPLATE_LABELS_FILES["book_template_label"]).is_file()
+        en_labels = resolve_labels("book_template_label", language="en")
+        hi_labels = resolve_labels("book_template_label", language="hi")
+        assert en_labels["book_title"] == "Book Delivery"
+        assert hi_labels["book_title"] == "डिलीवरी बुक करें"
+        assert en_labels["searching_trips"] == "Searching available trips…"
+        assert hi_labels["searching_trips"] == "उपलब्ध यात्राएँ खोजी जा रही हैं…"
