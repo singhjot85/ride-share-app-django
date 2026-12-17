@@ -14,6 +14,7 @@ from config.settings.base import (  # noqa: F401
     DJANGO_TENANT_PUBLIC_APPS,
     INSTALLED_APPS,
     LANGUAGE_COOKIE_NAME,
+    LOCAL_PHOTON_URL,
     MAP_STYLE_URL,
     MEDIA_ROOT,
     MEDIA_URL,

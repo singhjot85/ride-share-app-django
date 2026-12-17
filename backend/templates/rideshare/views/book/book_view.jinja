@@ -20,6 +20,7 @@
     <div class="book-page"
          id="book-page"
          data-map-style="{{ map_style_url }}"
+         data-photon-url="{{ photon_url }}"
          data-book-labels='{{ labels.defaults|tojson }}'>
         <div class="book-intro">
             <div>
@@ -55,6 +56,8 @@
     <script src="{{ static('rideshare/js/services/BaseService.js') }}" defer></script>
     <script src="{{ static('rideshare/js/services/customerService.js') }}" defer></script>
     <script src="{{ static('rideshare/js/services/OrderService.js') }}" defer></script>
+    <script src="{{ static('rideshare/js/services/AddressSearchService.js') }}"
+            defer></script>
     <script src="{{ static('rideshare/vendor/maplibre-gl/maplibre-gl.js') }}"
             defer></script>
     <script src="{{ static('rideshare/js/book.js') }}" defer></script>
