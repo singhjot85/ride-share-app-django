@@ -1,0 +1,274 @@
+{
+  "book_title": {
+    "en": "Book Delivery",
+    "hi": "डिलीवरी बुक करें"
+  },
+  "book_intro": {
+    "en": "Search your route, enter cargo details, and pick an available truck on the corridor.",
+    "hi": "मार्ग खोजें, कार्गो विवरण भरें और उपलब्ध ट्रक चुनें।"
+  },
+  "booking_steps": {
+    "en": "Booking steps",
+    "hi": "बुकिंग के चरण"
+  },
+  "step_route": {
+    "en": "1. Route",
+    "hi": "1. मार्ग"
+  },
+  "step_cargo": {
+    "en": "2. Cargo",
+    "hi": "2. कार्गो"
+  },
+  "step_trips": {
+    "en": "3. Trips",
+    "hi": "3. यात्राएँ"
+  },
+  "summary_title": {
+    "en": "Booking Summary",
+    "hi": "बुकिंग सारांश"
+  },
+  "summary_route": {
+    "en": "Route",
+    "hi": "मार्ग"
+  },
+  "summary_route_empty": {
+    "en": "Select a route",
+    "hi": "मार्ग चुनें"
+  },
+  "summary_cargo": {
+    "en": "Cargo",
+    "hi": "कार्गो"
+  },
+  "summary_cargo_empty": {
+    "en": "Select cargo",
+    "hi": "कार्गो चुनें"
+  },
+  "summary_weight": {
+    "en": "Weight",
+    "hi": "वज़न"
+  },
+  "summary_weight_empty": {
+    "en": "Enter weight",
+    "hi": "वज़न दर्ज करें"
+  },
+  "summary_payment": {
+    "en": "Payment",
+    "hi": "भुगतान"
+  },
+  "summary_payment_default": {
+    "en": "Pay after acceptance",
+    "hi": "स्वीकृति के बाद भुगतान"
+  },
+  "route_title": {
+    "en": "Select Source & Destination",
+    "hi": "स्रोत और गंतव्य चुनें"
+  },
+  "route_description": {
+    "en": "Search pickup and drop-off hubs along active corridors.",
+    "hi": "उपलब्ध मार्गों पर पिकअप और ड्रॉप-ऑफ केंद्र खोजें।"
+  },
+  "source_address": {
+    "en": "Source Address",
+    "hi": "स्रोत का पता"
+  },
+  "source_placeholder": {
+    "en": "Search pickup hub or city",
+    "hi": "पिकअप केंद्र या शहर खोजें"
+  },
+  "destination_address": {
+    "en": "Destination Address",
+    "hi": "गंतव्य का पता"
+  },
+  "destination_placeholder": {
+    "en": "Search destination hub or city",
+    "hi": "गंतव्य केंद्र या शहर खोजें"
+  },
+  "route_map": {
+    "en": "Route Map",
+    "hi": "मार्ग मानचित्र"
+  },
+  "route_map_hint": {
+    "en": "Select source and destination to preview their locations. The saved trip route appears after selecting a trip.",
+    "hi": "स्थान देखने के लिए स्रोत और गंतव्य चुनें। यात्रा चुनने पर उसका सहेजा गया मार्ग दिखेगा।"
+  },
+  "next_cargo": {
+    "en": "Next: Cargo Details",
+    "hi": "आगे: कार्गो विवरण"
+  },
+  "cargo_title": {
+    "en": "Cargo & Payment Details",
+    "hi": "कार्गो और भुगतान विवरण"
+  },
+  "cargo_description": {
+    "en": "Enter parcel weight and recipient details. Cargo type is optional.",
+    "hi": "पार्सल का वज़न और प्राप्तकर्ता का विवरण भरें। कार्गो प्रकार वैकल्पिक है।"
+  },
+  "cargo_type_optional": {
+    "en": "Cargo Type (Optional)",
+    "hi": "कार्गो प्रकार (वैकल्पिक)"
+  },
+  "loading_categories": {
+    "en": "Loading cargo categories…",
+    "hi": "कार्गो श्रेणियाँ लोड हो रही हैं…"
+  },
+  "cargo_weight": {
+    "en": "Cargo Weight (kg)",
+    "hi": "कार्गो का वज़न (किग्रा)"
+  },
+  "weight_placeholder": {
+    "en": "Enter weight",
+    "hi": "वज़न दर्ज करें"
+  },
+  "weight_unit": {
+    "en": "kg",
+    "hi": "किग्रा"
+  },
+  "hazardous_cargo": {
+    "en": "Hazardous cargo",
+    "hi": "खतरनाक कार्गो"
+  },
+  "cargo_filter_note": {
+    "en": "Cargo selections filter trips; they are not saved with the booking yet.",
+    "hi": "कार्गो चयन से यात्राएँ छँटती हैं; अभी इन्हें बुकिंग के साथ सहेजा नहीं जाता।"
+  },
+  "recipient_name": {
+    "en": "Recipient Name",
+    "hi": "प्राप्तकर्ता का नाम"
+  },
+  "recipient_phone": {
+    "en": "Recipient Phone (E.164)",
+    "hi": "प्राप्तकर्ता का फ़ोन (E.164)"
+  },
+  "recipient_phone_placeholder": {
+    "en": "+91…",
+    "hi": "+91…"
+  },
+  "pay_at_request": {
+    "en": "Pay at request",
+    "hi": "अनुरोध पर भुगतान"
+  },
+  "pay_at_request_description": {
+    "en": "Choose whether payment is due before the driver accepts.",
+    "hi": "चुनें कि ड्राइवर की स्वीकृति से पहले भुगतान करना है या नहीं।"
+  },
+  "back": {
+    "en": "Back",
+    "hi": "पीछे"
+  },
+  "find_trips": {
+    "en": "Find Available Trips",
+    "hi": "उपलब्ध यात्राएँ खोजें"
+  },
+  "trips_title": {
+    "en": "Available Trips",
+    "hi": "उपलब्ध यात्राएँ"
+  },
+  "search_results": {
+    "en": "Search results",
+    "hi": "खोज परिणाम"
+  },
+  "edit_cargo": {
+    "en": "Edit Cargo",
+    "hi": "कार्गो बदलें"
+  },
+  "saved_trip_route": {
+    "en": "Saved Trip Route",
+    "hi": "सहेजा गया यात्रा मार्ग"
+  },
+  "select_cargo_type_optional": {
+    "en": "Select cargo type (optional)",
+    "hi": "कार्गो प्रकार चुनें (वैकल्पिक)"
+  },
+  "categories_unavailable": {
+    "en": "Categories unavailable",
+    "hi": "श्रेणियाँ उपलब्ध नहीं हैं"
+  },
+  "customer_details_unavailable": {
+    "en": "Customer details could not load. Enter recipient details manually.",
+    "hi": "ग्राहक विवरण लोड नहीं हो सका। प्राप्तकर्ता का विवरण स्वयं भरें।"
+  },
+  "map_library_unavailable_select": {
+    "en": "Map library is unavailable. Select source and destination from the address suggestions.",
+    "hi": "मानचित्र उपलब्ध नहीं है। पता सुझावों से स्रोत और गंतव्य चुनें।"
+  },
+  "map_tiles_unavailable": {
+    "en": "Map tiles unavailable",
+    "hi": "मानचित्र टाइलें उपलब्ध नहीं हैं"
+  },
+  "map_tiles_unavailable_summary": {
+    "en": " Map tiles unavailable; selected addresses remain in the summary.",
+    "hi": " मानचित्र टाइलें उपलब्ध नहीं हैं; चुने गए पते सारांश में दिखेंगे।"
+  },
+  "map_unavailable": {
+    "en": "Map unavailable. Select source and destination from the address suggestions.",
+    "hi": "मानचित्र उपलब्ध नहीं है। पता सुझावों से स्रोत और गंतव्य चुनें।"
+  },
+  "saved_route_after_selection": {
+    "en": ". The saved trip route appears after selecting a trip.",
+    "hi": "। यात्रा चुनने पर उसका सहेजा गया मार्ग दिखेगा।"
+  },
+  "select_source_destination": {
+    "en": "Select a source and destination from the suggestions.",
+    "hi": "सुझावों से स्रोत और गंतव्य चुनें।"
+  },
+  "different_destination": {
+    "en": "Choose a different destination.",
+    "hi": "अलग गंतव्य चुनें।"
+  },
+  "invalid_phone": {
+    "en": "Enter an E.164 phone number, such as +919876543210.",
+    "hi": "E.164 फ़ोन नंबर दर्ज करें, जैसे +919876543210।"
+  },
+  "no_trips": {
+    "en": "No available trips match this route and cargo weight.",
+    "hi": "इस मार्ग और कार्गो वज़न के लिए कोई यात्रा उपलब्ध नहीं है।"
+  },
+  "available": {
+    "en": "available",
+    "hi": "उपलब्ध"
+  },
+  "view_route": {
+    "en": "View route",
+    "hi": "मार्ग देखें"
+  },
+  "request_booking": {
+    "en": "Request booking",
+    "hi": "बुकिंग का अनुरोध करें"
+  },
+  "searching_trips": {
+    "en": "Searching available trips…",
+    "hi": "उपलब्ध यात्राएँ खोजी जा रही हैं…"
+  },
+  "filtered_for": {
+    "en": "Filtered for",
+    "hi": "वज़न के अनुसार:"
+  },
+  "saved_route_unavailable": {
+    "en": "Saved route geometry is unavailable.",
+    "hi": "सहेजे गए मार्ग का ज्यामितीय डेटा उपलब्ध नहीं है।"
+  },
+  "map_library_unavailable_summary": {
+    "en": "Map library is unavailable. Route summary remains below.",
+    "hi": "मानचित्र उपलब्ध नहीं है। मार्ग सारांश नीचे दिखेगा।"
+  },
+  "map_tiles_unavailable_route_details": {
+    "en": " · Map tiles unavailable; route details remain visible.",
+    "hi": " · मानचित्र टाइलें उपलब्ध नहीं हैं; मार्ग विवरण दिखता रहेगा।"
+  },
+  "requesting_booking": {
+    "en": "Requesting booking…",
+    "hi": "बुकिंग का अनुरोध भेजा जा रहा है…"
+  },
+  "booking_rejected": {
+    "en": "Booking request was rejected.",
+    "hi": "बुकिंग का अनुरोध अस्वीकार कर दिया गया।"
+  },
+  "booking_requested_order_id": {
+    "en": "Booking requested. Order ID",
+    "hi": "बुकिंग का अनुरोध भेजा गया। ऑर्डर आईडी"
+  },
+  "booking_service_unavailable": {
+    "en": "Booking service is unavailable.",
+    "hi": "बुकिंग सेवा उपलब्ध नहीं है।"
+  }
+}

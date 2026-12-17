@@ -1,9 +1,9 @@
-{% set labels = resolve_labels("users_template_label", labels) if resolve_labels is defined else (labels or {}) %}
-{% set brand_label = labels.brand_name|default("ROUTEWAY", true) %}
+{% set base_labels = resolve_labels("users_template_label") if resolve_labels is defined else {} %}
+{% set brand_label = base_labels.brand_name|default("LOADSHARE", true) %}
 {% set light_logo = brand_logo_url|default("/defaults/app_icon_logo_light.svg", true) %}
 {% set dark_logo = "/defaults/app_icon_logo_dark.svg" %}
-{% set desktop_copyright = copyright_text|default("© 2026 Routeway Logistics India Ltd. All rights reserved.", true) %}
-{% set mobile_copyright = copyright_text|default("© 2026 Routeway Logistics India Ltd.", true) %}
+{% set desktop_copyright = copyright_text|default("© 2026 LoadShare. All rights reserved.", true) %}
+{% set mobile_copyright = copyright_text|default("© 2026 LoadShare.", true) %}
 {% set active_nav = active_nav|default("", true) %}
 <!DOCTYPE html>
 <html lang="{{ current_lang|default('en', true) }}">
@@ -12,8 +12,8 @@
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <meta name="description"
-                  content="{{ PROJECT_LABEL|default('Routeway', true) }} — route-based logistics.">
-            <meta name="keywords" content="routeway, rideshare, shipper, logistics">
+                  content="{{ PROJECT_LABEL|default('LoadShare', true) }} — route-based logistics.">
+            <meta name="keywords" content="loadshare, rideshare, shipper, logistics">
         {% endblock meta %}
         {% block title %}
             <title>{{ brand_label }}</title>

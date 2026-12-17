@@ -1,0 +1,29 @@
+.book-page {
+  padding: 32px;
+}
+
+.book-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.book-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.book-section-heading,
+.book-field-grid,
+.book-map,
+.book-pay {
+  margin-bottom: 24px;
+}
+
+.book-field-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
