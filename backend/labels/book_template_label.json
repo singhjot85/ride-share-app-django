@@ -299,21 +299,13 @@
     "en": "Tap the map to place the selected point.",
     "hi": "चुने हुए स्थान को चिह्नित करने के लिए मानचित्र पर टैप करें।"
   },
-  "map_address_required": {
-    "en": "Choose an address suggestion before placing its pin on the map.",
-    "hi": "मानचित्र पर पिन लगाने से पहले पता सुझाव चुनें।"
-  },
   "map_pin_ready": {
     "en": "Pin saved. Nearby trips will use this exact pickup or drop-off point.",
     "hi": "पिन सहेजा गया। नज़दीकी यात्राएँ इसी पिकअप या ड्रॉप-ऑफ स्थान से खोजी जाएँगी।"
   },
   "current_location_hint": {
-    "en": "Your current location is shown as a provisional starting point. Choose a saved address, then use current location to set the exact pickup point.",
-    "hi": "आपका वर्तमान स्थान अस्थायी शुरुआती स्थान के रूप में दिखाया गया है। सटीक पिकअप स्थान तय करने के लिए पहले सहेजा गया पता चुनें, फिर वर्तमान स्थान का उपयोग करें।"
-  },
-  "map_pin_too_far": {
-    "en": "Choose a point within 10 km of the selected address, or select a closer address first.",
-    "hi": "चुने गए पते से 10 किमी के भीतर स्थान चुनें, या पहले कोई नज़दीकी पता चुनें।"
+    "en": "Your current location is shown as a provisional starting point. Use current location or Select on map to confirm the pickup point.",
+    "hi": "आपका वर्तमान स्थान अस्थायी शुरुआती स्थान के रूप में दिखाया गया है। पिकअप स्थान की पुष्टि के लिए वर्तमान स्थान या मानचित्र पर चुनें का उपयोग करें।"
   },
   "confirm_address": {
     "en": "Confirm address",
@@ -336,8 +328,8 @@
     "hi": "पिन कोड"
   },
   "address_pin_note": {
-    "en": "Confirm the address before saving. You can refine its pin on the map afterward.",
-    "hi": "सहेजने से पहले पते की पुष्टि करें। इसके बाद मानचित्र पर पिन सही जगह लगा सकते हैं।"
+    "en": "Check the address details for this point before saving. You can adjust its pin on the map afterward.",
+    "hi": "सहेजने से पहले इस स्थान के पते का विवरण जाँचें। इसके बाद मानचित्र पर पिन समायोजित कर सकते हैं।"
   },
   "save_address": {
     "en": "Save address",

@@ -30,7 +30,9 @@
     var map = null;
     var bookingKey = null;
     var searchControllers = { source: null, destination: null };
-    var pendingProvider = null;
+    var pendingAddress = null;
+    var pendingMapMarker = null;
+    var addressSaving = false;
 
     /** Select the active language from the label map supplied by the template. */
     function resolveBookingCopy(rawCopy, activeLanguage) {
@@ -65,13 +67,28 @@
         updateRouteMap();
     }
 
-    /** Ask the shipper to complete and confirm a Photon suggestion. */
-    function confirmProviderAddress(kind, suggestion) {
-        pendingProvider = { kind: kind, suggestion: suggestion };
+    /** Discard an unconfirmed address and its temporary map marker. */
+    function clearPendingAddress() {
+        pendingAddress = null;
+        if (pendingMapMarker) pendingMapMarker.remove();
+        pendingMapMarker = null;
+    }
+
+    /** Ask the shipper to confirm a provider result or manually placed pin. */
+    function confirmAddress(kind, suggestion, fromMap) {
+        clearPendingAddress();
+        pendingAddress = { kind: kind, suggestion: suggestion, fromMap: fromMap };
         var form = document.getElementById("book-address-form");
         ["address_line_1", "city", "state", "postal_code"].forEach(function (field) {
             form.elements[field].value = suggestion[field] || "";
         });
+        if (fromMap && routeMap) {
+            var color = window.getComputedStyle(page).getPropertyValue(
+                kind === "source" ? "--color-primary" : "--color-secondary"
+            ).trim();
+            pendingMapMarker = new window.maplibregl.Marker({ color: color })
+                .setLngLat([suggestion.longitude, suggestion.latitude]).addTo(routeMap);
+        }
         document.getElementById("book-address-dialog").showModal();
     }
 
@@ -117,7 +134,7 @@
                 var button = document.createElement("button");
                 button.type = "button";
                 button.textContent = suggestion.label + " · " + copy.provider_result;
-                button.addEventListener("click", function () { confirmProviderAddress(kind, suggestion); });
+                button.addEventListener("click", function () { confirmAddress(kind, suggestion, false); });
                 results.appendChild(button);
             });
             if (matches.provider.length) {
@@ -222,12 +239,8 @@
         routeMap.dragRotate.disable();
     }
 
-    /** Unlock map interaction to place one pin for an already selected address. */
+    /** Unlock map interaction so the shipper can choose any pickup or drop-off point. */
     function selectOnMap(kind) {
-        if (!selectedAddresses[kind]) {
-            showError(new Error(copy.map_address_required));
-            return;
-        }
         if (!routeMap) {
             showError(new Error(copy.map_unavailable));
             return;
@@ -252,38 +265,21 @@
         return 6371 * 2 * Math.atan2(Math.sqrt(arc), Math.sqrt(1 - arc));
     }
 
-    /** Save a selected map coordinate as a new address used for trip search and booking. */
-    async function placeMapPin(kind, position) {
+    /** Open address confirmation for a selected map point, even without suggestions. */
+    function placeMapPin(kind, position) {
         var previous = selectedAddresses[kind];
-        if (pinDistanceKm(previous, position) > 10) {
-            showError(new Error(copy.map_pin_too_far));
-            return;
-        }
+        var nearby = previous && pinDistanceKm(previous, position) <= 10 ? previous : null;
         lockRouteMap();
-        try {
-            var address = await service.createAddress({
-                address_line_1: previous.address_line_1,
-                address_line_2: previous.address_line_2 || "",
-                city: previous.city,
-                state: previous.state,
-                postal_code: previous.postal_code,
-                country: previous.country,
-                latitude: position.lat,
-                longitude: position.lng
-            });
-            selectedAddresses[kind] = address;
-            document.getElementById("book-" + kind).value = addressLabel(address);
-            bookingKey = null;
-            if (kind === "source" && currentLocationMarker) {
-                currentLocationMarker.remove();
-                currentLocationMarker = null;
-            }
-            updateSummary();
-            updateRouteMap();
-            document.getElementById("book-route-map-text").textContent = copy.map_pin_ready;
-        } catch (error) {
-            showError(error);
-        }
+        pageError.hidden = true;
+        confirmAddress(kind, {
+            address_line_1: nearby ? nearby.address_line_1 : "",
+            city: nearby ? nearby.city : "",
+            state: nearby ? nearby.state : "",
+            postal_code: nearby ? nearby.postal_code : "",
+            longitude: position.lng,
+            latitude: position.lat,
+            geocoder_place_id: ""
+        }, true);
     }
 
     /** Mark the user's current position as the provisional starting point. */
@@ -295,7 +291,8 @@
         }
         navigator.geolocation.getCurrentPosition(function (position) {
             currentLocationCoordinate = [position.coords.longitude, position.coords.latitude];
-            if (useAsAddress && selectedAddresses.source) {
+            if (useAsAddress) {
+                if (routeMap) routeMap.flyTo({ center: currentLocationCoordinate, zoom: 14 });
                 placeMapPin("source", { lng: position.coords.longitude, lat: position.coords.latitude });
                 return;
             }
@@ -523,14 +520,23 @@
     function bindEvents() {
         var addressDialog = document.getElementById("book-address-dialog");
         document.getElementById("book-address-cancel").addEventListener("click", function () {
-            pendingProvider = null;
             addressDialog.close();
         });
+        addressDialog.addEventListener("cancel", function (event) {
+            if (addressSaving) event.preventDefault();
+        });
+        addressDialog.addEventListener("close", clearPendingAddress);
         document.getElementById("book-address-form").addEventListener("submit", async function (event) {
             event.preventDefault();
-            if (!pendingProvider) return;
+            if (!pendingAddress || addressSaving) return;
             var form = event.currentTarget;
-            var suggestion = pendingProvider.suggestion;
+            var chosen = pendingAddress;
+            var suggestion = chosen.suggestion;
+            var saveButton = form.querySelector('[type="submit"]');
+            var cancelButton = document.getElementById("book-address-cancel");
+            addressSaving = true;
+            saveButton.disabled = true;
+            cancelButton.disabled = true;
             try {
                 var address = await service.createAddress({
                     address_line_1: form.elements.address_line_1.value.trim(),
@@ -542,11 +548,17 @@
                     latitude: suggestion.latitude,
                     geocoder_place_id: suggestion.geocoder_place_id
                 });
-                selectAddress(pendingProvider.kind, address);
-                pendingProvider = null;
+                selectAddress(chosen.kind, address);
+                if (chosen.fromMap) {
+                    document.getElementById("book-route-map-text").textContent = copy.map_pin_ready;
+                }
                 addressDialog.close();
             } catch (error) {
                 showError(error);
+            } finally {
+                addressSaving = false;
+                saveButton.disabled = false;
+                cancelButton.disabled = false;
             }
         });
         [source, destination].forEach(function (input) {
