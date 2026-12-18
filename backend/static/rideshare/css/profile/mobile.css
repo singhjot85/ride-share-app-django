@@ -1,0 +1,89 @@
+/**
+ * profile/mobile.css: Mobile viewport (< 1024px) styles for /profile/.
+ */
+
+.profile-container {
+  padding: 24px 16px;
+  gap: 16px;
+}
+
+.profile-page-header {
+  display: none;
+}
+
+.profile-grid,
+.profile-contacts-grid {
+  gap: 16px;
+}
+
+.profile-col-left,
+.profile-col-right {
+  display: contents;
+}
+
+.profile-card-identity {
+  order: 1;
+}
+
+.profile-contacts-grid {
+  order: 2;
+}
+
+.profile-card-address {
+  order: 3;
+}
+
+.profile-card-documents {
+  order: 4;
+}
+
+.ui-card {
+  padding: 16px;
+  gap: 8px;
+}
+
+.ui-card--identity {
+  gap: 16px;
+}
+
+.ui-card-action--primary {
+  padding: 4px 8px;
+}
+
+.ui-row-list--spaced {
+  padding-top: 4px;
+}
+
+.ui-row {
+  padding: 8px;
+}
+
+.ui-row-view-btn {
+  display: none;
+}
+
+.ui-row-title--doc {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.profile-avatar {
+  width: 3rem;
+  height: 3rem;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.profile-btn-outline--mobile {
+  gap: 4px;
+  padding: 4px 8px;
+  background-color: var(--ui-outline-btn-bg-mobile);
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.profile-identity-footer {
+  padding-top: 8px;
+}

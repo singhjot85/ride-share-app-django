@@ -2,6 +2,7 @@
 
 import pytest
 
+from apps.transit.factories import CargoCategoryFactory
 from tests.e2e import steps
 
 
@@ -38,6 +39,112 @@ def _setup_open_trip(driver_client, *, reg_no: str, key_suffix: str):
 
 @pytest.mark.e2e
 @pytest.mark.django_db
+class TestTransitBookingDiscoveryFlow:
+    """Booking search only offers trips that can carry the requested parcel."""
+
+    def test_search_refinement_excludes_ineligible_trips(
+        self, driver_client, shipper_client
+    ):
+        """Weight and hazardous filters hide a trip until the shipper selects eligible criteria."""
+        origin, destination, _, trip_id = _setup_open_trip(
+            driver_client, reg_no="DL01E2E006", key_suffix="search"
+        )
+
+        assert (
+            steps.find_trips(
+                shipper_client,
+                origin_id=origin["id"],
+                destination_id=destination["id"],
+                weight_kg="201.00",
+            )
+            == []
+        )
+        assert (
+            steps.find_trips(
+                shipper_client,
+                origin_id=origin["id"],
+                destination_id=destination["id"],
+                weight_kg="50.00",
+                is_hazardous="true",
+            )
+            == []
+        )
+        assert [
+            trip["id"]
+            for trip in steps.find_trips(
+                shipper_client,
+                origin_id=origin["id"],
+                destination_id=destination["id"],
+                weight_kg="50.00",
+            )
+        ] == [trip_id]
+
+    def test_map_selected_addresses_find_nearby_trip_and_book(
+        self, driver_client, shipper_client, run_on_commit
+    ):
+        """New pinpoint addresses find a nearby trip and become the order endpoints."""
+        origin, destination, _, trip_id = _setup_open_trip(
+            driver_client, reg_no="DL01E2E007", key_suffix="pin"
+        )
+        pickup = steps.create_address(
+            shipper_client,
+            address_line_1=origin["address_line_1"],
+            city=origin["city"],
+            state=origin["state"],
+            postal_code=origin["postal_code"],
+            latitude=28.54,
+            longitude=77.28,
+        )
+        drop = steps.create_address(
+            shipper_client,
+            address_line_1=destination["address_line_1"],
+            city=destination["city"],
+            state=destination["state"],
+            postal_code=destination["postal_code"],
+            latitude=26.78,
+            longitude=75.85,
+        )
+
+        assert [
+            trip["id"]
+            for trip in steps.find_trips(
+                shipper_client,
+                origin_id=pickup["id"],
+                destination_id=drop["id"],
+                weight_kg="50.00",
+            )
+        ] == [trip_id]
+        far_pickup = steps.create_address(
+            shipper_client,
+            address_line_1="Far pickup",
+            city="Agra",
+            state="UP",
+            postal_code="282001",
+            latitude=27.1767,
+            longitude=78.0081,
+        )
+        assert (
+            steps.find_trips(
+                shipper_client,
+                origin_id=far_pickup["id"],
+                destination_id=drop["id"],
+                weight_kg="50.00",
+            )
+            == []
+        )
+        with run_on_commit():
+            order = steps.create_order(
+                shipper_client,
+                trip_id=trip_id,
+                pickup_id=pickup["id"],
+                drop_id=drop["id"],
+                idempotency_key="e2e-pin-order",
+            )
+        assert order["status"] == "requested"
+
+
+@pytest.mark.e2e
+@pytest.mark.django_db
 class TestTransitOrderLifecycleFlow:
     """Happy-path trip and order lifecycle: open -> in_transit -> completed and requested -> accepted -> picked_up -> delivered."""
 
@@ -46,11 +153,13 @@ class TestTransitOrderLifecycleFlow:
         driver_client,
         shipper_client,
         other_driver_client,
+        other_shipper_client,
         run_on_commit,
     ):
         """
         Flow:
-            Driver publishes an open trip -> Shipper creates a pay_after_accept order (requested)
+            Driver publishes an open trip -> Shipper discovers addresses, categories,
+            an eligible trip, and its saved route -> Shipper creates a pay_after_accept order (requested)
             -> Driver accepts (accepted, receives pickup_otp) -> Driver picks up (picked_up,
             receives delivery_otp) -> Driver departs trip (in_transit) -> Driver delivers order
             (delivered) -> Driver completes trip (completed) -> Other tenant checks isolation.
@@ -59,17 +168,54 @@ class TestTransitOrderLifecycleFlow:
             - Order transitions requested -> accepted -> picked_up -> delivered.
             - Trip transitions open -> in_transit -> completed.
             - Post-commit notification callbacks execute without error.
-            - Cross-tenant GET on vehicle/address and POST action on trip/order return 404.
+            - The trip leaves discovery after departure.
+            - Cross-tenant discovery is empty; GET on route/vehicle/address and POST
+              action on trip/order return 404.
 
         Gaps:
-            - TransitTripViewSet and TransitOrderViewSet have no GET retrieve/list endpoints,
-              so cross-tenant trip/order isolation is verified via 404 on action endpoints.
+            - TransitTripViewSet and TransitOrderViewSet have no GET retrieve endpoints,
+              so cross-tenant order isolation is verified via 404 on action endpoints.
             - Pickup is executed before trip depart because depart bounces un-picked-up
               accepted orders; there is no intermediate "arrived" trip state.
         """
         origin, destination, vehicle, trip_id = _setup_open_trip(
             driver_client, reg_no="DL01E2E001", key_suffix="happy"
         )
+        category = CargoCategoryFactory(name="E2E Booking Cargo")
+
+        assert [
+            item["id"] for item in steps.search_addresses(shipper_client, query="Okhla")
+        ] == [origin["id"]]
+        assert [
+            item["id"]
+            for item in steps.search_addresses(shipper_client, query="Sitapura")
+        ] == [destination["id"]]
+        assert any(
+            item["id"] == str(category.pk) and item["name"] == "E2E Booking Cargo"
+            for item in steps.list_cargo_categories(shipper_client)
+        )
+        matches = steps.find_trips(
+            shipper_client,
+            origin_id=origin["id"],
+            destination_id=destination["id"],
+            weight_kg="50.00",
+            cargo_category_id=str(category.pk),
+        )
+        assert [item["id"] for item in matches] == [trip_id]
+        assert matches[0]["origin"]["id"] == origin["id"]
+        assert matches[0]["destination"]["id"] == destination["id"]
+        assert matches[0]["remaining_weight_kg"] == "200.00"
+        route = steps.get_trip_route(shipper_client, trip_id=trip_id)
+        assert route["type"] == "FeatureCollection"
+        assert [feature["properties"]["kind"] for feature in route["features"]] == [
+            "route",
+            "origin",
+            "destination",
+        ]
+        assert route["features"][0]["geometry"]["coordinates"] == [
+            [origin["longitude"], origin["latitude"]],
+            [destination["longitude"], destination["latitude"]],
+        ]
 
         with run_on_commit():
             order = steps.create_order(
@@ -108,6 +254,15 @@ class TestTransitOrderLifecycleFlow:
                 idempotency_key="e2e-depart-happy",
             )
         assert departed["status"] == "in_transit"
+        assert (
+            steps.find_trips(
+                shipper_client,
+                origin_id=origin["id"],
+                destination_id=destination["id"],
+                weight_kg="50.00",
+            )
+            == []
+        )
 
         with run_on_commit():
             delivered = steps.deliver_order(
@@ -128,6 +283,17 @@ class TestTransitOrderLifecycleFlow:
 
         steps.assert_vehicle_hidden(other_driver_client, vehicle_id=vehicle["id"])
         steps.assert_address_hidden(other_driver_client, address_id=origin["id"])
+        assert steps.search_addresses(other_shipper_client, query="Okhla") == []
+        assert (
+            steps.find_trips(
+                other_shipper_client,
+                origin_id=origin["id"],
+                destination_id=destination["id"],
+                weight_kg="50.00",
+            )
+            == []
+        )
+        steps.get_trip_route(other_shipper_client, trip_id=trip_id, expected_status=404)
         steps.depart_trip(
             other_driver_client,
             trip_id=trip_id,
@@ -455,7 +621,7 @@ class TestTransitPayAtRequestFlow:
               webhook endpoint yet, so webhook capture is only covered in service unit tests.
             - OrderStatus.EXPIRED (payment_pending -> expired, requested -> expired) is only
               reachable via Celery beat sweep tasks, not via an HTTP endpoint.
-            - CargoCategory / CargoDocument / OrderReview have no public HTTP endpoints yet.
+            - CargoDocument / OrderReview have no public HTTP endpoints yet.
         """
         origin, destination, _, trip_id = _setup_open_trip(
             driver_client, reg_no="DL01E2E005", key_suffix="pay"

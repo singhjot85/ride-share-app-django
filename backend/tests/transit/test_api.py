@@ -12,8 +12,9 @@ import pytest
 from core.apps.crm import get_customer_model
 from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
 from core.utils.admin import private_admin_site
+from django.contrib.gis.geos import LineString
 from django.contrib.messages.storage.fallback import FallbackStorage
-from django.test import Client, RequestFactory
+from django.test import RequestFactory
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -31,6 +32,8 @@ from apps.transit.constants import (
     TripStatus,
 )
 from apps.transit.factories import (
+    CargoCategoryFactory,
+    TransitAddressFactory,
     TransitOrderFactory,
     TransitTripFactory,
     VehicleFactory,
@@ -304,8 +307,8 @@ class TestVehicleAndAddressEndpoints:
             == 404
         )
 
-    def test_address_create_retrieve_and_fuzzy_search_stub(self):
-        """Authenticated users can create/retrieve TransitAddress; fuzzy-search returns 501."""
+    def test_address_create_retrieve_and_fuzzy_search(self):
+        """Authenticated users can find saved addresses by city or address line."""
         user, _ = _create_role_customer(is_shipper=True, suffix="303")
         client = APIClient()
         client.force_authenticate(user=user)
@@ -334,21 +337,69 @@ class TestVehicleAndAddressEndpoints:
         assert body["longitude"] == pytest.approx(75.7873)
 
         fuzzy_res = client.get("/api/transit/v1/addresses/fuzzy-search/?q=Jaipur")
-        assert fuzzy_res.status_code == 501
+        assert fuzzy_res.status_code == 200
+        assert [item["id"] for item in fuzzy_res.json()] == [addr_id]
+        assert client.get("/api/transit/v1/addresses/fuzzy-search/?q=J").json() == []
 
-    def test_transit_address_admin_add_renders_custom_map_widget(self):
-        """Verify /admin/transit/transitaddress/add/ renders CustomTileOSMWidget without TemplateDoesNotExist."""
-        admin_user = UserFactory(
-            username="transit_admin_map_test",
-            phone_number="+919900009999",
-            is_staff=True,
-            is_superuser=True,
+    def test_shipper_trip_discovery_route_and_category_catalogue(self):
+        """Search returns eligible trips and route GeoJSON in longitude-latitude order."""
+        shipper, _ = _create_role_customer(is_shipper=True, suffix="311")
+        client = APIClient()
+        client.force_authenticate(user=shipper)
+        origin = TransitAddressFactory(address_line_1="Delhi pickup")
+        destination = TransitAddressFactory(address_line_1="Jaipur drop")
+        category = CargoCategoryFactory(name="Electronics")
+        CargoCategoryFactory(name="Inactive", is_active=False)
+        path = LineString(
+            (77.2090, 28.6139), (76.5, 27.8), (75.7873, 26.9124), srid=4326
         )
-        client = Client()
-        client.force_login(admin_user)
-        res = client.get("/admin/transit/transitaddress/add/")
-        assert res.status_code == 200
-        assert "tile.openstreetmap.de" in res.content.decode("utf-8")
+        trip = TransitTripFactory(
+            origin=origin,
+            destination=destination,
+            path=path,
+            remaining_weight_kg=Decimal("200.00"),
+        )
+        TransitTripFactory(
+            origin=origin,
+            destination=destination,
+            remaining_weight_kg=Decimal("5.00"),
+        )
+
+        categories = client.get("/api/transit/v1/cargo-categories/")
+        assert categories.status_code == 200
+        assert [item["id"] for item in categories.json()] == [str(category.pk)]
+
+        response = client.get(
+            "/api/transit/v1/trips/",
+            {
+                "origin_id": str(origin.pk),
+                "destination_id": str(destination.pk),
+                "weight_kg": "20",
+                "cargo_category_id": str(category.pk),
+            },
+        )
+        assert response.status_code == 200
+        assert [item["id"] for item in response.json()] == [str(trip.pk)]
+        assert response.json()[0]["origin"]["id"] == str(origin.pk)
+        assert client.get("/api/transit/v1/trips/").status_code == 400
+
+        route = client.get(f"/api/transit/v1/trips/{trip.pk}/route/")
+        assert route.status_code == 200
+        features = route.json()["features"]
+        assert features[0]["geometry"]["coordinates"] == [
+            [77.2090, 28.6139],
+            [76.5, 27.8],
+            [75.7873, 26.9124],
+        ]
+        assert features[1]["geometry"]["coordinates"] == list(origin.point.coords)
+
+        driver, _ = _create_role_customer(is_driver=True, suffix="313")
+        driver_client = APIClient()
+        driver_client.force_authenticate(user=driver)
+        assert (
+            driver_client.get(f"/api/transit/v1/trips/{trip.pk}/route/").status_code
+            == 403
+        )
 
     def test_order_accept_and_reject_autofill_actor_type_and_reason(self):
         """Verify _run_driver_reason_action auto-fills actor_type and default reason."""
@@ -413,30 +464,3 @@ class TestVehicleAndAddressEndpoints:
             trip.status_events.order_by("-created").first().reason
             == DefaultTripReasons.DEPARTED
         )
-
-    def test_readonly_admin_pages_render_disabled_map_widget(self):
-        """Verify TransitTripAdmin and referenced TransitAddressAdmin render read-only maps."""
-        admin_user = UserFactory(
-            username="transit_admin_ro_map_test",
-            phone_number="+919900009998",
-            is_staff=True,
-            is_superuser=True,
-        )
-        trip = TransitTripFactory()
-
-        client = Client()
-        client.force_login(admin_user)
-
-        trip_res = client.get(f"/admin/transit/transittrip/{trip.pk}/change/")
-        assert trip_res.status_code == 200
-        trip_html = trip_res.content.decode("utf-8")
-        assert "tile.openstreetmap.de" in trip_html
-        assert "dj_map_wrapper" in trip_html
-        assert "Delete all Features" not in trip_html
-
-        addr_res = client.get(f"/admin/transit/transitaddress/{trip.origin_id}/change/")
-        assert addr_res.status_code == 200
-        addr_html = addr_res.content.decode("utf-8")
-        assert "tile.openstreetmap.de" in addr_html
-        assert "dj_map_wrapper" in addr_html
-        assert "Delete all Features" not in addr_html

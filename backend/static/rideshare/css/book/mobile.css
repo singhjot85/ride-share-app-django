@@ -1,0 +1,67 @@
+.book-page {
+  padding: 24px 16px 32px;
+}
+
+.book-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.book-intro h1 {
+  font-size: var(--font-size-xl);
+}
+
+.book-intro p {
+  display: none;
+}
+
+.book-steps {
+  width: 100%;
+}
+
+.book-step {
+  padding: 10px 4px;
+}
+
+.book-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.book-card.book-panel {
+  padding: 20px 16px;
+}
+
+.book-section-heading,
+.book-field-grid,
+.book-map,
+.book-pay {
+  margin-bottom: 18px;
+}
+
+.book-field-grid {
+  grid-template-columns: 1fr;
+}
+
+.book-actions .book-button--primary {
+  flex: 1;
+}
+
+.book-actions--end .book-button--primary {
+  flex: 1;
+}
+
+.book-map-canvas {
+  height: 220px;
+}
+
+.book-summary {
+  padding: 20px 16px;
+}
+
+.book-trips-heading {
+  align-items: flex-start;
+}

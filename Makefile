@@ -27,4 +27,12 @@ PG_DUMP_DIR ?=
 PG_BACKUP_DIR ?=
 # DB_NAME ?=  # Optional: specify single database name (e.g. make db-dump DB_NAME=rideshare_db)
 
+ADDITIONAL_COMPOSE_FILES ?= compose/local/compose.photon.yml
+ADDITIONAL_SERVICES ?= photon
+ADDITIONAL_COMPOSE_ARGS = $(foreach file,$(ADDITIONAL_COMPOSE_FILES),-f $(file))
+
+.PHONY: additional-services
+additional-services:
+	docker compose --env-file ./.env -p $(PROJECT_NAME) -f $(DEV_YAML_PATH) $(ADDITIONAL_COMPOSE_ARGS) up -d $(ADDITIONAL_SERVICES)
+
 include backend/core-common-django-apps/scripts/common.mk

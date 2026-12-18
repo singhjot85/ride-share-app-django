@@ -1,0 +1,303 @@
+{% set base_labels = resolve_labels("users_template_label") if resolve_labels is defined else {} %}
+{% set brand_label = base_labels.brand_name|default("LOADSHARE", true) %}
+{% set light_logo = brand_logo_url|default("/defaults/app_icon_logo_light.svg", true) %}
+{% set dark_logo = "/defaults/app_icon_logo_dark.svg" %}
+{% set desktop_copyright = copyright_text|default("© 2026 LoadShare. All rights reserved.", true) %}
+{% set mobile_copyright = copyright_text|default("© 2026 LoadShare.", true) %}
+{% set active_nav = active_nav|default("", true) %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en', true) }}">
+    <head>
+        {% block meta %}
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <meta name="description"
+                  content="{{ PROJECT_LABEL|default('LoadShare', true) }} — route-based logistics.">
+            <meta name="keywords" content="loadshare, rideshare, shipper, logistics">
+        {% endblock meta %}
+        {% block title %}
+            <title>{{ brand_label }}</title>
+        {% endblock title %}
+        {% block favicon %}
+            {% if favicon_url %}<link rel="icon" type="image/svg+xml" href="{{ favicon_url }}">{% endif %}
+        {% endblock favicon %}
+        {% block fonts %}
+            <link rel="preconnect" href="https://fonts.googleapis.com">
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+            <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+                  rel="stylesheet">
+            <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+                  rel="stylesheet">
+        {% endblock fonts %}
+        {% block styles %}
+            <link rel="stylesheet" href="{{ static('core/css/variables.css') }}">
+            <link rel="stylesheet" href="{{ static('rideshare/css/variables.css') }}">
+            <link rel="stylesheet" href="{{ static('rideshare/css/home/common.css') }}">
+            <link rel="stylesheet"
+                  href="{{ static('rideshare/css/home/mobile.css') }}"
+                  media="(max-width: 1023px)">
+            <link rel="stylesheet"
+                  href="{{ static('rideshare/css/home/desktop.css') }}"
+                  media="(min-width: 1024px)">
+        {% endblock styles %}
+        {% block extra_head %}
+        {% endblock extra_head %}
+        {% block head_scripts %}
+            <script src="{{ static('rideshare/js/theme_toggle.js') }}"></script>
+        {% endblock head_scripts %}
+    </head>
+    <body class="{% block body_class %}home-body{% endblock body_class %}">
+        <div class="home-shell">
+            {% block header %}
+                <!-- Sticky Header (Desktop & Mobile) -->
+                <header class="home-header">
+                    {% block header_desktop %}
+                        <!-- Desktop Navbar (>= 1024px) -->
+                        <div class="home-header-desktop">
+                            <div class="home-header-left">
+                                {% block desktop_brand %}
+                                    <a href="/home/"
+                                       class="home-brand"
+                                       data-component-id="brand-logo"
+                                       data-component-type="brand">
+                                        <img src="{{ light_logo }}"
+                                             alt="{{ brand_label }}"
+                                             width="36"
+                                             height="36"
+                                             class="home-brand-logo-lg brand-logo-light">
+                                        <img src="{{ dark_logo }}"
+                                             alt="{{ brand_label }}"
+                                             width="36"
+                                             height="36"
+                                             class="home-brand-logo-lg brand-logo-dark">
+                                        <span class="home-brand-name" data-design-text-token="headline-sm">{{ brand_label }}</span>
+                                    </a>
+                                {% endblock desktop_brand %}
+                                {% block desktop_nav %}
+                                    <nav aria-label="Primary navigation" class="home-nav">
+                                        <a href="/home/"
+                                           {% if active_nav == "home" %}aria-current="page"{% endif %}
+                                           class="home-nav-link{% if active_nav == 'home' %} home-nav-link--active{% endif %}"
+                                           data-design-text-token="body-sm">Home</a>
+                                        <a href="/corridor/"
+                                           {% if active_nav == "corridor" %}aria-current="page"{% endif %}
+                                           class="home-nav-link{% if active_nav == 'corridor' %} home-nav-link--active{% endif %}"
+                                           data-design-text-token="body-sm">Corridor</a>
+                                        <span aria-disabled="true"
+                                              title="Rates — Coming soon"
+                                              class="home-nav-disabled">
+                                            <span class="material-symbols-outlined">schedule</span>
+                                            <span data-design-text-token="body-sm">Rates</span>
+                                            <span class="home-soon-pill" data-design-text-token="label-sm">Soon</span>
+                                        </span>
+                                        <span aria-disabled="true"
+                                              title="Support — Coming soon"
+                                              class="home-nav-disabled">
+                                            <span class="material-symbols-outlined">schedule</span>
+                                            <span data-design-text-token="body-sm">Support</span>
+                                            <span class="home-soon-pill" data-design-text-token="label-sm">Soon</span>
+                                        </span>
+                                    </nav>
+                                {% endblock desktop_nav %}
+                            </div>
+                            {% block desktop_header_actions %}
+                                <div class="home-header-actions">
+                                    <button type="button"
+                                            id="theme-toggle-btn"
+                                            onclick="toggleTheme()"
+                                            aria-label="Toggle color theme"
+                                            class="home-icon-btn">
+                                        <span class="material-symbols-outlined theme-toggle-icon">dark_mode</span>
+                                    </button>
+                                    <a href="/profile/"
+                                       aria-label="Profile"
+                                       {% if active_nav == "profile" %}aria-current="page"{% endif %}
+                                       class="home-icon-btn{% if active_nav == 'profile' %} home-icon-btn--active{% endif %}">
+                                        <span class="material-symbols-outlined">account_circle</span>
+                                    </a>
+                                    <a href="/book/"
+                                       {% if active_nav == "book" %}aria-current="page"{% endif %}
+                                       class="home-cta-btn{% if active_nav == 'book' %} home-cta-btn--active{% endif %}"
+                                       data-design-text-token="body-sm">
+                                        <span class="material-symbols-outlined">add_box</span>
+                                        <span>Book delivery</span>
+                                    </a>
+                                </div>
+                            {% endblock desktop_header_actions %}
+                        </div>
+                    {% endblock header_desktop %}
+                    {% block header_mobile %}
+                        <!-- Mobile Header (< 1024px) -->
+                        <div class="home-header-mobile">
+                            {% block mobile_brand %}
+                                <a href="/home/"
+                                   class="home-brand"
+                                   data-component-id="brand-logo"
+                                   data-component-type="brand">
+                                    <img src="{{ light_logo }}"
+                                         alt="{{ brand_label }}"
+                                         width="32"
+                                         height="32"
+                                         class="home-brand-logo-sm brand-logo-light">
+                                    <img src="{{ dark_logo }}"
+                                         alt="{{ brand_label }}"
+                                         width="32"
+                                         height="32"
+                                         class="home-brand-logo-sm brand-logo-dark">
+                                    <span class="home-brand-name" data-design-text-token="headline-sm">{{ brand_label }}</span>
+                                </a>
+                            {% endblock mobile_brand %}
+                            {% block mobile_header_actions %}
+                                <button type="button"
+                                        id="mobile-theme-toggle-btn"
+                                        onclick="toggleTheme()"
+                                        aria-label="Toggle color theme"
+                                        class="home-icon-btn">
+                                    <span class="material-symbols-outlined theme-toggle-icon">dark_mode</span>
+                                </button>
+                            {% endblock mobile_header_actions %}
+                        </div>
+                    {% endblock header_mobile %}
+                </header>
+            {% endblock header %}
+            {% block main %}
+                <!-- Main Content Slot -->
+                <main class="home-main" id="home-main">
+                    {% block content %}
+                    {% endblock content %}
+                </main>
+            {% endblock main %}
+            {% block footer %}
+                <!-- Footer (Desktop & Mobile) -->
+                <footer class="home-footer">
+                    {% block footer_desktop %}
+                        <!-- Desktop Footer (>= 1024px) -->
+                        <div class="home-footer-desktop">
+                            <div class="home-footer-row">
+                                <div class="home-footer-brand">
+                                    <img src="{{ dark_logo }}"
+                                         alt="{{ brand_label }}"
+                                         width="32"
+                                         height="32"
+                                         class="home-footer-logo-lg">
+                                    <span class="home-footer-title" data-design-text-token="title-lg">{{ brand_label }}</span>
+                                </div>
+                                <div class="home-footer-actions">
+                                    <a href="tel:18004197688"
+                                       class="home-footer-link"
+                                       data-design-text-token="body-sm">Helpline: 1800-419-7688</a>
+                                    <a href="#driver-app"
+                                       class="home-footer-link"
+                                       data-design-text-token="body-sm">
+                                        <span class="material-symbols-outlined">android</span>
+                                        <span>Driver Android App</span>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="home-footer-row-bottom">
+                                <span class="home-footer-meta" data-design-text-token="label-sm">{{ desktop_copyright }}</span>
+                                <div class="home-footer-legal">
+                                    <a href="#pilot-disclosures"
+                                       class="home-footer-meta"
+                                       data-design-text-token="label-sm">Pilot Disclosures</a>
+                                    <a href="#depot-network"
+                                       class="home-footer-meta"
+                                       data-design-text-token="label-sm">Depot Network</a>
+                                    <a href="#prohibited-goods"
+                                       class="home-footer-meta"
+                                       data-design-text-token="label-sm">Prohibited Goods</a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endblock footer_desktop %}
+                    {% block footer_mobile %}
+                        <!-- Mobile Footer (< 1024px) -->
+                        <div class="home-footer-mobile">
+                            <div class="home-footer-row">
+                                <div class="home-footer-brand">
+                                    <img src="{{ dark_logo }}"
+                                         alt="{{ brand_label }}"
+                                         width="28"
+                                         height="28"
+                                         class="home-footer-logo-sm">
+                                    <span class="home-footer-title" data-design-text-token="title-lg">{{ brand_label }}</span>
+                                </div>
+                                <a href="tel:18004197688"
+                                   class="home-footer-link"
+                                   data-design-text-token="body-sm">1800-419-7688</a>
+                            </div>
+                            <div class="home-footer-row-bottom">
+                                <span class="home-footer-meta" data-design-text-token="label-sm">{{ mobile_copyright }}</span>
+                                <a href="#driver-app"
+                                   class="home-footer-link home-footer-link--sm"
+                                   data-design-text-token="label-sm">
+                                    <span class="material-symbols-outlined">android</span>
+                                    <span>Driver App</span>
+                                </a>
+                            </div>
+                        </div>
+                    {% endblock footer_mobile %}
+                </footer>
+            {% endblock footer %}
+            {% block bottom_nav %}
+                <!-- Fixed Mobile Bottom Navigation (< 1024px) -->
+                <nav aria-label="Primary mobile navigation" class="home-bottom-nav">
+                    <div class="home-bottom-nav-grid">
+                        <a href="/book/"
+                           {% if active_nav == "book" %}aria-current="page"{% endif %}
+                           class="home-bottom-item{% if active_nav == 'book' %} home-bottom-item--active{% endif %}">
+                            {% if active_nav == "book" %}
+                                <div class="home-bottom-pill">
+                                    <span class="material-symbols-outlined home-bottom-icon">add_box</span>
+                                </div>
+                            {% else %}
+                                <span class="material-symbols-outlined home-bottom-icon">add_box</span>
+                            {% endif %}
+                            <span class="home-bottom-label" data-design-text-token="label-sm">Book</span>
+                        </a>
+                        <span aria-disabled="true"
+                              title="Rates — Coming soon"
+                              class="home-bottom-item home-bottom-item--disabled">
+                            <span class="material-symbols-outlined home-bottom-icon">schedule</span>
+                            <span class="home-bottom-label" data-design-text-token="label-sm">Rates</span>
+                        </span>
+                        <a href="/home/"
+                           {% if active_nav == "home" %}aria-current="page"{% endif %}
+                           class="home-bottom-item{% if active_nav == 'home' %} home-bottom-item--active{% endif %}">
+                            {% if active_nav == "home" %}
+                                <div class="home-bottom-pill">
+                                    <span class="material-symbols-outlined home-bottom-icon">local_shipping</span>
+                                </div>
+                            {% else %}
+                                <span class="material-symbols-outlined home-bottom-icon">local_shipping</span>
+                            {% endif %}
+                            <span class="home-bottom-label" data-design-text-token="label-sm">Home</span>
+                        </a>
+                        <span aria-disabled="true"
+                              title="Support — Coming soon"
+                              class="home-bottom-item home-bottom-item--disabled">
+                            <span class="material-symbols-outlined home-bottom-icon">schedule</span>
+                            <span class="home-bottom-label" data-design-text-token="label-sm">Support</span>
+                        </span>
+                        <a href="/profile/"
+                           {% if active_nav == "profile" %}aria-current="page"{% endif %}
+                           class="home-bottom-item{% if active_nav == 'profile' %} home-bottom-item--active{% endif %}">
+                            {% if active_nav == "profile" %}
+                                <div class="home-bottom-pill">
+                                    <span class="material-symbols-outlined home-bottom-icon">account_circle</span>
+                                </div>
+                            {% else %}
+                                <span class="material-symbols-outlined home-bottom-icon">account_circle</span>
+                            {% endif %}
+                            <span class="home-bottom-label" data-design-text-token="label-sm">Profile</span>
+                        </a>
+                    </div>
+                </nav>
+            {% endblock bottom_nav %}
+        </div>
+        {% block extra_body %}
+        {% endblock extra_body %}
+        {% block body_scripts %}
+        {% endblock body_scripts %}
+    </body>
+</html>

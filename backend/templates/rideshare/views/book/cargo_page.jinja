@@ -1,0 +1,67 @@
+<section class="book-card book-panel"
+         data-panel="2"
+         aria-labelledby="book-cargo-title"
+         hidden>
+    <div class="book-section-heading">
+        <h2 id="book-cargo-title">{{ labels.cargo_title }}</h2>
+        <p>{{ labels.cargo_description }}</p>
+    </div>
+    <div class="book-field-grid">
+        <div class="book-field">
+            <label for="book-cargo-type">{{ labels.cargo_type_optional }}</label>
+            <div class="book-select-wrap">
+                <select id="book-cargo-type">
+                    <option value="">{{ labels.loading_categories }}</option>
+                </select>
+                <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+            </div>
+        </div>
+        <div class="book-field">
+            <label for="book-weight">{{ labels.cargo_weight }}</label>
+            <div class="book-input-wrap book-input-wrap--suffix">
+                <input id="book-weight"
+                       type="number"
+                       min="1"
+                       max="5000"
+                       placeholder="{{ labels.weight_placeholder }}"
+                       required>
+                <span>{{ labels.weight_unit }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="book-check-row">
+        <label>
+            <input id="book-hazardous" type="checkbox">
+            {{ labels.hazardous_cargo }}
+        </label>
+    </div>
+    <p class="book-field-note">{{ labels.cargo_filter_note }}</p>
+    <div class="book-field-grid">
+        <div class="book-field">
+            <label for="book-recipient-name">{{ labels.recipient_name }}</label>
+            <input id="book-recipient-name" type="text" maxlength="150" required>
+        </div>
+        <div class="book-field">
+            <label for="book-recipient-phone">{{ labels.recipient_phone }}</label>
+            <input id="book-recipient-phone"
+                   type="tel"
+                   placeholder="{{ labels.recipient_phone_placeholder }}"
+                   maxlength="15"
+                   required>
+        </div>
+    </div>
+    <label class="book-pay">
+        <input id="book-pay-now" type="checkbox">
+        <span><strong>{{ labels.pay_at_request }}</strong><small>{{ labels.pay_at_request_description }}</small></span>
+    </label>
+    <div class="book-actions">
+        <button type="button"
+                class="book-button book-button--secondary"
+                data-next="1">{{ labels.back }}</button>
+        <button type="button"
+                class="book-button book-button--primary"
+                id="book-find-trips">
+            {{ labels.find_trips }} <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        </button>
+    </div>
+</section>

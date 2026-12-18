@@ -6,10 +6,12 @@ from urllib.parse import urlparse
 
 from core.apps.users import app_settings
 from core.utils.views import CoreTemplateView
+from django.conf import settings
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.shortcuts import redirect
 from rest_framework.exceptions import PermissionDenied as DRFPermissionDenied
 
+from apps.transit import app_settings as transit_settings
 from apps.users.utils import resolve_auth_redirect_url, validate_login_user
 
 
@@ -74,12 +76,11 @@ class LandingPageView(RideShareAuthDispatchMixin, CoreTemplateView):
     include_labels = True
 
 
-class HomeView(RideShareAuthDispatchMixin, CoreTemplateView):
+class RideShareAuthenticatedPageView(RideShareAuthDispatchMixin, CoreTemplateView):
     """
-    Authenticated shipper landing page served on ``/home/``.
+    Shared base view for authenticated RideShare shipper pages.
     """
 
-    template_name = "rideshare/home_view.jinja"
     require_authenticated = True
     include_branding = True
     branding_assets = ("brand_logo", "favicon")
@@ -90,3 +91,47 @@ class HomeView(RideShareAuthDispatchMixin, CoreTemplateView):
     include_auth_routes = True
     include_language_context = True
     include_labels = True
+
+
+class HomeView(RideShareAuthenticatedPageView):
+    """
+    Authenticated shipper landing page served on ``/home/``.
+    """
+
+    template_name = "rideshare/views/home/home_view.jinja"
+
+
+class CorridorView(RideShareAuthenticatedPageView):
+    """
+    Authenticated shipper corridor page served on ``/corridor/``.
+    """
+
+    template_name = "rideshare/views/corridor/corridor_view.jinja"
+
+
+class ProfileView(RideShareAuthenticatedPageView):
+    """
+    Authenticated shipper profile page served on ``/profile/``.
+    """
+
+    template_name = "rideshare/views/profile/profile_view.jinja"
+
+
+class BookView(RideShareAuthenticatedPageView):
+    """
+    Authenticated shipper booking page served on ``/book/``.
+    """
+
+    template_name = "rideshare/views/book/book_view.jinja"
+    template_label_interface_type = "book_template_label"
+
+    def get_context_data(self, **kwargs):
+        """Provide map and geocoder settings to the booking page."""
+        context = super().get_context_data(**kwargs)
+        context["map_style_url"] = settings.MAP_STYLE_URL
+        context["photon_url"] = (
+            transit_settings.PUBLIC_PHOTON_URL
+            if transit_settings.ENABLE_PUBLIC_PHOTON
+            else settings.LOCAL_PHOTON_URL
+        )
+        return context

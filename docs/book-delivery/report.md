@@ -1,0 +1,38 @@
+# Book Delivery UI generation: corrections and approval gates
+
+This report reconstructs the agent's work and the user's corrections in this chat, checked against the three local commits (`a98a51d`, `2ddb8f6`, `bb11b33`). It focuses on templates, static assets, and the API behavior required by that UI. It does not claim a visual review: the user declined browser validation and planned to inspect the UI personally.
+
+## Sequence and corrections
+
+| Stage | Agent action | User correction or gate result | Consequence |
+|---|---|---|---|
+| Initial Stitch implementation | Built a large `book_view.jinja` containing Route, Cargo, Trips, and Summary. Added CSS, JavaScript, MapLibre assets, API wiring, and rendered-content tests. | User asked for smaller page templates and for rendered-content tests to be removed in favor of visual inspection. | Route, Cargo, Trips, and later Summary moved to separate includes. `TestBookView` and other rendered-content assertions were removed. No browser preview was used. |
+| Initial data design | The generated page and tests contained mock addresses, trips, customer data, and RouteWay naming. | User asked to remove mock template data and all RouteWay wording. | UI began reading addresses, categories, trips, and recipient data from APIs. Branding changed to LoadShare; mock strings were removed from the template. |
+| Map and form behavior | Route map did not appear to the user, and cargo dropdown CSS was misaligned. | User reported invisible maps and dropdown issues. | Added a visible MapLibre basemap container, fallback text, marker updates, and dropdown styling. These were code and hook checks only; visual correctness remained unverified because browser validation was declined. |
+| Order and cargo scope | Agent had changed the Python `OrderService` and placed cargo fields in the order payload. | User explicitly requested the Python service revert and cargo to remain optional and outside the order serializer/service. | Python `OrderService` was restored; frontend `OrderService.js` remained as the API client. Cargo only filters trips. |
+| Framework fit | Agent initially used a custom list path and sparse TODOs. | User requested DRF `ListModelMixin`, a generic schema-generator TODO for route GeoJSON, and a generic search-adapter TODO for fuzzy search. | API structure and action comments were revised. A later TODO was added to move trip discovery to a dedicated service. |
+| Labels | Agent kept `en.json` and `hi.json` copies and hardcoded booking copy in templates. It first added manual `book_labels` resolution and a separate `book_js_labels` context map. | User requested one booking JSON file, then asked why `template_label_interface_type` and the existing `labels` context were not used. | Added `book_template_label.json` with English/Hindi values; removed the unused language files; set `BookView.template_label_interface_type`. The shared base resolves only its own brand label. The extra Python label map was removed; the template exposes the label map for dynamic JavaScript copy. |
+| Summary layout | Agent applied the requested starting point → icon → ending point layout to the Route form. | User clarified the layout was for `book-summary-route`, and asked to remove it from the Route form. | Restored the Route form grid and moved the vertical layout to `summary_page.jinja`. |
+| Map-selected address | Agent first treated map pins as visual refinements while trip search continued to use saved address IDs. The user selected that option in an earlier clarification. | User later corrected that selection: the new map point must be the address used for trip search. | Map clicks now create a `TransitAddress`; its ID is used for trip search and order pickup/drop-off. Trip discovery matches endpoints within 10 km, with E2E coverage for nearby and distant points. The provisional browser-location marker does not become an address until confirmed. |
+
+## Approval and commit mistakes
+
+1. The agent interpreted “backend changes” as everything under `backend/` and made local commit `c032128` with templates, CSS, JavaScript, labels, vendored MapLibre, API code, and tests. The user meant **Python changes only**. The unpushed commit was undone, and replacement commit `a98a51d` contains only Python files.
+2. The agent attempted to push `c032128` under the repository workflow. Automatic approval review rejected publishing because the user had approved a commit, not a push, and the remote was not verified as trusted. No push occurred. The user later explicitly said not to push.
+3. When the user later asked to commit only staged changes, the staged set contained assets and docs while `book_view.jinja` and the page includes remained unstaged. The agent warned that this would leave an incomplete Git snapshot, then committed exactly the staged set as `2ddb8f6`. The user reviewed and approved the remaining page and trip-search changes before commit `bb11b33`.
+4. Commit boundaries repeatedly followed filesystem categories or Git staging rather than a reviewable, working UI slice. A UI workflow should compare the staged tree with its template dependencies before proposing a commit, and report when an approved scope leaves the feature incomplete.
+
+## Patterns to encode in a UI generation skill
+
+- **Inspect the host first.** Read the base template, label resolver, CSS tokens, service clients, API contracts, and map plan before generating markup. The initial large template and manual label plumbing did not fit the existing structure.
+- **Make review units small.** Use page-level includes for distinct UI states and a separate summary include. Keep IDs and data attributes stable across the template and controller.
+- **No fictional product data.** Use loading, empty, error, and API-backed states. A design screenshot is a visual reference, not permission to ship fake addresses, trips, recipient details, or booking success.
+- **Keep copy in the established label system.** Register one bilingual booking label file, select it through `template_label_interface_type`, and audit template and dynamic JavaScript strings against it. Avoid extra view context maps when the existing label object can supply the source data.
+- **Trace UI choices through the backend.** A map pin intended as a pickup/drop-off address must become a saved address and participate in trip search and booking. Do not stop at a marker that only changes the map.
+- **Treat maps as user workflows.** Confirm geolocation permission, locked/default mode, unlock action, pin confirmation, saved address ID, trip match radius, tile failure text, and mobile behavior. Browser or manual visual verification is required for layout claims; hooks and API tests cannot prove appearance.
+- **Honor scope and review gates literally.** “Python only,” “staged only,” “no browser preview,” and “no push” are separate constraints. Show the exact staged paths and dependencies before committing. Do not infer permission to publish from permission to commit.
+- **Test contracts at the right layer.** API-level E2E tests should cover saved and newly pinned addresses, proximity boundaries, tenant isolation, and booking endpoints. They should not assert rendered HTML when visual review is the requested validation method.
+
+## Remaining limits observed in this session
+
+The user has not supplied a visual review result for the latest Route and Summary layout. The browser still depends on basemap tiles loading separately from Django, so Django logs alone cannot establish whether a map is visible. The 10 km matching radius is a POC rule; a dedicated trip-search service remains a TODO.

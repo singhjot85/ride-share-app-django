@@ -10,7 +10,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import LineString, Point
+from django.contrib.gis.measure import D
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -18,6 +21,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.transit import (
+    get_cargo_category_model,
     get_customer_model,
     get_transit_address_model,
     get_transit_order_model,
@@ -25,6 +29,7 @@ from apps.transit import (
     get_vehicle_model,
 )
 from apps.transit.api.serializers import (
+    CargoCategorySerializer,
     OrderCreateSerializer,
     OrderOTPSerializer,
     OrderReasonSerializer,
@@ -32,6 +37,8 @@ from apps.transit.api.serializers import (
     TransitAddressSerializer,
     TripActionSerializer,
     TripCreateSerializer,
+    TripSearchSerializer,
+    TripSummarySerializer,
     VehicleCreateSerializer,
     VehicleSerializer,
 )
@@ -39,6 +46,7 @@ from apps.transit.constants import (
     DefaultOrderReasons,
     DefaultTripReasons,
     OrderEventRole,
+    TripStatus,
 )
 from apps.transit.services import OrderService, TripService
 from apps.users.permissions import IsAuthenticatedDriver, IsAuthenticatedShipper
@@ -89,13 +97,108 @@ class _BaseTransitViewSet(viewsets.GenericViewSet):
         )
 
 
-class TransitTripViewSet(_BaseTransitViewSet):
+class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
     """
     Driver endpoints for creating and transitioning TransitTrips.
     """
 
     permission_classes = [IsAuthenticatedDriver]
+    serializer_class = TripSummarySerializer
     queryset = get_transit_trip_model().available_objects.none()
+    search_radius_km = 10
+
+    def get_permissions(self):
+        """Allow shippers to read open trips while keeping driver commands private."""
+        if self.action in ("list", "route"):
+            return [IsAuthenticatedShipper()]
+        return [IsAuthenticatedDriver()]
+
+    def get_queryset(self):
+        """Return open trips, applying validated discovery filters for list requests."""
+        trips = (
+            get_transit_trip_model()
+            .available_objects.filter(status=TripStatus.OPEN)
+            .select_related("origin", "destination", "vehicle")
+        )
+        if self.action == "list":
+            # TODO: Move trip discovery and proximity filtering to a dedicated
+            # trip search service when that service is built.
+            filters = TripSearchSerializer(data=self.request.query_params)
+            filters.is_valid(raise_exception=True)
+            data = filters.validated_data
+            address_model = get_transit_address_model()
+            origin = address_model.available_objects.filter(
+                pk=data["origin_id"]
+            ).first()
+            destination = address_model.available_objects.filter(
+                pk=data["destination_id"]
+            ).first()
+            if origin is None or destination is None:
+                return trips.none()
+            trips = (
+                trips.filter(
+                    remaining_weight_kg__gte=data["weight_kg"],
+                )
+                .annotate(
+                    pickup_distance=Distance(
+                        "origin__point", origin.point, spheroid=True
+                    ),
+                    drop_distance=Distance(
+                        "destination__point", destination.point, spheroid=True
+                    ),
+                )
+                .filter(
+                    pickup_distance__lte=D(km=self.search_radius_km),
+                    drop_distance__lte=D(km=self.search_radius_km),
+                )
+            )
+            if data["is_hazardous"]:
+                trips = trips.filter(allows_hazardous=True)
+            if data.get("cargo_category_id"):
+                trips = trips.exclude(excluded_categories__pk=data["cargo_category_id"])
+        return trips
+
+    @action(detail=True, methods=["get"])
+    def route(self, request, pk=None):
+        """Return saved WGS84 trip geometry and endpoint markers as GeoJSON."""
+        trip = get_object_or_404(self.get_queryset(), pk=pk)
+        if not trip.path:
+            return Response(
+                {"detail": "This trip has no saved route geometry."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        # TODO: Replace this hand-built feature collection with a generic schema generator.
+        return Response(
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {"kind": "route"},
+                        "geometry": {
+                            "type": "LineString",
+                            "coordinates": list(trip.path.coords),
+                        },
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": {"kind": "origin"},
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": list(trip.origin.point.coords),
+                        },
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": {"kind": "destination"},
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": list(trip.destination.point.coords),
+                        },
+                    },
+                ],
+            }
+        )
 
     def create(self, request):
         """Publish a new open TransitTrip via ``TripService.create``."""
@@ -222,7 +325,6 @@ class TransitOrderViewSet(_BaseTransitViewSet):
                 get_customer_model().available_objects,
                 pk=data["recipient_id"],
             )
-
         result = OrderService.create(
             trip_id=data["trip_id"],
             shipper=shipper,
@@ -469,9 +571,26 @@ class TransitAddressViewSet(_BaseTransitViewSet, mixins.RetrieveModelMixin):
 
     @action(detail=False, methods=["get"], url_path="fuzzy-search")
     def fuzzy_search(self, request):
-        """Fuzzy-search TransitAddress records (deferred to core fuzzy search adapter)."""
-        # TODO: Implement using core's generic fuzzy search adapter once available.
-        return Response(
-            {"detail": "Fuzzy search adapter not yet implemented."},
-            status=status.HTTP_501_NOT_IMPLEMENTED,
-        )
+        """Find up to 20 addresses by city or line for the POC.
+
+        TODO: Replace the substring query with the generic search adapter.
+        Keep tenant scoping, a minimum query length, result ranking, and a
+        bounded response in the shared implementation.
+        """
+        query = request.query_params.get("q", "").strip()
+        if len(query) < 2:
+            return Response([])
+        addresses = self.get_queryset().filter(
+            Q(address_line_1__icontains=query)
+            | Q(address_line_2__icontains=query)
+            | Q(city__icontains=query)
+        )[:20]
+        return Response(TransitAddressSerializer(addresses, many=True).data)
+
+
+class CargoCategoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """List active categories for the booking form."""
+
+    permission_classes = [IsAuthenticatedShipper]
+    serializer_class = CargoCategorySerializer
+    queryset = get_cargo_category_model().available_objects.filter(is_active=True)

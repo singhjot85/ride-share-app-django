@@ -1,0 +1,133 @@
+{% extends "rideshare/views/base.jinja" %}
+
+{% from "rideshare/components/section_card.jinja" import section_card %}
+{% from "rideshare/components/status_badge.jinja" import status_badge %}
+{% set active_nav = "profile" %}
+{% block title %}
+    <title>{{ brand_label }} — Customer Profile</title>
+{% endblock title %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{{ static('rideshare/css/profile/common.css') }}">
+    <link rel="stylesheet"
+          href="{{ static('rideshare/css/profile/mobile.css') }}"
+          media="(max-width: 1023px)">
+    <link rel="stylesheet"
+          href="{{ static('rideshare/css/profile/desktop.css') }}"
+          media="(min-width: 1024px)">
+{% endblock extra_head %}
+{% block content %}
+    <div class="profile-container" id="profile-root">
+        <!-- Desktop Page Header -->
+        <div class="profile-page-header">
+            <div class="profile-page-heading">
+                <h1 class="profile-page-title" data-design-text-token="headline-lg">Customer Profile</h1>
+                <p class="profile-page-subtitle" data-design-text-token="body-md">
+                    Manage contact numbers, billing emails, dispatch address, and KYC documents.
+                </p>
+            </div>
+            <button type="button"
+                    id="btn-edit-profile-desktop"
+                    class="profile-btn-outline profile-btn-outline--desktop"
+                    data-design-text-token="body-sm">
+                <span class="material-symbols-outlined">edit</span>
+                <span>Edit Profile</span>
+            </button>
+        </div>
+        <div id="profile-status-banner" class="profile-banner" role="alert" hidden></div>
+        <div class="profile-grid">
+            <!-- Left Column: Identity & Dispatch Address -->
+            <div class="profile-col-left">
+                {% call section_card(extra_class="ui-card--identity profile-card-identity") %}
+                    <div class="profile-identity-top">
+                        <div class="profile-identity-user">
+                            <div class="profile-avatar"
+                                 id="profile-avatar"
+                                 data-design-text-token="headline-sm">--</div>
+                            <div class="ui-row-text">
+                                <h2 class="profile-identity-name"
+                                    id="profile-company-name"
+                                    data-design-text-token="title-lg">Loading…</h2>
+                                <span class="profile-identity-meta"
+                                      id="profile-contact-meta"
+                                      data-design-text-token="body-sm"></span>
+                            </div>
+                        </div>
+                        <button type="button"
+                                id="btn-edit-profile-mobile"
+                                class="profile-btn-outline profile-btn-outline--mobile"
+                                data-design-text-token="label-sm">
+                            <span class="material-symbols-outlined">edit</span>
+                            <span>Edit</span>
+                        </button>
+                    </div>
+                    <div class="profile-identity-footer">
+                        <span id="profile-identity-badge">{{ status_badge("Active", variant="verified", icon_name="verified", filled_icon=true) }}</span>
+                        <span class="profile-corridor-meta"
+                              id="profile-type-label"
+                              data-design-text-token="label-sm"></span>
+                    </div>
+                {% endcall %}
+                {% call section_card(title="Dispatch Address", action_label="Edit", action_icon="edit_location_alt", action_id="btn-edit-address", extra_class="profile-card-address") %}
+                    <div id="profile-address-box" class="ui-row-list ui-row-list--spaced">
+                        <p class="profile-empty-text" data-design-text-token="body-sm">Loading dispatch address…</p>
+                    </div>
+                {% endcall %}
+            </div>
+            <!-- Right Column: Phones, Emails & Uploaded Documents -->
+            <div class="profile-col-right">
+                <div class="profile-contacts-grid">
+                    {% call section_card(title="Phone Numbers", action_label="Add phone", action_icon="add", action_id="btn-add-phone", extra_class="ui-card--stretch") %}
+                        <div id="profile-phones-list" class="ui-row-list ui-row-list--spaced">
+                            <p class="profile-empty-text" data-design-text-token="body-sm">Loading phone numbers…</p>
+                        </div>
+                    {% endcall %}
+                    {% call section_card(title="Email Addresses", action_label="Add email", action_icon="add", action_id="btn-add-email", extra_class="ui-card--stretch") %}
+                        <div id="profile-emails-list" class="ui-row-list ui-row-list--spaced">
+                            <p class="profile-empty-text" data-design-text-token="body-sm">Loading email addresses…</p>
+                        </div>
+                    {% endcall %}
+                </div>
+                {% call section_card(title="Uploaded Documents", action_label="Upload document", action_icon="upload_file", action_variant="primary", action_id="btn-upload-document", extra_class="profile-card-documents") %}
+                    <div id="profile-documents-list" class="ui-row-list ui-row-list--spaced">
+                        <p class="profile-empty-text" data-design-text-token="body-sm">Loading documents…</p>
+                    </div>
+                {% endcall %}
+            </div>
+        </div>
+    </div>
+{% endblock content %}
+{% block extra_body %}
+    <dialog id="profile-modal"
+            class="profile-modal"
+            aria-labelledby="profile-modal-title">
+        <form id="profile-modal-form" class="profile-modal-form" method="dialog">
+            <div class="profile-modal-header">
+                <h2 id="profile-modal-title"
+                    class="ui-card-title"
+                    data-design-text-token="title-lg">Update</h2>
+                <button type="button"
+                        id="btn-close-modal"
+                        class="home-icon-btn"
+                        aria-label="Close modal">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div id="profile-modal-error" class="profile-banner" role="alert" hidden></div>
+            <div id="profile-modal-fields" class="profile-modal-fields"></div>
+            <div class="profile-modal-actions">
+                <button type="button"
+                        id="btn-cancel-modal"
+                        class="profile-btn-outline profile-btn-outline--desktop">Cancel</button>
+                <button type="submit"
+                        id="btn-submit-modal"
+                        class="ui-card-action ui-card-action--primary profile-modal-submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+{% endblock extra_body %}
+{% block body_scripts %}
+    <script src="{{ static('rideshare/js/services/BaseService.js') }}"></script>
+    <script src="{{ static('rideshare/js/services/customerService.js') }}"></script>
+    <script src="{{ static('rideshare/js/profile.js') }}"></script>
+{% endblock body_scripts %}

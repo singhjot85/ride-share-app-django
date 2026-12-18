@@ -1,0 +1,74 @@
+<section class="book-card book-panel"
+         data-panel="1"
+         aria-labelledby="book-route-title">
+    <div class="book-section-heading">
+        <h2 id="book-route-title">{{ labels.route_title }}</h2>
+        <p>{{ labels.route_description }}</p>
+    </div>
+    <div class="book-field-grid">
+        <div class="book-field">
+            <div class="book-route-field-heading">
+                <label for="book-source">{{ labels.starting_point }}</label>
+                <button type="button" class="book-map-select" data-map-select="source">{{ labels.select_on_map }}</button>
+            </div>
+            <div class="book-input-wrap">
+                <span class="material-symbols-outlined" aria-hidden="true">my_location</span>
+                <input id="book-source"
+                       type="text"
+                       placeholder="{{ labels.source_placeholder }}"
+                       autocomplete="off"
+                       required>
+            </div>
+            <div class="book-suggestions" id="book-source-results" hidden></div>
+            <button type="button" class="book-current-location" id="book-use-location">{{ labels.use_current_location }}</button>
+        </div>
+        <div class="book-field">
+            <div class="book-route-field-heading">
+                <label for="book-destination">{{ labels.ending_point }}</label>
+                <button type="button" class="book-map-select" data-map-select="destination">{{ labels.select_on_map }}</button>
+            </div>
+            <div class="book-input-wrap">
+                <span class="material-symbols-outlined" aria-hidden="true">add_location_alt</span>
+                <input id="book-destination"
+                       type="text"
+                       placeholder="{{ labels.destination_placeholder }}"
+                       autocomplete="off"
+                       required>
+            </div>
+            <div class="book-suggestions" id="book-destination-results" hidden></div>
+        </div>
+    </div>
+    <div class="book-map" id="book-route-map">
+        <div class="book-map-header">
+            <span><span class="material-symbols-outlined" aria-hidden="true">map</span> {{ labels.route_map }}</span>
+            <span id="book-map-mode" role="status">{{ labels.map_locked }}</span>
+        </div>
+        <div class="book-map-canvas" id="book-route-map-canvas"></div>
+        <p class="book-map-text" id="book-route-map-text">{{ labels.route_map_hint }}</p>
+    </div>
+    <dialog class="book-address-dialog"
+            id="book-address-dialog"
+            aria-labelledby="book-address-dialog-title">
+        <form id="book-address-form">
+            <h3 id="book-address-dialog-title">{{ labels.confirm_address }}</h3>
+            <label for="book-address-line">{{ labels.address_line }}</label>
+            <input id="book-address-line" name="address_line_1" required>
+            <label for="book-address-city">{{ labels.address_city }}</label>
+            <input id="book-address-city" name="city" required>
+            <label for="book-address-state">{{ labels.address_state }}</label>
+            <input id="book-address-state" name="state" required>
+            <label for="book-address-postcode">{{ labels.address_postcode }}</label>
+            <input id="book-address-postcode" name="postal_code" required>
+            <p>{{ labels.address_pin_note }}</p>
+            <div class="book-address-dialog-actions">
+                <button type="button" id="book-address-cancel">{{ labels.back }}</button>
+                <button type="submit">{{ labels.save_address }}</button>
+            </div>
+        </form>
+    </dialog>
+    <div class="book-actions book-actions--end">
+        <button type="button" class="book-button book-button--primary" data-next="2">
+            {{ labels.next_cargo }} <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        </button>
+    </div>
+</section>

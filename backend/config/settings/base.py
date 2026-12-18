@@ -20,6 +20,10 @@ PROJECT_STATIC_DIR = BASE_DIR / "static"
 PROJECT_MEDIA_DIR = BASE_DIR / "media"
 MEDIA_ROOT = str(PROJECT_MEDIA_DIR)
 MEDIA_URL = "/media/"
+MAP_STYLE_URL = os.getenv(
+    "MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/liberty"
+)
+LOCAL_PHOTON_URL = os.getenv("LOCAL_PHOTON_URL", "/photon/")
 
 # -------------------------------------------------------
 #   Host Project Django Specifics
@@ -34,6 +38,7 @@ SUPPORTED_LANGUAGES = [
     ("hi", "हिन्दी"),
 ]
 TEMPLATE_LABELS_FILES = {
+    "book_template_label": os.path.join(BASE_DIR, "labels", "book_template_label.json"),
     "users_template_label": os.path.join(
         BASE_DIR, "labels", "users_template_label.json"
     ),

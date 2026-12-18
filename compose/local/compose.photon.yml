@@ -1,0 +1,13 @@
+volumes:
+  photon_data:
+    name: ${STACK_NAME:-rideshare}_local_photon_data
+
+services:
+  photon:
+    image: rtuszik/photon-docker:2.4.0
+    restart: unless-stopped
+    environment:
+      REGION: india
+      UPDATE_STRATEGY: DISABLED
+    volumes:
+      - photon_data:/photon/data

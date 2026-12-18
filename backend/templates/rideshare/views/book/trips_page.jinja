@@ -1,0 +1,23 @@
+<section class="book-panel book-trips"
+         data-panel="3"
+         aria-labelledby="book-trips-title"
+         hidden>
+    <div class="book-card book-trips-heading">
+        <div>
+            <h2 id="book-trips-title">{{ labels.trips_title }}</h2>
+            <p id="book-trip-filter">{{ labels.search_results }}</p>
+        </div>
+        <button type="button"
+                class="book-button book-button--secondary"
+                data-next="2">{{ labels.edit_cargo }}</button>
+    </div>
+    <div id="book-trips-list" aria-live="polite"></div>
+    <p id="book-request-status" role="status" hidden></p>
+    <div class="book-card book-map" id="book-map" hidden>
+        <div class="book-map-header">
+            <span><span class="material-symbols-outlined" aria-hidden="true">map</span> {{ labels.saved_trip_route }}</span>
+        </div>
+        <div class="book-map-canvas" id="book-map-canvas"></div>
+        <p class="book-map-text" id="book-map-text"></p>
+    </div>
+</section>

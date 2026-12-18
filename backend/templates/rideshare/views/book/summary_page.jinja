@@ -1,0 +1,32 @@
+<aside class="book-card book-summary" aria-labelledby="book-summary-title">
+    <h2 id="book-summary-title">{{ labels.summary_title }}</h2>
+    <dl>
+        <div class="book-summary-route">
+            <dt>{{ labels.summary_route }}</dt>
+            <dd id="book-summary-route" class="book-summary-route-points">
+                <span id="book-summary-source">{{ labels.summary_route_empty }}</span>
+                <span class="book-summary-route-direction material-symbols-outlined"
+                      aria-hidden="true">arrow_circle_down</span>
+                <span id="book-summary-destination">{{ labels.summary_route_empty }}</span>
+            </dd>
+        </div>
+        <div>
+            <dt>{{ labels.summary_cargo }}</dt>
+            <dd id="book-summary-cargo">
+                {{ labels.summary_cargo_empty }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ labels.summary_weight }}</dt>
+            <dd id="book-summary-weight">
+                {{ labels.summary_weight_empty }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ labels.summary_payment }}</dt>
+            <dd id="book-summary-payment">
+                {{ labels.summary_payment_default }}
+            </dd>
+        </div>
+    </dl>
+</aside>
