@@ -17,6 +17,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -37,6 +38,8 @@ from apps.transit.api.serializers import (
     TransitAddressSerializer,
     TripActionSerializer,
     TripCreateSerializer,
+    TripEndpointFeatureSerializer,
+    TripRouteFeatureSerializer,
     TripSearchSerializer,
     TripSummarySerializer,
     VehicleCreateSerializer,
@@ -97,6 +100,16 @@ class _BaseTransitViewSet(viewsets.GenericViewSet):
         )
 
 
+class TripSearchPagination(PageNumberPagination):
+    """
+    Bound trip discovery while allowing callers to request a smaller page.
+    """
+
+    page_size = 50
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
 class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
     """
     Driver endpoints for creating and transitioning TransitTrips.
@@ -104,6 +117,7 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
 
     permission_classes = [IsAuthenticatedDriver]
     serializer_class = TripSummarySerializer
+    pagination_class = TripSearchPagination
     queryset = get_transit_trip_model().available_objects.none()
     search_radius_km = 10
 
@@ -156,6 +170,7 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
                 trips = trips.filter(allows_hazardous=True)
             if data.get("cargo_category_id"):
                 trips = trips.exclude(excluded_categories__pk=data["cargo_category_id"])
+            trips = trips.order_by("departure_at", "pk")
         return trips
 
     @action(detail=True, methods=["get"])
@@ -167,38 +182,15 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
                 {"detail": "This trip has no saved route geometry."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        # TODO: Replace this hand-built feature collection with a generic schema generator.
-        return Response(
-            {
-                "type": "FeatureCollection",
-                "features": [
-                    {
-                        "type": "Feature",
-                        "properties": {"kind": "route"},
-                        "geometry": {
-                            "type": "LineString",
-                            "coordinates": list(trip.path.coords),
-                        },
-                    },
-                    {
-                        "type": "Feature",
-                        "properties": {"kind": "origin"},
-                        "geometry": {
-                            "type": "Point",
-                            "coordinates": list(trip.origin.point.coords),
-                        },
-                    },
-                    {
-                        "type": "Feature",
-                        "properties": {"kind": "destination"},
-                        "geometry": {
-                            "type": "Point",
-                            "coordinates": list(trip.destination.point.coords),
-                        },
-                    },
-                ],
-            }
+        collection = TripRouteFeatureSerializer([trip], many=True).data
+        collection["features"].extend(
+            TripEndpointFeatureSerializer(address, context={"kind": kind}).data
+            for kind, address in (
+                ("origin", trip.origin),
+                ("destination", trip.destination),
+            )
         )
+        return Response(collection)
 
     def create(self, request):
         """Publish a new open TransitTrip via ``TripService.create``."""

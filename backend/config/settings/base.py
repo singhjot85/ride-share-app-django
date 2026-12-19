@@ -53,7 +53,7 @@ CORE_USERS_SETTINGS = {
 
 # Resolve installed, shared, and tenant apps using the core app resolver
 RESOLVED_APPS = resolve_apps(
-    project_apps=[*PROJECT_APPS, "django.contrib.gis"],
+    project_apps=[*PROJECT_APPS, "django.contrib.gis", "rest_framework_gis"],
     public_apps=[*DJANGO_TENANT_PUBLIC_APPS, "django.contrib.gis"],
     tenant_apps=[*DJANGO_TENANT_PRIVATE_APPS, "django.contrib.gis"],
     override_map=APP_OVERRIDE_MAP,
