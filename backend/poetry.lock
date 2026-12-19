@@ -703,6 +703,24 @@ files = [
 redis = ["redis"]
 
 [[package]]
+name = "django-filter"
+version = "26.2"
+description = "Django-filter is a reusable Django application for allowing users to filter querysets dynamically."
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "django_filter-26.2-py3-none-any.whl", hash = "sha256:df8f737841d6359df00b84dda9b5ab59067fe60292091f1bdae1e3e6281cedb0"},
+    {file = "django_filter-26.2.tar.gz", hash = "sha256:fd5cc83995fbe9f5f07fb5dcda16fde0f04de1ecf8ef82628b6c0ec921b751af"},
+]
+
+[package.dependencies]
+Django = ">=5.2"
+
+[package.extras]
+drf = ["djangorestframework"]
+
+[[package]]
 name = "django-jsonform"
 version = "2.23.2"
 description = "A user-friendly JSON editing form for Django admin."
@@ -846,6 +864,23 @@ files = [
 
 [package.dependencies]
 django = ">=5.2"
+
+[[package]]
+name = "djangorestframework-gis"
+version = "1.3.0"
+description = "Geographic add-ons for Django Rest Framework"
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = [
+    {file = "djangorestframework_gis-1.3.0-py2.py3-none-any.whl", hash = "sha256:6e39a16f17c62cb4f4e2a6e5c0821fe257a6bf458c48933e07dbc442262ee500"},
+    {file = "djangorestframework_gis-1.3.0.tar.gz", hash = "sha256:f9ab54cf2f737f798fccd1f3b0501377f1053699ca421154cc3fb3edc4856366"},
+]
+
+[package.dependencies]
+django = ">=4.2"
+django-filter = ">=23.5,<27.0"
+djangorestframework = ">=3.12,<3.19"
 
 [[package]]
 name = "djangorestframework-simplejwt"
@@ -3537,4 +3572,4 @@ dev = ["core-common-django-apps"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12, <4"
-content-hash = "b5addd11a8e02ab0b9f00806e15bb715bc5ae88a9992ad0c04f6ad5a4f646bcd"
+content-hash = "a237723b8dfca051517cdfb02a426b52962a471f19370cb98b805a42fd8890b4"

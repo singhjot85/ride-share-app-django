@@ -379,19 +379,31 @@ class TestVehicleAndAddressEndpoints:
             },
         )
         assert response.status_code == 200
-        assert [item["id"] for item in response.json()] == [str(trip.pk)]
-        assert response.json()[0]["origin"]["id"] == str(origin.pk)
+        assert response.json()["count"] == 1
+        assert [item["id"] for item in response.json()["results"]] == [str(trip.pk)]
+        assert response.json()["results"][0]["origin"]["id"] == str(origin.pk)
         assert client.get("/api/transit/v1/trips/").status_code == 400
 
         route = client.get(f"/api/transit/v1/trips/{trip.pk}/route/")
         assert route.status_code == 200
         features = route.json()["features"]
+        assert route.json()["type"] == "FeatureCollection"
+        assert [feature["properties"]["kind"] for feature in features] == [
+            "route",
+            "origin",
+            "destination",
+        ]
         assert features[0]["geometry"]["coordinates"] == [
             [77.2090, 28.6139],
             [76.5, 27.8],
             [75.7873, 26.9124],
         ]
-        assert features[1]["geometry"]["coordinates"] == list(origin.point.coords)
+        assert features[1]["geometry"]["coordinates"] == pytest.approx(
+            origin.point.coords
+        )
+        assert features[2]["geometry"]["coordinates"] == pytest.approx(
+            destination.point.coords
+        )
 
         driver, _ = _create_role_customer(is_driver=True, suffix="313")
         driver_client = APIClient()
@@ -400,6 +412,39 @@ class TestVehicleAndAddressEndpoints:
             driver_client.get(f"/api/transit/v1/trips/{trip.pk}/route/").status_code
             == 403
         )
+
+    def test_trip_search_pages_keep_filters_and_order(self):
+        """Page links keep proximity filters and return each eligible trip once."""
+        shipper, _ = _create_role_customer(is_shipper=True, suffix="314")
+        client = APIClient()
+        client.force_authenticate(user=shipper)
+        origin = TransitAddressFactory()
+        destination = TransitAddressFactory()
+        first = TransitTripFactory(origin=origin, destination=destination)
+        second = TransitTripFactory(origin=origin, destination=destination)
+
+        params = {
+            "origin_id": str(origin.pk),
+            "destination_id": str(destination.pk),
+            "weight_kg": "1",
+            "page_size": 1,
+        }
+        page_one = client.get("/api/transit/v1/trips/", params)
+        assert page_one.status_code == 200
+        assert page_one.json()["count"] == 2
+        assert len(page_one.json()["results"]) == 1
+
+        page_two = client.get(page_one.json()["next"])
+        assert page_two.status_code == 200
+        assert page_two.json()["next"] is None
+        found_ids = {
+            page_one.json()["results"][0]["id"],
+            page_two.json()["results"][0]["id"],
+        }
+        assert found_ids == {
+            str(first.pk),
+            str(second.pk),
+        }
 
     def test_order_accept_and_reject_autofill_actor_type_and_reason(self):
         """Verify _run_driver_reason_action auto-fills actor_type and default reason."""

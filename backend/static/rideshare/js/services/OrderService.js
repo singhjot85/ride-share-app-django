@@ -64,13 +64,19 @@
 
     /** Fetch open trips for exact endpoints and available weight. */
     async function findTrips(originId, destinationId, weightKg, categoryId, isHazardous) {
-        var data = await base().request(urls.trips, {
-            data: {
-                origin_id: originId, destination_id: destinationId, weight_kg: weightKg,
-                cargo_category_id: categoryId, is_hazardous: isHazardous
-            }
-        });
-        return base().extractCollection(data, "trips");
+        var filters = {
+            origin_id: originId, destination_id: destinationId, weight_kg: weightKg,
+            cargo_category_id: categoryId, is_hazardous: isHazardous
+        };
+        var next = urls.trips;
+        var trips = [];
+        while (next) {
+            var data = await base().request(next, { data: filters });
+            trips.push.apply(trips, base().extractCollection(data, "trips"));
+            next = data.next;
+            filters = null;
+        }
+        return trips;
     }
 
     /** Fetch a trip's saved GeoJSON route and endpoint markers. */

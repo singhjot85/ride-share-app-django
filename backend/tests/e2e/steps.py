@@ -63,7 +63,7 @@ def find_trips(
         },
     )
     assert response.status_code == 200, response.content
-    return response.json()
+    return response.json()["results"]
 
 
 def get_trip_route(client, *, trip_id: str, expected_status: int = 200):

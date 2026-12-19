@@ -7,6 +7,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from rest_framework import serializers
+from rest_framework_gis.serializers import GeoFeatureModelSerializer
 
 from apps.transit import (
     get_cargo_category_model,
@@ -180,6 +181,47 @@ class TripSummarySerializer(serializers.ModelSerializer):
             "allows_hazardous",
         )
         read_only_fields = fields
+
+
+class TripRouteFeatureSerializer(GeoFeatureModelSerializer):
+    """
+    Serialize a saved trip path as a GeoJSON route feature.
+    """
+
+    kind = serializers.SerializerMethodField()
+
+    class Meta:
+        model = get_transit_trip_model()
+        geo_field = "path"
+        id_field = False
+        fields = ("path", "kind")
+
+    @staticmethod
+    def get_kind(obj) -> str:
+        """
+        Identify the line feature for route consumers.
+        """
+        return "route"
+
+
+class TripEndpointFeatureSerializer(GeoFeatureModelSerializer):
+    """
+    Serialize a trip endpoint point as a GeoJSON marker feature.
+    """
+
+    kind = serializers.SerializerMethodField()
+
+    class Meta:
+        model = get_transit_address_model()
+        geo_field = "point"
+        id_field = False
+        fields = ("point", "kind")
+
+    def get_kind(self, obj) -> str:
+        """
+        Identify the endpoint selected by the route view.
+        """
+        return self.context["kind"]
 
 
 class CargoCategorySerializer(serializers.ModelSerializer):
