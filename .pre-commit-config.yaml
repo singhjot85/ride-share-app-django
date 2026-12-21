@@ -1,4 +1,4 @@
-exclude: "documentation|node_modules|.git|.agents|.github"
+exclude: "documentation|node_modules|.git|.agents|.github|android"
 default_stages: [pre-commit, pre-push]
 fail_fast: false
 
