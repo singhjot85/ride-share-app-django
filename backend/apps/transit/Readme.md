@@ -1,135 +1,146 @@
+---
+kind: app
+status: draft
+verified-against:
+---
 # Transit Application (`apps.transit`)
 
-Domain data models, Order & Trip finite-state machines, transactional services, Redis-backed OTP validation, DRF ViewSets, Celery timeout sweeps, fixture seeders, and Django Admin configuration for LoadShare's route-based parcel logistics.
+## Purpose
+Domain data models, Order & Trip finite-state machines, transactional services, Redis-backed OTP validation, PostGIS route caching (`TransitRoute` / `RoutingService`), DRF ViewSets, Celery timeout sweeps, fixture seeders, and Django Admin configuration for LoadShare's route-based parcel logistics. All models live in the tenant schema (`DJANGO_TENANT_PRIVATE_APPS`). It deliberately excludes turn-by-turn navigation, escrow/payouts, and cross-tenant route sharing.
 
----
+## Data Model (ER)
+All concrete models subclass abstract bases under `apps/transit/models_abstract/` and inherit `core.utils.models.BaseModel` (UUID `id`, `created`, `modified`, `is_removed`, `removed_by`). Access them only via getters exported from `apps.transit`.
 
-## 1. Models & Schema Overview
-
-All concrete models subclass abstract bases organized under `apps/transit/models_abstract/` (`transit_address.py`, `transit_cargo.py`, `transit_order.py`, `transit_trip.py`, `transit_vehicle.py`, re-exported via `models_abstract/__init__.py`). They inherit `core.utils.models.BaseModel` (UUID primary key `id`, `created`, `modified`, `is_removed`, `removed_by`), declare `swappable` settings targets, and must be accessed via dynamic getters exported from `apps.transit`. All customer foreign keys target `settings.CRM_CUSTOMER_MODEL`.
-
-| Model | Summary | Key Rules & Constraints |
-|---|---|---|
-| `TransitAddress` | Inherits `AbstractAddress` + PostGIS `PointField(geography=True, srid=4326)` with GiST index | Immutable once referenced; referenced FKs use `on_delete=PROTECT` |
-| `CargoCategory` | Admin-editable goods catalogue seeded by fixture seeder | Behavior hangs off boolean flags (`is_hazardous`, `is_perishable`, `requires_description`, `requires_review`) |
-| `Vehicle` | Minimal stub model unblocking `TransitTrip.vehicle` FK | Full `DriverProfile`/`Vehicle` KYC lives in a separate task |
-| `TransitTrip` | Driver-published route (`open`, `in_transit`, `completed`, `cancelled`) | Direct `status` writes blocked outside `fsm_execution_context()`; `0 <= remaining_weight_kg <= total_weight_kg`; `origin != destination` |
-| `TransitOrder` | Parcel booking (`payment_pending`, `requested`, `accepted`, `picked_up`, `delivered`, `rejected`, `expired`, `cancelled`, `bounced`) | Direct `status` writes blocked outside `fsm_execution_context()`; `requested => request_expires_at` not null; non-empty recipient snapshot; sweep indexes |
-| `TransitCargo` | Order line items (`TextField` description) | Rejects short descriptions when `requires_description`; enforces `excluded_categories` & `allows_hazardous`; creates pending `OrderReview` when `requires_review` |
-| `CargoDocument` | Tenant-scoped shipping/KYC file uploads (`reference_number` max 20 chars) | Attached to order and optionally one cargo item; `uploaded_by` protected |
-| `OrderReview` | Operations triage queue (`bounced` / `other_category`) | Status: `pending`, `cleared`, `rejected`; pending review blocks `OrderService.accept` |
-| `OrderStatusEvent` | Append-only audit log of order status transitions | Rejects updates and deletions in `save()` / `delete()`; links `caused_by` -> `TripStatusEvent` |
-| `TripStatusEvent` | Append-only audit log of trip status transitions | Rejects updates and deletions in `save()` / `delete()` |
-| `IdempotencyKey` | Stored `(key, command)` response cache for replay | Unique `(key, command)` constraint |
-
----
-
-## 2. State Machines & Service Architecture
+| Model | Swappable Key | Schema | Role |
+| --- | --- | --- | --- |
+| `AbstractTransitAddress` | `TRANSIT_ADDRESS_MODEL` | tenant | Immutable address with PostGIS `PointField(geography=True, srid=4326)` and GiST index |
+| `AbstractCargoCategory` | `TRANSIT_CARGO_CATEGORY_MODEL` | tenant | Admin-editable goods catalogue seeded by `CargoCategoryFixtureSeeder` |
+| `AbstractVehicle` | `TRANSIT_VEHICLE_MODEL` | tenant | Minimal stub model unblocking `TransitTrip.vehicle` FK |
+| `AbstractTransitRoute` | `TRANSIT_ROUTE_MODEL` | tenant | Append-only PostGIS route cache (`origin`, `destination`, `path`, `distance_m`, `duration_s`, `provider`, `profile`, `expires_on`) |
+| `AbstractTransitTrip` | `TRANSIT_TRIP_MODEL` | tenant | Driver-published route (`open`, `in_transit`, `completed`, `cancelled`) with capacity and status-write guard |
+| `AbstractTransitOrder` | `TRANSIT_ORDER_MODEL` | tenant | Parcel booking across 9 states with OTP digests and sweep indexes |
+| `AbstractTransitCargo` | `TRANSIT_CARGO_MODEL` | tenant | Order line items enforcing category exclusions and review triggers |
+| `AbstractCargoDocument` | `TRANSIT_CARGO_DOCUMENT_MODEL` | tenant | Tenant-scoped shipping/KYC file uploads |
+| `AbstractOrderReview` | `TRANSIT_ORDER_REVIEW_MODEL` | tenant | Operations triage queue (`bounced` / `other_category`) |
+| `AbstractOrderStatusEvent` | `TRANSIT_ORDER_STATUS_EVENT_MODEL` | tenant | Append-only audit log of order status transitions |
+| `AbstractTripStatusEvent` | `TRANSIT_TRIP_STATUS_EVENT_MODEL` | tenant | Append-only audit log of trip status transitions |
+| `AbstractIdempotencyKey` | `TRANSIT_IDEMPOTENCY_KEY_MODEL` | tenant | Stored `(key, command)` response cache for replay |
 
 ```mermaid
-flowchart TB
-    subgraph CALLERS["Callers"]
-        API["DRF API<br/>(driver / shipper)"]
-        ADMIN["Django admin<br/>(actions call services)"]
-        CRON["Celery beat<br/>(timeout sweeps)"]
-        WH["Razorpay webhook"]
-    end
-
-    subgraph SERVICES["Service layer — owns transaction + lock order"]
-        OS["OrderService<br/>create / accept / reject / cancel<br/>pickup / deliver"]
-        TS["TripService<br/>create / depart / complete / cancel"]
-        PS["PaymentService.on_webhook"]
-    end
-
-    subgraph CORE["FSM core"]
-        EX["Single executor<br/>idempotency → source → actor<br/>→ guards → effects → status → event"]
-        OT["Order transition table"]
-        TT["Trip transition table"]
-    end
-
-    DB[("Postgres<br/>status + status events")]
-    CEL["Celery<br/>notify · refund · hooks"]
-
-    API --> OS & TS
-    ADMIN --> OS & TS
-    CRON --> OS
-    WH --> PS
-    PS --> OS
-    OS & TS --> EX
-    EX --> OT & TT
-    EX --> DB
-    EX --> CEL
+erDiagram
+    TRANSIT_ADDRESS ||--o{ TRANSIT_TRIP : origin_or_dest
+    VEHICLE ||--o{ TRANSIT_TRIP : assigned
+    TRANSIT_TRIP ||--o{ TRANSIT_ORDER : carries
+    TRANSIT_TRIP ||--o{ TRIP_STATUS_EVENT : logs
+    TRANSIT_ORDER ||--o{ TRANSIT_CARGO : contains
+    TRANSIT_ORDER ||--o{ CARGO_DOCUMENT : attaches
+    TRANSIT_ORDER ||--o{ ORDER_REVIEW : flags
+    TRANSIT_ORDER ||--o{ ORDER_STATUS_EVENT : logs
+    TRIP_STATUS_EVENT ||--o{ ORDER_STATUS_EVENT : causes
+    CARGO_CATEGORY ||--o{ TRANSIT_CARGO : classifies
+    CARGO_CATEGORY }o--o{ TRANSIT_TRIP : excludes
+    TRANSIT_ROUTE {
+        uuid id PK
+        point origin
+        point destination
+        linestring path
+        int distance_m
+        int duration_s
+        string provider
+        string profile
+        datetime expires_on
+    }
 ```
 
-- **Strict lock order**: Every service acquires `select_for_update()` on `TransitTrip` first, then `TransitOrder` rows ordered by `id`.
-- **Order & Trip tables**: Defined declaratively in `apps/transit/fsm/tables.py` (`ORDER_TRANSITIONS`, `TRIP_TRANSITIONS`) with `OrderGuards`, `TripGuards`, and `OrderEffects` (`# TODO(rules-engine)` for future core migration).
-- **Post-commit dispatch**: Notifications, refunds, and `ClassRegistry` lifecycle hooks (`hook_registry`: `on_cancel_penalty`, `on_bounce_penalty`, `on_delivered`) are queued via `queue_task(..., on_commit=True)`.
-
-### Order State Machine
+## State Machine (FSM)
+- Direct `status` mutation on `TransitTrip` and `TransitOrder` is blocked outside `fsm_execution_context()`.
+- Transitions are defined declaratively in `apps/transit/fsm/tables.py` (`ORDER_TRANSITIONS`, `TRIP_TRANSITIONS`) and executed by `FSMExecutor` under strict lock order (`TransitTrip` -> `TransitOrder` ordered by `id`).
 
 ```mermaid
 stateDiagram-v2
     direction TB
-
-    [*] --> PAYMENT_PENDING : create — pay-first (shipper)
-    [*] --> REQUESTED : create — pay-later (shipper)
-
-    PAYMENT_PENDING --> REQUESTED : payment_captured (system · webhook)
-    PAYMENT_PENDING --> EXPIRED : payment_timeout (system · cron)
-    PAYMENT_PENDING --> CANCELLED : cancel (shipper)
-
-    REQUESTED --> ACCEPTED : accept (driver)
-    REQUESTED --> REJECTED : reject (driver)
-    REQUESTED --> EXPIRED : request_timeout (system · cron)
-    REQUESTED --> CANCELLED : cancel (shipper)
-
-    ACCEPTED --> PICKED_UP : pickup (driver · OTP)
-    ACCEPTED --> BOUNCED : trip_departed (system · trip departed)
-    ACCEPTED --> CANCELLED : cancel (driver or shipper)
-    ACCEPTED --> CANCELLED : payment_overdue (system · cron)
-
-    PICKED_UP --> DELIVERED : deliver (driver · OTP)
-
-    REJECTED --> [*]
-    EXPIRED --> [*]
-    CANCELLED --> [*]
-    BOUNCED --> [*]
-    DELIVERED --> [*]
+    [*] --> PAYMENT_PENDING : create (pay-first)
+    [*] --> REQUESTED : create (pay-later)
+    PAYMENT_PENDING --> REQUESTED : payment_captured
+    PAYMENT_PENDING --> EXPIRED : payment_timeout
+    PAYMENT_PENDING --> CANCELLED : cancel
+    REQUESTED --> ACCEPTED : accept
+    REQUESTED --> REJECTED : reject
+    REQUESTED --> EXPIRED : request_timeout
+    REQUESTED --> CANCELLED : cancel
+    ACCEPTED --> PICKED_UP : pickup (OTP)
+    ACCEPTED --> BOUNCED : trip_departed
+    ACCEPTED --> CANCELLED : cancel / payment_overdue
+    PICKED_UP --> DELIVERED : deliver (OTP)
 ```
-
-### Trip State Machine
 
 ```mermaid
 stateDiagram-v2
     direction LR
-
-    [*] --> OPEN : create (driver)
-    OPEN --> IN_TRANSIT : depart (driver)
-    IN_TRANSIT --> COMPLETED : complete (driver)
-    OPEN --> CANCELLED : cancel (driver)
-    IN_TRANSIT --> CANCELLED : cancel (driver)
-
-    COMPLETED --> [*]
-    CANCELLED --> [*]
+    [*] --> OPEN : create
+    OPEN --> IN_TRANSIT : depart
+    IN_TRANSIT --> COMPLETED : complete
+    OPEN --> CANCELLED : cancel
+    IN_TRANSIT --> CANCELLED : cancel
 ```
 
----
+## Flows
 
-## 3. Pickup / Delivery OTP & Redis Tracking
+### Route Suggestion & Sub-Path Slicing
+```mermaid
+flowchart LR
+    Driver["POST /routes/suggest/"] --> Cache{"Cached, non-expired, directional route?"}
+    Cache -->|Hit| Slice["ST_LineSubstring slice (cache)"]
+    Cache -->|Miss| ORS["POST OpenRouteService driving-hgv"]
+    ORS --> Store["Save append-only TransitRoute"]
+    Store --> Resp["Return RouteSuggestion list (ors)"]
+    Slice --> Resp
+    Resp --> Publish["POST /trips/ with route_id"]
+    Publish --> TripSlice["Slice path and save TransitTrip.path"]
+```
 
-- `TransitOrder.pickup_otp` and `TransitOrder.delivery_otp` store order-UUID-salted HMAC-SHA256 digests (`max_length=128`), generated and verified via `core.services.otp.get_send_otp_service()` hooks on `TransitOrder.objects`:
-  - `TransitOrder.objects.create_pickup_otp(order, otp_code=None, commit=True) -> str`
-  - `TransitOrder.objects.validate_pickup_otp(order, otp_code) -> bool`
-  - `TransitOrder.objects.create_delivery_otp(order, otp_code=None, commit=True) -> str`
-  - `TransitOrder.objects.validate_delivery_otp(order, otp_code) -> bool`
-- Failed OTP verification attempts are tracked in Redis (`get_send_otp_service().cache_key(..., suffix="attempts")`) against `app_settings.MAX_OTP_ATTEMPTS` (default `5`) with TTL `OTP_ATTEMPT_WINDOW_SECONDS` (`86400`), addressing [Core Issue #37](https://github.com/singhjot85/core-common-django-apps/issues/37).
+### Order & Trip Execution
+```mermaid
+flowchart LR
+    Caller["API / Admin / Cron / Webhook"] --> Svc["OrderService / TripService / PaymentService"]
+    Svc --> Exec["FSMExecutor"]
+    Exec --> DB[("Postgres: status + event")]
+    Exec --> Celery["queue_task(on_commit=True)"]
+```
 
----
+## Public Interface
+| Surface | Signature / Path | Notes |
+| --- | --- | --- |
+| Getter | `get_transit_route_model()` | Exported from `apps.transit` (plus existing model getters) |
+| Service | `RoutingService.suggest_routes(origin, destination, *, radius_m, profile, limit)` | Returns cached sliced routes or fetches & stores from ORS |
+| Service | `RoutingService.slice_route_for_trip(route_id, origin, destination, *, radius_m)` | Validates non-expired directional match and returns sliced `LineString` |
+| Endpoint | `POST /api/transit/v1/routes/suggest/` | `IsAuthenticatedDriver`; body `origin_id`, `destination_id` |
+| Endpoint | `POST /api/transit/v1/trips/` | `IsAuthenticatedDriver`; optional `route_id` populates sliced `TransitTrip.path` |
+| Endpoint | `GET /api/transit/v1/trips/` & `GET trips/{id}/route/` | `IsAuthenticatedShipper`; trip discovery (10 km radius) and GeoJSON route |
+| Endpoint | `/api/transit/v1/orders/`, `/vehicles/`, `/addresses/`, `/cargo-categories/` | Existing ViewSets; mutating trip/order endpoints require `Idempotency-Key` |
+| Tasks | `sweep_payment_timeouts_task`, `sweep_request_timeouts_task`, `sweep_payment_overdue_task` | Redis-locked Celery sweeps via `TenantDatabaseScheduler` |
 
-## 4. API Endpoints (`/api/transit/v1/`), Sweeps & Admin
+## Settings
+| Key | Descriptor | Type | Default | Description |
+| --- | --- | --- | --- | --- |
+| `EXPIRE_ROUTE_AFTER_SECONDS` | `Settings` | `int` | `2592000` | TTL (seconds, 30 days) for `TransitRoute.expires_on` |
+| `ROUTE_MATCH_RADIUS_M` | `Settings` | `int` | `500` | Max distance (meters) from a cached route line for sub-path matching |
+| `ORS_API_KEY` | `Settings` | `str` | `""` | API key for hosted OpenRouteService |
+| `ORS_BASE_URL` | `Settings` | `str` | `"https://api.heigit.org/openrouteservice"` | OpenRouteService API base URL |
+| `ORS_PROFILE` | `Settings` | `str` | `"driving-hgv"` | Default OpenRouteService routing profile |
+| `ORS_TIMEOUT_SECONDS` | `Settings` | `int` | `10` | HTTP timeout (seconds) for OpenRouteService requests |
+| `ENABLE_PUBLIC_PHOTON` | `Constance` | `bool` | `False` | Use public Photon endpoint for address suggestions |
+| `PUBLIC_PHOTON_URL` | `Constance` | `str` | `"https://photon.komoot.io"` | Public Photon base URL |
+| `MAX_OTP_ATTEMPTS` | `Settings` | `int` | `5` | Max failed pickup/delivery OTP attempts per order |
+| `OTP_ATTEMPT_WINDOW_SECONDS` | `Settings` | `int` | `86400` | Redis TTL for OTP failed-attempt counters |
+| `DEFAULT_PAYMENT_TIMING` | `Settings` | `str` | `"pay_after_accept"` | Default order payment collection timing |
+| `PAYMENT_EXPIRY_SECONDS` | `Settings` | `int` | `900` | Seconds before unpaid pay-at-request order expires |
+| `REQUEST_EXPIRY_SECONDS` | `Settings` | `int` | `7200` | Seconds before unaccepted requested order expires |
+| `PAYMENT_DUE_SECONDS` | `Settings` | `int` | `3600` | Seconds after acceptance before payment is overdue |
+| `MAP_TILE_URL` | `Settings` | `str` | `"https://tile.openstreetmap.de/{z}/{x}/{y}.png"` | XYZ tile URL for GeoDjango admin map widgets |
 
-- **DRF ViewSets** (`apps/transit/api/`): Router-backed `TransitTripViewSet`, `TransitOrderViewSet`, `TransitVehicleViewSet`, `TransitAddressViewSet`, and `CargoCategoryViewSet`. Shippers can search saved addresses (`GET addresses/fuzzy-search/?q=`, at most 20 matches), list active cargo categories, find open trips with available weight and endpoints within 10 km of the selected addresses (`GET trips/`), and read a saved route as GeoJSON (`GET trips/{id}/route/`). Trip discovery validates origin, destination, weight, optional cargo category, and hazardous cargo filters; results are ordered by departure time and ID and paginated at 50 per page (`page`, `page_size`, maximum 100). The route's line and endpoint markers are serialized with `django-rest-framework-gis` into a three-feature collection. Address create/retrieve responses retain their latitude and longitude fields for the booking client. Mutating trip/order endpoints require an `Idempotency-Key` header and delegate to `TripService` / `OrderService`. Cargo selection is an optional trip filter and is not part of the order creation payload yet.
-- **Address suggestions**: The tenant address endpoint remains available without a geocoder. The optional `compose.photon.yml` service supplies Indian place suggestions through Nginx `/photon/` without a host port. Constance `TRANSIT_ENABLE_PUBLIC_PHOTON`, off by default, selects the public endpoint configured by `TRANSIT_PUBLIC_PHOTON_URL`; the backend sends the chosen URL to the booking page. Django makes no provider request.
-- **Celery Sweeps** (`apps/transit/tasks.py`): `sweep_payment_timeouts_task`, `sweep_request_timeouts_task`, and `sweep_payment_overdue_task` use Redis singleton locking (`cache.add`) and `select_for_update(skip_locked=True)`, scheduled via `apps/transit/fixtures/periodic_task/*.json` (`TenantDatabaseScheduler`).
-- **CargoCategory Fixture Seeder**: Loaded from `backend/apps/transit/fixtures/cargo_categories/categories.json` via `CargoCategoryFixtureSeeder` (`is_fixture = True`).
-- **Django Admin** (`private_admin_site`): `TransitTrip`, `TransitOrder`, `TransitCargo`, `CargoDocument`, `OrderStatusEvent`, `TripStatusEvent`, and `IdempotencyKey` are read-only with `fieldsets` and `inlines`, plus service-backed actions (`cancel_selected_trips`, `expire_selected_orders`, `cancel_selected_orders`). `CargoCategory`, `OrderReview`, `Vehicle`, and unreferenced `TransitAddress` remain writeable.
+## Gotchas
+- `TransitRoute` is strictly append-only (`save()` rejects updates, `delete()` raises `ValidationError`), matching `OrderStatusEvent` and `TripStatusEvent`.
+- PostGIS `ST_LineLocatePoint` and `ST_LineSubstring` require `geometry`, not `geography`; `RoutingService` casts `path` to `GeometryField(srid=4326)` for slicing while using `geography` `dwithin` and `ST_Length` for meter-accurate distances.
+- Pickup/delivery OTP digests use order-UUID-salted HMAC-SHA256 with Redis attempt tracking (`Core Issue #37`).
+- `django-admin` (`private_admin_site`): `TransitTrip`, `TransitOrder`, `TransitCargo`, `CargoDocument`, `OrderStatusEvent`, `TripStatusEvent`, and `IdempotencyKey` are read-only with service-backed actions.
