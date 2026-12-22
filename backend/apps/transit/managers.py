@@ -7,7 +7,7 @@ from __future__ import annotations
 import hmac
 import typing
 
-from core.services.otp import get_otp_service
+from core.services.otp import get_send_otp_service
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -42,28 +42,6 @@ class TransitOrderManager(
     Manager for TransitOrder providing OTP hashing and Redis-backed verification hooks.
     """
 
-    @staticmethod
-    def hash_delivery_otp(order: AbstractTransitOrder, otp_code: str) -> str:
-        """
-        Compute an order-bound HMAC-SHA256 digest for an order OTP.
-
-        Uses ``core.services.otp.OTPService.hash_code`` salted with the order's
-        UUID primary key so plain-text OTPs are never persisted in the database.
-        """
-        otp_service = get_otp_service()
-        return otp_service.hash_code(f"{order.pk}:{otp_code.strip()}")
-
-    @staticmethod
-    def _attempts_cache_key(
-        order: AbstractTransitOrder,
-        namespace: str = DELIVERY_OTP_NAMESPACE,
-    ) -> str:
-        """
-        Return the schema- and order-scoped Redis key for failed OTP attempts.
-        """
-        otp_service = get_otp_service()
-        return otp_service.make_attempts_key(str(order.pk), namespace=namespace)
-
     def get_otp_attempts(
         self,
         order: AbstractTransitOrder,
@@ -72,7 +50,10 @@ class TransitOrderManager(
         """
         Return current failed OTP attempt count from Redis for ``order``.
         """
-        return int(cache.get(self._attempts_cache_key(order, namespace), 0))
+        key = get_send_otp_service().cache_key(
+            str(order.pk), namespace=namespace, suffix="attempts"
+        )
+        return int(cache.get(key, 0))
 
     def reset_otp_attempts(
         self,
@@ -82,7 +63,10 @@ class TransitOrderManager(
         """
         Clear the Redis failed OTP attempt counter for ``order``.
         """
-        cache.delete(self._attempts_cache_key(order, namespace))
+        key = get_send_otp_service().cache_key(
+            str(order.pk), namespace=namespace, suffix="attempts"
+        )
+        cache.delete(key)
 
     def _create_order_otp(
         self,
@@ -93,7 +77,7 @@ class TransitOrderManager(
         *,
         commit: bool = True,
     ) -> str:
-        otp_service = get_otp_service()
+        otp_service = get_send_otp_service()
         if otp_code is None:
             raw_otp = otp_service.generate_code(length=6)
         else:
@@ -101,7 +85,7 @@ class TransitOrderManager(
             if not raw_otp:
                 raise ValidationError({field_name: _("OTP code cannot be blank.")})
 
-        setattr(order, field_name, self.hash_delivery_otp(order, raw_otp))
+        setattr(order, field_name, otp_service.hash_code(f"{order.pk}:{raw_otp}"))
         self.reset_otp_attempts(order, namespace=namespace)
         if commit:
             order.save(update_fields=[field_name])
@@ -125,16 +109,20 @@ class TransitOrderManager(
                 }
             )
 
+        otp_service = get_send_otp_service()
         stored_hash = getattr(order, field_name, "")
         candidate = (otp_code or "").strip()
         if stored_hash and candidate:
-            expected_hash = self.hash_delivery_otp(order, candidate)
+            expected_hash = otp_service.hash_code(f"{order.pk}:{candidate}")
             if hmac.compare_digest(stored_hash, expected_hash):
                 self.reset_otp_attempts(order, namespace=namespace)
                 return True
 
+        key = otp_service.cache_key(
+            str(order.pk), namespace=namespace, suffix="attempts"
+        )
         cache.set(
-            self._attempts_cache_key(order, namespace=namespace),
+            key,
             attempts + 1,
             timeout=app_settings.OTP_ATTEMPT_WINDOW_SECONDS,
         )

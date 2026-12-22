@@ -10,4 +10,5 @@ class UsersConfig(CoreUsersConfig):
     AppConfig for the host-level Users application with label 'users'.
     """
 
+    default = True
     name = "apps.users"
