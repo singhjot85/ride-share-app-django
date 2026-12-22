@@ -25,7 +25,7 @@ loadshare/
 │   ├── static/ & templates/     # Host static assets and Jinja2 templates
 │   └── tests/                   # Host pytest suite
 ├── compose/                     # Docker Compose files (local/, production/)
-├── docs/                        # Agent-only working logs (docs/<slug>/analysis.md)
+├── docs/                        # Agent planning & handoff records (docs/<slug>/analysis.md, handoff.md)
 ├── frontend/                    # Sender web app placeholder (currently Readme only)
 └── Makefile                     # Root dev commands (includes core's scripts/common.mk)
 ```
@@ -34,7 +34,7 @@ loadshare/
 
 ## 2. Host-Specific Hard Rules
 
-In addition to all 15 rules in [`backend/core-common-django-apps/AGENTS.md`](backend/core-common-django-apps/AGENTS.md):
+In addition to all 17 rules in [`backend/core-common-django-apps/AGENTS.md`](backend/core-common-django-apps/AGENTS.md):
 
 1. **Core submodule is strictly read-only:** Never edit, stash, checkout, or commit inside `backend/core-common-django-apps/` from a host session (even if asked verbally). If a root cause or needed change is in core, stop and load `core-boundary`.
 2. **Swappable models & getters:** Always use `get_<model>_model()` from `apps.transit` / `apps.users` / `core.apps.<app>` and `settings.*_MODEL` for FKs. Never import concrete models directly.
@@ -68,6 +68,11 @@ make db-dump                    # Logical DB backup (mandatory before schema/dat
 make setup                      # Full local dev setup (rund + m + seeders)
 make link-skills                # Link core skills into .agents/skills/
 poetry run pre-commit run --all-files   # Run on host before finishing
+# Changed-files quality gate (PHASE=done before finishing; requires ruff in backend venv):
+RUFF="poetry -C backend run ruff" GATE_CONFIG=backend/core-common-django-apps/ruff.gate.toml \
+  HANDOFF_CHECK=backend/core-common-django-apps/scripts/check_handoff.py \
+  DOCS_CHECK=backend/core-common-django-apps/scripts/check_docs.py \
+  backend/core-common-django-apps/scripts/quality_gate.sh
 ```
 
 **Destructive, never run without explicit approval:** `db-destroy`, `clean`, `clean-setup`, `cbr`, `db-delete`, `db-restore`, `db-volume-restore`.
@@ -79,13 +84,17 @@ poetry run pre-commit run --all-files   # Run on host before finishing
 Skills live in `.agents/skills/` (mostly symlinked from `backend/core-common-django-apps/.agents/skills/`). Load only what the task needs.
 
 - **Always load at session start:** `vcs-workflow`, `graphify`.
-- **Load for any code change (pick one):** `backend-bugfix` or `backend-feature-lifecycle`.
+- **Load for any code change (pick one workflow):** `backend-bugfix` (tier S) or `backend-feature-lifecycle` (sizes S/M/L).
+- **Load by file type:** `backend-code-style` (any Python change), `backend-ui-templates` (any Jinja/CSS/JS/label/static-asset change).
+- **Load for tier M or L relay:** `orchestrate-subagents` (never for tier S).
 - **Load when crossing into the submodule:** `core-boundary`.
 - **Load only when the step needs it:** `backend-pytest`, `backend-e2e-test`, `backend-doc-string`, `backend-docs`, `create-django-app`, `add-seeder`.
+
+Note: `resolve-core-issue` is core-only (`.no-link`) and is not linked into host `.agents/skills/`.
 
 ---
 
 ## 6. Documentation
 
-- **Agent working logs:** `docs/<feature-slug>/analysis.md` (see `docs/Readme.md`). Never put agent logs in `Readme.md`.
+- **Agent planning & handoff records:** `docs/<feature-slug>/analysis.md` and `docs/<feature-slug>/handoff.md` for Tier M/L tasks (kept after merge; see `docs/Readme.md`). Tier S tasks create neither. Never put agent notes in `Readme.md`.
 - **Human-readable docs:** App-adjacent `Readme.md` files (`backend/apps/transit/Readme.md`, `backend/apps/users/Readme.md`, `backend/Readme.md`). Update them in the same change that alters documented behavior.

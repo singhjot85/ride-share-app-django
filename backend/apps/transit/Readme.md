@@ -117,12 +117,12 @@ stateDiagram-v2
 
 ## 3. Pickup / Delivery OTP & Redis Tracking
 
-- `TransitOrder.pickup_otp` and `TransitOrder.delivery_otp` store order-UUID-salted HMAC-SHA256 digests (`max_length=128`), generated and verified via `core.services.otp.OTPService` (`get_otp_service()`) hooks on `TransitOrder.objects`:
+- `TransitOrder.pickup_otp` and `TransitOrder.delivery_otp` store order-UUID-salted HMAC-SHA256 digests (`max_length=128`), generated and verified via `core.services.otp.get_send_otp_service()` hooks on `TransitOrder.objects`:
   - `TransitOrder.objects.create_pickup_otp(order, otp_code=None, commit=True) -> str`
   - `TransitOrder.objects.validate_pickup_otp(order, otp_code) -> bool`
   - `TransitOrder.objects.create_delivery_otp(order, otp_code=None, commit=True) -> str`
   - `TransitOrder.objects.validate_delivery_otp(order, otp_code) -> bool`
-- Failed OTP verification attempts are tracked in Redis (`OTPService.make_attempts_key`) against `app_settings.MAX_OTP_ATTEMPTS` (default `5`) with TTL `OTP_ATTEMPT_WINDOW_SECONDS` (`86400`), addressing [Core Issue #37](https://github.com/singhjot85/core-common-django-apps/issues/37).
+- Failed OTP verification attempts are tracked in Redis (`get_send_otp_service().cache_key(..., suffix="attempts")`) against `app_settings.MAX_OTP_ATTEMPTS` (default `5`) with TTL `OTP_ATTEMPT_WINDOW_SECONDS` (`86400`), addressing [Core Issue #37](https://github.com/singhjot85/core-common-django-apps/issues/37).
 
 ---
 

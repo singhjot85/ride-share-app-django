@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core.utils.tasks import queue_task
+from core.apps.scheduling.utils import queue_task
 from django.db import transaction
 
 from apps.transit import get_transit_order_model, get_transit_trip_model
@@ -92,10 +92,8 @@ class PaymentService:
                     "apps.transit.tasks.issue_order_refund_task",
                     on_commit=True,
                     idempotency_key=f"late-refund-{event_id}",
-                    task_kwargs={
-                        "order_id": str(order.pk),
-                        "reason": f"late_webhook:{order.status}",
-                    },
+                    order_id=str(order.pk),
+                    reason=f"late_webhook:{order.status}",
                 )
 
             result = TransitionResult(

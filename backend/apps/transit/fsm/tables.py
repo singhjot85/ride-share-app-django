@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
-from core.utils.tasks import queue_task
+from core.apps.scheduling.utils import queue_task
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
@@ -317,10 +317,8 @@ class OrderEffects:
                 "apps.transit.tasks.issue_order_refund_task",
                 on_commit=True,
                 idempotency_key=f"refund-{inner_ctx.entity.pk}-{inner_ctx.event}",
-                task_kwargs={
-                    "order_id": str(inner_ctx.entity.pk),
-                    "reason": inner_ctx.event,
-                },
+                order_id=str(inner_ctx.entity.pk),
+                reason=inner_ctx.event,
             )
 
         ctx.post_commit_callbacks.append(_enqueue)
@@ -339,11 +337,9 @@ def _notify_order_transition(ctx: FSMContext) -> None:
         "apps.transit.tasks.send_order_notification_task",
         on_commit=True,
         idempotency_key=f"notify-order-{ctx.entity.pk}-{ctx.event_obj.pk}",
-        task_kwargs={
-            "order_id": str(ctx.entity.pk),
-            "event": ctx.event,
-            "to_status": ctx.entity.status,
-        },
+        order_id=str(ctx.entity.pk),
+        event=ctx.event,
+        to_status=ctx.entity.status,
     )
 
 
@@ -357,12 +353,10 @@ def _post_commit_hook(hook_name: str) -> Callable[[FSMContext], None]:
             "apps.transit.tasks.run_transit_hook_task",
             on_commit=True,
             idempotency_key=f"hook-{hook_name}-{ctx.entity.pk}-{ctx.event_obj.pk}",
-            task_kwargs={
-                "hook_name": hook_name,
-                "order_id": str(ctx.entity.pk),
-                "trip_id": str(ctx.trip.pk),
-                "actor_type": ctx.actor_type,
-            },
+            hook_name=hook_name,
+            order_id=str(ctx.entity.pk),
+            trip_id=str(ctx.trip.pk),
+            actor_type=ctx.actor_type,
         )
 
     return _runner
