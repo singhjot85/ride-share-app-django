@@ -69,6 +69,16 @@ class TransitSettings(BaseSettings):
         data_type=int,
         help_text="Maximum distance in meters from a cached route path for sub-path matching.",
     )
+    FULL_START_TOLERANCE = Settings(
+        default=0.01,
+        data_type=float,
+        help_text="Fraction threshold below which a route match is treated as starting at the origin.",
+    )
+    FULL_END_TOLERANCE = Settings(
+        default=0.99,
+        data_type=float,
+        help_text="Fraction threshold above which a route match is treated as ending at the destination.",
+    )
     ROUTING_BACKEND = Settings(
         default="apps.transit.services.routing_service.backends.openrouteservice.OpenRouteServiceBackend",
         data_type=str,

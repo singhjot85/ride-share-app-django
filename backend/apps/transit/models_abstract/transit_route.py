@@ -4,21 +4,36 @@ Abstract TransitRoute model storing append-only cached road-following routes.
 
 from __future__ import annotations
 
-from datetime import timedelta
-from typing import Any
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 from core.utils.models import BaseModel
 from django.contrib.gis.db import models as gis_models
+from django.contrib.gis.db.models import GeometryField
+from django.contrib.gis.measure import D
 from django.contrib.postgres.indexes import GistIndex
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import F, Value
+from django.db.models.functions import Cast
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.transit import app_settings
+from apps.transit.database.expressions import (
+    LengthGeography,
+    LineLocatePoint,
+    LineSubstring,
+)
+from apps.transit.services.routing_service.mixins import RouteCacheModelMixin
+
+if TYPE_CHECKING:
+    from uuid import UUID
+
+    from django.contrib.gis.geos import LineString, Point
 
 
-class AbstractTransitRoute(BaseModel):
+class AbstractTransitRoute(BaseModel, RouteCacheModelMixin):
     """
     Append-only cached road-following route returned by a routing provider.
 
@@ -126,3 +141,126 @@ class AbstractTransitRoute(BaseModel):
 
     def __str__(self) -> str:
         return f"Route {self.pk} ({self.profile}, {self.distance_m}m)"
+
+    @classmethod
+    def _annotated_routes_qs(
+        cls,
+        origin: Point,
+        destination: Point,
+        *,
+        radius_m: int,
+        profile: str,
+        now: datetime,
+    ):
+        """
+        Return non-expired routes within ``radius_m`` annotated with slice fractions.
+        """
+        geom_path = Cast("path", GeometryField(srid=4326))
+        origin_geom = Value(origin, output_field=GeometryField(srid=4326))
+        dest_geom = Value(destination, output_field=GeometryField(srid=4326))
+
+        start_expr = LineLocatePoint(geom_path, origin_geom)
+        end_expr = LineLocatePoint(geom_path, dest_geom)
+        sliced_expr = LineSubstring(geom_path, start_expr, end_expr)
+
+        return (
+            cls.available_objects.filter(
+                expires_on__gt=now,
+                profile=profile,
+                path__dwithin=(origin, D(m=radius_m)),
+            )
+            .filter(path__dwithin=(destination, D(m=radius_m)))
+            .annotate(
+                start_frac=start_expr,
+                end_frac=end_expr,
+            )
+            .filter(start_frac__lt=F("end_frac"))
+            .annotate(
+                sliced_geom=sliced_expr,
+                sliced_distance_m=LengthGeography(sliced_expr, Value(True)),
+            )
+        )
+
+    @classmethod
+    def find_matching_routes(
+        cls,
+        origin: Point,
+        destination: Point,
+        *,
+        radius_m: int,
+        profile: str,
+        limit: int,
+        now: datetime,
+    ) -> list[Any]:
+        """
+        Return non-expired cached routes covering ``origin -> destination`` ordered by distance.
+        """
+        return list(
+            cls._annotated_routes_qs(
+                origin,
+                destination,
+                radius_m=radius_m,
+                profile=profile,
+                now=now,
+            ).order_by("sliced_distance_m", "-created")[:limit]
+        )
+
+    @classmethod
+    def get_active_route_with_slice(
+        cls,
+        route_id: UUID | str,
+        origin: Point,
+        destination: Point,
+        *,
+        radius_m: int,
+        now: datetime,
+    ) -> tuple[bool, Any | None]:
+        """
+        Look up an active route by ID and return its directional slice annotation if matched.
+        """
+        base_route = cls.available_objects.filter(
+            pk=route_id,
+            expires_on__gt=now,
+        ).first()
+        if base_route is None:
+            return False, None
+
+        matched = (
+            cls._annotated_routes_qs(
+                origin,
+                destination,
+                radius_m=radius_m,
+                profile=base_route.profile,
+                now=now,
+            )
+            .filter(pk=route_id)
+            .first()
+        )
+        return True, matched
+
+    @classmethod
+    def record_route(
+        cls,
+        *,
+        origin: Point,
+        destination: Point,
+        path: LineString,
+        distance_m: int,
+        duration_s: int,
+        provider: str,
+        profile: str,
+        expires_on: datetime,
+    ) -> Any:
+        """
+        Insert a new append-only ``TransitRoute`` row for a provider-fetched route.
+        """
+        return cls.available_objects.create(
+            origin=origin,
+            destination=destination,
+            path=path,
+            distance_m=distance_m,
+            duration_s=duration_s,
+            provider=provider,
+            profile=profile,
+            expires_on=expires_on,
+        )
