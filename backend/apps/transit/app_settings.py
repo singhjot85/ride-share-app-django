@@ -59,3 +59,38 @@ class TransitSettings(BaseSettings):
         data_type=str,
         help_text="XYZ raster tile URL template used by GeoDjango admin map widgets.",
     )
+    EXPIRE_ROUTE_AFTER_SECONDS = Settings(
+        default=2592000,
+        data_type=int,
+        help_text="Seconds before a cached TransitRoute expires (default 30 days).",
+    )
+    ROUTE_MATCH_RADIUS_M = Settings(
+        default=500,
+        data_type=int,
+        help_text="Maximum distance in meters from a cached route path for sub-path matching.",
+    )
+    ROUTING_BACKEND = Settings(
+        default="apps.transit.services.routing_service.backends.openrouteservice.OpenRouteServiceBackend",
+        data_type=str,
+        help_text="Dotted import path for the routing provider backend class.",
+    )
+    ORS_API_KEY = Settings(
+        default="",
+        data_type=str,
+        help_text="API key used to call hosted OpenRouteService.",
+    )
+    ORS_BASE_URL = Settings(
+        default="https://api.heigit.org/openrouteservice",
+        data_type=str,
+        help_text="Base URL for the OpenRouteService directions API.",
+    )
+    ORS_PROFILE = Settings(
+        default="driving-hgv",
+        data_type=str,
+        help_text="Default OpenRouteService routing profile.",
+    )
+    ORS_TIMEOUT_SECONDS = Settings(
+        default=10,
+        data_type=int,
+        help_text="HTTP timeout in seconds for OpenRouteService requests.",
+    )

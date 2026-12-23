@@ -11,6 +11,7 @@ from apps.transit.models_abstract.transit_order import (
     AbstractOrderStatusEvent,
     AbstractTransitOrder,
 )
+from apps.transit.models_abstract.transit_route import AbstractTransitRoute
 from apps.transit.models_abstract.transit_trip import (
     AbstractTransitTrip,
     AbstractTripStatusEvent,
@@ -26,6 +27,7 @@ __all__ = [
     "AbstractTransitAddress",
     "AbstractTransitCargo",
     "AbstractTransitOrder",
+    "AbstractTransitRoute",
     "AbstractTransitTrip",
     "AbstractTripStatusEvent",
     "AbstractVehicle",

@@ -14,6 +14,15 @@ class TransitAddress(models_abstract.AbstractTransitAddress):
         swappable = "TRANSIT_ADDRESS_MODEL"
 
 
+class TransitRoute(models_abstract.AbstractTransitRoute):
+    """
+    Concrete swappable TransitRoute model.
+    """
+
+    class Meta(models_abstract.AbstractTransitRoute.Meta):
+        swappable = "TRANSIT_ROUTE_MODEL"
+
+
 class CargoCategory(models_abstract.AbstractCargoCategory):
     """
     Concrete swappable CargoCategory model.
@@ -113,6 +122,7 @@ __all__ = [
     "TransitAddress",
     "TransitCargo",
     "TransitOrder",
+    "TransitRoute",
     "TransitTrip",
     "TripStatusEvent",
     "Vehicle",

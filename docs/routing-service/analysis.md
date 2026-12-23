@@ -16,6 +16,7 @@ Add an append-only `TransitRoute` PostGIS route cache and a `RoutingService` tha
 - D3: Call OpenRouteService (`driving-hgv`) only on cache miss (zero non-expired directional matches). Persist each returned ORS route as an append-only `TransitRoute` row and return it as a recommendation to the driver.
 - D4: Add optional `route_id` to `TripCreateSerializer`. When provided on `POST /api/transit/v1/trips/`, the server fetches the `TransitRoute`, validates it matches `origin -> destination`, slices the required segment, and saves it on `TransitTrip.path`. Existing callers omitting `route_id` remain unaffected.
 - D5: Set `TransitRoute.expires_on` from `app_settings.EXPIRE_ROUTE_AFTER_SECONDS` (default `2592000` s / 30 days), matching the existing `*_SECONDS` naming convention in `TransitSettings`.
+- D6: Core boundary workaround (Route C) tracked in `singhjot85/core-common-django-apps#81` (`LazyDynamicChoices` for `Integration.integration_key` / `CredentialsManager.name`, `get_credentials()` hook, and `EncryptedJSONField`). Until core merges and bumps, `OpenRouteServiceBackend` reads `app_settings.ORS_API_KEY`.
 
 ## Concerns
 | Concern | Plan |

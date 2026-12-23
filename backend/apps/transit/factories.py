@@ -22,6 +22,7 @@ from apps.transit import (
     get_transit_address_model,
     get_transit_cargo_model,
     get_transit_order_model,
+    get_transit_route_model,
     get_transit_trip_model,
     get_trip_status_event_model,
     get_vehicle_model,
@@ -37,6 +38,7 @@ from apps.transit.constants import (
 )
 
 TransitAddress = get_transit_address_model()
+TransitRoute = get_transit_route_model()
 CargoCategory = get_cargo_category_model()
 Vehicle = get_vehicle_model()
 TransitTrip = get_transit_trip_model()
@@ -68,6 +70,32 @@ class TransitAddressFactory(factory.django.DjangoModelFactory):
     postal_code = "110001"
     country = "IN"
     geocoder_place_id = factory.Sequence(lambda n: f"place_{n}")
+
+
+class TransitRouteFactory(factory.django.DjangoModelFactory):
+    """
+    Factory for generating append-only PostGIS-backed TransitRoute cache rows.
+    """
+
+    class Meta:
+        model = TransitRoute
+
+    origin = factory.LazyFunction(lambda: Point(77.2090, 28.6139, srid=4326))
+    destination = factory.LazyFunction(lambda: Point(77.5090, 28.6139, srid=4326))
+    path = factory.LazyFunction(
+        lambda: LineString(
+            (77.2090, 28.6139),
+            (77.3090, 28.6139),
+            (77.4090, 28.6139),
+            (77.5090, 28.6139),
+            srid=4326,
+        )
+    )
+    distance_m = 29300
+    duration_s = 2400
+    provider = "openrouteservice"
+    profile = "driving-hgv"
+    expires_on = factory.LazyFunction(lambda: timezone.now() + timedelta(days=30))
 
 
 class CargoCategoryFactory(factory.django.DjangoModelFactory):
