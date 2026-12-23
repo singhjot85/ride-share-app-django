@@ -4,7 +4,7 @@ Tests for host auth login validator and role-based post-auth redirect resolver.
 
 import pytest
 from core.apps.users.utils import OTP_NAMESPACE
-from core.services.otp.service import OTPService
+from core.services.otp import get_send_otp_service
 from django.core.cache import cache
 from django.test import Client, RequestFactory
 from rest_framework.exceptions import PermissionDenied
@@ -135,11 +135,10 @@ class TestAuthHooksIntegration:
             is_driver=True,
         )
         code = "654321"
+        otp_service = get_send_otp_service()
         cache.set(
-            OTPService.make_cache_key(
-                str(driver.phone_number), namespace=OTP_NAMESPACE
-            ),
-            OTPService.hash_code(code),
+            otp_service.cache_key(str(driver.phone_number), namespace=OTP_NAMESPACE),
+            otp_service.hash_code(code),
             timeout=300,
         )
         res = client.post(

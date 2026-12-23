@@ -8,7 +8,7 @@ from pathlib import Path
 
 def main():
     """Run administrative tasks."""
-    # Ensure project root directory is on sys.path so 'core' and 'sample_project' are importable
+    # Ensure project root directory is on sys.path so 'core' is importable
     root_dir = Path(__file__).resolve().parent.parent
     if str(root_dir) not in sys.path:
         sys.path.insert(0, str(root_dir))
