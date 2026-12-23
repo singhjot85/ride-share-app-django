@@ -4,6 +4,7 @@ Explicit DRF serializers for Transit API action payloads.
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 
 from rest_framework import serializers
@@ -75,6 +76,41 @@ class TripCreateSerializer(serializers.Serializer):
     price_per_kg = serializers.DecimalField(max_digits=8, decimal_places=2)
     max_detour_km = serializers.IntegerField(required=False, default=5, min_value=0)
     allows_hazardous = serializers.BooleanField(required=False, default=False)
+    route_id = serializers.UUIDField()
+
+
+class RouteSuggestSerializer(serializers.Serializer):
+    """
+    Input payload for requesting cached or provider-fetched route suggestions.
+    """
+
+    origin_id = serializers.UUIDField()
+    destination_id = serializers.UUIDField()
+    limit = serializers.IntegerField(
+        required=False, default=3, min_value=1, max_value=10
+    )
+
+
+class RouteSuggestionSerializer(serializers.Serializer):
+    """
+    Read-only serializer formatting a ``RouteSuggestion`` contract as JSON.
+    """
+
+    route_id = serializers.CharField(read_only=True)
+    path = serializers.SerializerMethodField()
+    distance_m = serializers.IntegerField(read_only=True)
+    duration_s = serializers.IntegerField(read_only=True)
+    is_sliced = serializers.BooleanField(read_only=True)
+    source = serializers.CharField(read_only=True)
+    expires_on = serializers.DateTimeField(read_only=True)
+    profile = serializers.CharField(read_only=True)
+
+    @staticmethod
+    def get_path(obj) -> dict[str, object]:
+        """
+        Return the route geometry as a GeoJSON LineString object.
+        """
+        return json.loads(obj.path.geojson)
 
 
 class TripActionSerializer(serializers.Serializer):

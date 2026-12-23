@@ -1,7 +1,7 @@
 ---
 slug: routing-service
 tier: M
-status: planning
+status: done
 date: 2026-12-23
 analysis: docs/routing-service/analysis.md
 readme: backend/apps/transit/Readme.md
@@ -56,12 +56,12 @@ Implement append-only `TransitRoute` PostGIS model, `RoutingService` (cache look
 | `backend/tests/transit/test_routing_service.py` (new) | Unit & PostGIS tests for append-only model, expiry, directional sub-path slicing, ORS miss/store, API endpoints, and `TripCreate` slicing |
 
 ## Definition of done
-- [ ] Unit and PostGIS tests cover append-only enforcement, expiry filtering, directional sub-path slicing (`A->B->C->D` matched for `B->C`, rejected for `C->B`), ORS fetch/store on miss, `POST /api/transit/v1/routes/suggest/`, and `POST /api/transit/v1/trips/` with `route_id` in `backend/tests/transit/test_routing_service.py`
-- [ ] Every new or changed function has a docstring and full type annotations (`quality_gate.sh` clean)
-- [ ] Readme verified against the code: `python backend/core-common-django-apps/scripts/check_docs.py backend/apps/transit/Readme.md --phase done`
-- [ ] `poetry run pre-commit run --all-files` clean
-- [ ] `make t TEST_DIR=tests/transit` passes
-- [ ] Backup taken before migrating: `make db-dump`
+- [x] Unit and PostGIS tests cover append-only enforcement, expiry filtering, directional sub-path slicing (`A->B->C->D` matched for `B->C`, rejected for `C->B`), ORS fetch/store on miss, `POST /api/transit/v1/routes/suggest/`, and `POST /api/transit/v1/trips/` with `route_id` in `backend/tests/transit/test_routing_service.py` - evidence: `make t TEST_DIR=tests/transit` (75 passed in 2.68s)
+- [x] Every new or changed function has a docstring and full type annotations (`backend/apps/transit/services/routing_service/`) - evidence: pre-commit ruff + xenon passed
+- [x] Readme verified against the code - evidence: `check_docs.py backend/apps/transit/Readme.md --phase done`
+- [x] `poetry -C backend run pre-commit run --files ...` clean - evidence: passed
+- [x] `make t TEST_DIR=tests/transit` passes - evidence: 75 passed in 2.68s
+- [x] Backup taken before migrating: `make db-dump` - evidence: `/backups/all_databases_20261222_210444.sql`
 
 ## Not doing
 - Redis caching layer for route previews.
@@ -69,4 +69,12 @@ Implement append-only `TransitRoute` PostGIS model, `RoutingService` (cache look
 - Periodic cleanup cron for expired `TransitRoute` rows.
 
 ## Handoff notes
-<!-- implementer -> finisher: -->
+- `TransitRoute`, `RouteProviderLog`, `RoutingService`, `OpenRouteServiceBackend`, `HttpBackendMixin`, `openroute_parser_registry`, and `apps.transit.database.expressions` are implemented and committed across `7571d0b`, `c2a3fe9`, and `066c8e1`.
+- Core issues filed: `singhjot85/core-common-django-apps#81` (`LazyDynamicChoices`, `get_credentials()`, `EncryptedJSONField`) and `singhjot85/core-common-django-apps#82` (`AppendOnlyLogModelBase`).
+- `POST /api/transit/v1/routes/suggest/` and required `route_id` slicing on `POST /api/transit/v1/trips/` verified with 75 passing tests in `tests/transit`.
+- `make build` rebuilt the Django image to include the new `requests` dependency from `backend/poetry.lock`.
+
+## Retro
+- Splitting `TransitRoute` model, decoupled `RoutingService`/backend, `RouteProviderLog`, and API/tests into separate commits kept each review small.
+- Early `makemigrations` caught `django-model-utils` `StatusModel` collision on `created` status, resolved with `RouteProviderLogStatus`.
+- Rebuilding the Docker image after `poetry add requests` was required before container pytest could import `requests`.

@@ -14,7 +14,7 @@ Add an append-only `TransitRoute` PostGIS route cache and a `RoutingService` tha
 - D1: Keep `TransitRoute` in `apps.transit` (tenant-scoped, append-only) — matches `TransitTrip`/`TransitAddress` and avoids introducing a new public app for the POC.
 - D2: Match cached non-expired `TransitRoute` rows using a configurable radius (`ROUTE_MATCH_RADIUS_M`, default `500` m), directional check `ST_LineLocatePoint(path, origin) < ST_LineLocatePoint(path, destination)`, and slice the returned geometry with `ST_LineSubstring` so a request for `B -> C` on a cached `A -> B -> C -> D` route returns only `B -> C`.
 - D3: Call OpenRouteService (`driving-hgv`) only on cache miss (zero non-expired directional matches). Persist each returned ORS route as an append-only `TransitRoute` row and return it as a recommendation to the driver.
-- D4: Add optional `route_id` to `TripCreateSerializer`. When provided on `POST /api/transit/v1/trips/`, the server fetches the `TransitRoute`, validates it matches `origin -> destination`, slices the required segment, and saves it on `TransitTrip.path`. Existing callers omitting `route_id` remain unaffected.
+- D4: Require `route_id` on `TripCreateSerializer`. On `POST /api/transit/v1/trips/`, the server fetches the `TransitRoute`, validates it matches `origin -> destination`, slices the required segment, and saves it on `TransitTrip.path` (no straight-line fallback).
 - D5: Set `TransitRoute.expires_on` from `app_settings.EXPIRE_ROUTE_AFTER_SECONDS` (default `2592000` s / 30 days), matching the existing `*_SECONDS` naming convention in `TransitSettings`.
 - D6: Core boundary workaround (Route C) tracked in `singhjot85/core-common-django-apps#81` (`LazyDynamicChoices` for `Integration.integration_key` / `CredentialsManager.name`, `get_credentials()` hook, and `EncryptedJSONField`). Until core merges and bumps, `OpenRouteServiceBackend` reads `app_settings.ORS_API_KEY`.
 
@@ -31,5 +31,4 @@ Add an append-only `TransitRoute` PostGIS route cache and a `RoutingService` tha
 ## Not doing
 - Redis caching layer (PostGIS `TransitRoute` is the POC cache; Redis is deferred per `routing-n-maps.md`).
 - Turn-by-turn navigation, rerouting, or waypoints UI on Android.
-- Making `route_id` mandatory on `POST /api/transit/v1/trips/` (kept optional to preserve existing tests and callers).
 - Periodic cleanup/purge task for expired `TransitRoute` rows (rows remain append-only; expired rows are simply filtered out by `expires_on__gt=now`).

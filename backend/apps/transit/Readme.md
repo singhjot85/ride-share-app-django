@@ -1,7 +1,7 @@
 ---
 kind: app
-status: draft
-verified-against:
+status: verified
+verified-against: 066c8e1 2026-12-24
 ---
 # Transit Application (`apps.transit`)
 
@@ -16,7 +16,8 @@ All concrete models subclass abstract bases under `apps/transit/models_abstract/
 | `AbstractTransitAddress` | `TRANSIT_ADDRESS_MODEL` | tenant | Immutable address with PostGIS `PointField(geography=True, srid=4326)` and GiST index |
 | `AbstractCargoCategory` | `TRANSIT_CARGO_CATEGORY_MODEL` | tenant | Admin-editable goods catalogue seeded by `CargoCategoryFixtureSeeder` |
 | `AbstractVehicle` | `TRANSIT_VEHICLE_MODEL` | tenant | Minimal stub model unblocking `TransitTrip.vehicle` FK |
-| `AbstractTransitRoute` | `TRANSIT_ROUTE_MODEL` | tenant | Append-only PostGIS route cache (`origin`, `destination`, `path`, `distance_m`, `duration_s`, `provider`, `profile`, `expires_on`) |
+| `AbstractTransitRoute` | `TRANSIT_ROUTE_MODEL` | tenant | Append-only PostGIS route cache implementing `RouteCacheModelMixin` |
+| `AbstractRouteProviderLog` | `TRANSIT_ROUTE_PROVIDER_LOG_MODEL` | tenant | Append-only `BaseLogModel` recording outbound routing provider requests/responses |
 | `AbstractTransitTrip` | `TRANSIT_TRIP_MODEL` | tenant | Driver-published route (`open`, `in_transit`, `completed`, `cancelled`) with capacity and status-write guard |
 | `AbstractTransitOrder` | `TRANSIT_ORDER_MODEL` | tenant | Parcel booking across 9 states with OTP digests and sweep indexes |
 | `AbstractTransitCargo` | `TRANSIT_CARGO_MODEL` | tenant | Order line items enforcing category exclusions and review triggers |
@@ -111,11 +112,13 @@ flowchart LR
 ## Public Interface
 | Surface | Signature / Path | Notes |
 | --- | --- | --- |
-| Getter | `get_transit_route_model()` | Exported from `apps.transit` (plus existing model getters) |
-| Service | `RoutingService.suggest_routes(origin, destination, *, radius_m, profile, limit)` | Returns cached sliced routes or fetches & stores from ORS |
-| Service | `RoutingService.slice_route_for_trip(route_id, origin, destination, *, radius_m)` | Validates non-expired directional match and returns sliced `LineString` |
+| Getter | `get_transit_route_model()`, `get_route_provider_log_model()` | Exported from `apps.transit` (plus existing model getters) |
+| Service | `RoutingService.suggest_routes(route_model, origin, destination, ...)` | Decoupled `BaseService` subclass; returns cached sliced routes or fetches/stores via backend and queues `RouteProviderLog` |
+| Service | `RoutingService.slice_route_for_trip(route_model, route_id, origin, destination, ...)` | Validates non-expired directional match and returns sliced `LineString` |
+| Registry | `openroute_parser_registry` | `ClassRegistry` mapping routing profiles (e.g. `driving-hgv`) to parser classes |
+| Expressions | `apps.transit.database.expressions` | `LineLocatePoint`, `LineSubstring`, `LengthGeography` PostGIS expressions |
 | Endpoint | `POST /api/transit/v1/routes/suggest/` | `IsAuthenticatedDriver`; body `origin_id`, `destination_id` |
-| Endpoint | `POST /api/transit/v1/trips/` | `IsAuthenticatedDriver`; optional `route_id` populates sliced `TransitTrip.path` |
+| Endpoint | `POST /api/transit/v1/trips/` | `IsAuthenticatedDriver`; required `route_id` populates sliced `TransitTrip.path` |
 | Endpoint | `GET /api/transit/v1/trips/` & `GET trips/{id}/route/` | `IsAuthenticatedShipper`; trip discovery (10 km radius) and GeoJSON route |
 | Endpoint | `/api/transit/v1/orders/`, `/vehicles/`, `/addresses/`, `/cargo-categories/` | Existing ViewSets; mutating trip/order endpoints require `Idempotency-Key` |
 | Tasks | `sweep_payment_timeouts_task`, `sweep_request_timeouts_task`, `sweep_payment_overdue_task` | Redis-locked Celery sweeps via `TenantDatabaseScheduler` |
@@ -125,6 +128,9 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | `EXPIRE_ROUTE_AFTER_SECONDS` | `Settings` | `int` | `2592000` | TTL (seconds, 30 days) for `TransitRoute.expires_on` |
 | `ROUTE_MATCH_RADIUS_M` | `Settings` | `int` | `500` | Max distance (meters) from a cached route line for sub-path matching |
+| `FULL_START_TOLERANCE` | `Settings` | `float` | `0.01` | Fraction threshold below which a match is treated as starting at the origin |
+| `FULL_END_TOLERANCE` | `Settings` | `float` | `0.99` | Fraction threshold above which a match is treated as ending at the destination |
+| `ROUTING_BACKEND` | `Settings` | `str` | `apps.transit.services.routing_service.backends.openrouteservice.OpenRouteServiceBackend` | Dotted import path for the routing backend |
 | `ORS_API_KEY` | `Settings` | `str` | `""` | API key for hosted OpenRouteService |
 | `ORS_BASE_URL` | `Settings` | `str` | `"https://api.heigit.org/openrouteservice"` | OpenRouteService API base URL |
 | `ORS_PROFILE` | `Settings` | `str` | `"driving-hgv"` | Default OpenRouteService routing profile |
