@@ -19,7 +19,4 @@ interface DocumentRepository {
      * Fails with a [DocumentException] (network, no customer, invalid file, ...).
      */
     suspend fun submitDocuments(documents: Map<DocumentType, Uri>): Result<Unit>
-
-    /** Demo only (Settings > demo controls): force a status. Remove once the backend decides it. */
-    fun debugSetStatus(status: VerificationStatus)
 }

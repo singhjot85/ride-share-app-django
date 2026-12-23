@@ -8,7 +8,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,15 +41,25 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.partload.driver.data.documents.VerificationStatus
 import com.partload.driver.data.transit.TripFailure
 import com.partload.driver.domain.Place
+import com.partload.driver.domain.RouteOption
+import com.partload.driver.domain.TrafficLevel
 import com.partload.driver.ui.components.AppCard
 import com.partload.driver.ui.components.PartLoadButton
 import com.partload.driver.ui.components.StepProgress
@@ -75,6 +87,7 @@ fun HomeScreen(
     onPublishRide: () -> Unit,
     onDismissPublishResult: () -> Unit,
     onNextToSummary: () -> Unit,
+    onRouteOptionSelected: (String) -> Unit,
     onBackToRoute: () -> Unit,
     onNextToDetails: () -> Unit,
     onBackToSummary: () -> Unit,
@@ -120,6 +133,7 @@ fun HomeScreen(
                     state = state,
                     onBack = onBackToRoute,
                     onEditRoute = onBackToRoute,
+                    onRouteOptionSelected = onRouteOptionSelected,
                     onNext = onNextToDetails,
                 )
                 RideStep.DETAILS -> DetailsStep(
@@ -232,17 +246,149 @@ private fun SummaryStep(
     state: HomeUiState,
     onBack: () -> Unit,
     onEditRoute: () -> Unit,
+    onRouteOptionSelected: (String) -> Unit,
     onNext: () -> Unit,
 ) {
     val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    var reviewDarkMap by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StepHeader(step = 2, title = t.reviewRouteTitle, onBack = onBack)
         RouteSummaryCard(state = state, onEdit = onEditRoute)
+
+        // Route map: straight line today, backend geometry tomorrow
+        // (selected option's geometry is drawn when the server sends it).
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(260.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .border(1.dp, cs.outlineVariant, RoundedCornerShape(20.dp))
+                .background(cs.surfaceContainerLowest),
+        ) {
+            PlaceMapPreview(
+                previewPlace = state.source,
+                otherPlace = state.destination,
+                darkMap = reviewDarkMap,
+                onDarkMapChange = { reviewDarkMap = it },
+                interactive = false,
+                label = if (state.source != null && state.destination != null) {
+                    "${state.source.city} → ${state.destination.city}"
+                } else null,
+                routeGeometry = state.selectedRouteOption?.geometry ?: emptyList(),
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+
+        Text(t.chooseRoute, style = MaterialTheme.typography.titleMedium)
+        if (state.routeOptionsLoading && state.routeOptions.isEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(t.routeNote, style = MaterialTheme.typography.bodySmall, color = cs.secondary)
+            }
+        }
+        state.routeOptions.forEach { option ->
+            RouteOptionCard(
+                option = option,
+                selected = option.id == state.selectedRouteOption?.id,
+                onClick = { onRouteOptionSelected(option.id) },
+            )
+        }
+        Text(t.routeNote, style = MaterialTheme.typography.bodySmall, color = cs.secondary)
+
         PartLoadButton(onClick = onNext, enabled = state.canContinueRoute, modifier = Modifier.fillMaxWidth()) {
             Text(t.next)
             Spacer(Modifier.width(8.dp))
             Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(20.dp))
         }
+    }
+}
+
+@Composable
+private fun RouteOptionCard(option: RouteOption, selected: Boolean, onClick: () -> Unit) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    val trafficText = when (option.traffic) {
+        TrafficLevel.FREE_FLOW -> t.trafficFree
+        TrafficLevel.MODERATE -> t.trafficModerate
+        TrafficLevel.HEAVY -> t.trafficHeavy
+        TrafficLevel.UNKNOWN -> null
+    }
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = if (selected) cs.primaryContainer.copy(alpha = 0.18f) else cs.surfaceContainerLowest,
+        border = BorderStroke(
+            if (selected) 1.5.dp else 1.dp,
+            if (selected) cs.primary else cs.outlineVariant,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(
+                    selected = selected,
+                    onClick = onClick,
+                    colors = RadioButtonDefaults.colors(selectedColor = cs.primary),
+                )
+                Spacer(Modifier.width(4.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(formatRouteDuration(option.durationMinutes), style = MaterialTheme.typography.titleMedium)
+                        if (option.isRecommended) {
+                            Spacer(Modifier.width(8.dp))
+                            Surface(shape = RoundedCornerShape(50), color = cs.primary) {
+                                Text(
+                                    t.recommended,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        buildString {
+                            append("${option.distanceKm.toInt()} ${t.km}")
+                            if (trafficText != null) append(" • ${t.traffic}: $trafficText")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.secondary,
+                        maxLines = 1,
+                    )
+                }
+                option.estimatedCostInr?.let { cost ->
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("₹${cost.toInt()}", style = MaterialTheme.typography.titleMedium, color = cs.primary)
+                        Text(t.estimatedCost, style = MaterialTheme.typography.labelSmall, color = cs.secondary)
+                    }
+                }
+            }
+            if (option.viaCities.isNotEmpty()) {
+                Row {
+                    Icon(Icons.Filled.Route, null, tint = cs.secondary, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "${t.viaCities}: ${option.viaCities.joinToString(" → ")}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.secondary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatRouteDuration(totalMinutes: Double): String {
+    val mins = totalMinutes.toInt().coerceAtLeast(1)
+    val days = mins / 1440
+    val hours = (mins % 1440) / 60
+    val rem = mins % 60
+    return when {
+        days > 0 -> "${days}d ${hours}h"
+        hours > 0 -> "${hours}h ${rem}m"
+        else -> "${rem}m"
     }
 }
 

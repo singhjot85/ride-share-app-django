@@ -1,6 +1,14 @@
 package com.partload.driver.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.Star
@@ -24,11 +33,17 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WorkHistory
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -77,29 +92,60 @@ fun VehicleDriverCard(
 ) {
     val t = LocalStrings.current
     val cs = MaterialTheme.colorScheme
+    // Collapse toggle: minimizing this card frees vertical space so the
+    // route map below it gets more room on screen.
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    val chevronAngle by animateFloatAsState(if (expanded) 180f else 0f, tween(300), label = "infoChevron")
     AppCard(modifier) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 DriverAvatar(profile.photoPath, profile.initials, size = 58.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(t.yourself.uppercase(), style = MaterialTheme.typography.labelSmall, color = cs.primary)
-                    Text(
-                        profile.fullName.ifBlank { "${profile.firstName} ${profile.lastName}".trim() },
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            profile.fullName.ifBlank { "${profile.firstName} ${profile.lastName}".trim() },
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        VerificationStatusBadge(isVerified = isVerified)
+                    }
+                }
+                IconButton(onClick = { expanded = !expanded }) {
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown,
+                        contentDescription = if (expanded) t.collapse else t.expand,
+                        tint = cs.outline,
+                        modifier = Modifier.rotate(chevronAngle),
                     )
-                    VerificationStatusBadge(isVerified = isVerified)
                 }
             }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(tween(300)) + fadeIn(tween(300)),
+                exit = shrinkVertically(tween(300)) + fadeOut(tween(300)),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (details != null) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    DetailChip(Icons.Filled.Star, Color(0xFFFFC107), "${details.rating} ${t.rating}")
-                    DetailChip(Icons.Filled.Timeline, cs.primary, "${details.totalTrips} ${t.trips.lowercase()}")
-                    DetailChip(Icons.Filled.WorkHistory, cs.tertiary, "${details.experienceYears} ${t.years} ${t.experience.lowercase()}")
+                    if (details.rating > 0.0) {
+                        DetailChip(Icons.Filled.Star, Color(0xFFFFC107), "${details.rating} ${t.rating}")
+                    }
+                    if (details.totalTrips > 0) {
+                        DetailChip(Icons.Filled.Timeline, cs.primary, "${details.totalTrips} ${t.trips.lowercase()}")
+                    }
+                    if (details.experienceYears > 0) {
+                        DetailChip(Icons.Filled.WorkHistory, cs.tertiary, "${details.experienceYears} ${t.years} ${t.experience.lowercase()}")
+                    }
                 }
             }
             HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
@@ -121,13 +167,15 @@ fun VehicleDriverCard(
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Scale, null, tint = cs.secondary, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                "${t.capacity} ${formatKg(vehicle.capacityKg.toDouble())} ${t.kg}",
-                                style = MaterialTheme.typography.bodySmall, color = cs.secondary,
-                            )
+                        if (vehicle.capacityKg > 0) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Scale, null, tint = cs.secondary, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    "${t.capacity} ${formatKg(vehicle.capacityKg.toDouble())} ${t.kg}",
+                                    style = MaterialTheme.typography.bodySmall, color = cs.secondary,
+                                )
+                            }
                         }
                     }
                     NumberPlate(vehicle.number)
@@ -154,6 +202,8 @@ fun VehicleDriverCard(
                 }
             } else {
                 Text(t.notAdded, style = MaterialTheme.typography.bodyMedium, color = cs.secondary)
+            }
+                }
             }
         }
     }

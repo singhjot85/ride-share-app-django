@@ -12,6 +12,8 @@ from rest_framework_gis.serializers import GeoFeatureModelSerializer
 from apps.transit import (
     get_cargo_category_model,
     get_transit_address_model,
+    get_transit_cargo_model,
+    get_transit_order_model,
     get_transit_trip_model,
     get_vehicle_model,
 )
@@ -181,6 +183,89 @@ class TripSummarySerializer(serializers.ModelSerializer):
             "allows_hazardous",
         )
         read_only_fields = fields
+
+
+class MyTripSerializer(serializers.ModelSerializer):
+    """Expose the authenticated driver's own trips (all statuses) for polling."""
+
+    origin = TransitAddressSerializer(read_only=True)
+    destination = TransitAddressSerializer(read_only=True)
+    vehicle = VehicleSerializer(read_only=True)
+    orders = serializers.SerializerMethodField()
+
+    class Meta:
+        model = get_transit_trip_model()
+        fields = (
+            "id",
+            "status",
+            "origin",
+            "destination",
+            "vehicle",
+            "orders",
+            "departure_at",
+            "eta",
+            "total_weight_kg",
+            "remaining_weight_kg",
+            "price_per_kg",
+            "max_detour_km",
+            "allows_hazardous",
+            "created",
+        )
+        read_only_fields = fields
+
+    @staticmethod
+    def get_orders(obj) -> list[dict]:
+        """Orders on this trip, so one polling request returns rides + their orders."""
+        orders = obj.orders.select_related(
+            "pickup", "drop", "shipper"
+        ).prefetch_related("cargo_items__category")
+        return MyOrderSerializer(orders, many=True).data
+
+
+class OrderCargoItemSerializer(serializers.ModelSerializer):
+    """Read-only cargo line item nested in the driver's order list."""
+
+    category_name = serializers.CharField(source="category.name", read_only=True)
+
+    class Meta:
+        model = get_transit_cargo_model()
+        fields = ("id", "category_name", "description", "weight_kg", "pieces")
+        read_only_fields = fields
+
+
+class MyOrderSerializer(serializers.ModelSerializer):
+    """Orders on the authenticated driver's trips (all statuses) for polling."""
+
+    pickup = TransitAddressSerializer(read_only=True)
+    drop = TransitAddressSerializer(read_only=True)
+    shipper_name = serializers.SerializerMethodField()
+    cargo_items = OrderCargoItemSerializer(many=True, read_only=True)
+    trip_id = serializers.UUIDField(source="trip.id", read_only=True)
+
+    class Meta:
+        model = get_transit_order_model()
+        fields = (
+            "id",
+            "status",
+            "trip_id",
+            "pickup",
+            "drop",
+            "shipper_name",
+            "recipient_name",
+            "recipient_phone",
+            "total_weight_kg",
+            "price",
+            "payment_timing",
+            "cargo_items",
+            "created",
+            "request_expires_at",
+            "payment_due_at",
+        )
+        read_only_fields = fields
+
+    @staticmethod
+    def get_shipper_name(obj) -> str:
+        return obj.shipper.full_name or ""
 
 
 class TripRouteFeatureSerializer(GeoFeatureModelSerializer):

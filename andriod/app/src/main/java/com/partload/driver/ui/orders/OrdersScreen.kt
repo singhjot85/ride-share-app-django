@@ -61,23 +61,32 @@ import com.partload.driver.util.shortDate
 @Composable
 fun OrdersScreen(
     orders: List<Order>,
-    onAdvance: (String) -> Unit,
     onFindLoads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val t = LocalStrings.current
-    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 current, 1 upcoming, 2 past
+    var tab by rememberSaveable { mutableIntStateOf(1) } // 0 rejected, 1 accepted (default), 2 past
 
-    val current = orders.filter { it.isCurrent }
-    val upcoming = orders.filter { it.isUpcoming }.sortedBy { it.date }
-    val past = orders.filter { it.isPast }.sortedByDescending { it.date }
+    fun isAccepted(o: Order): Boolean =
+        if (o.status.isNotBlank()) o.status in setOf("accepted", "picked_up")
+        else !o.isPast && o.stage != OrderStage.REQUESTED
+
+    fun isRejected(o: Order): Boolean = o.status == "rejected" || o.stage == OrderStage.REJECTED
+
+    fun isPast(o: Order): Boolean =
+        if (o.status.isNotBlank()) o.status in setOf("delivered", "cancelled", "expired", "bounced")
+        else o.isPast
+
+    val accepted = orders.filter(::isAccepted).sortedBy { it.date }
+    val rejected = orders.filter(::isRejected).sortedByDescending { it.date }
+    val past = orders.filter(::isPast).sortedByDescending { it.date }
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         PillTabs(
-            labels = listOf(t.current, t.upcoming, t.past),
+            labels = listOf(t.rejected, t.accepted, t.past),
             selected = tab,
             onSelect = { tab = it },
-            badges = listOf(current.size, upcoming.size, 0),
+            badges = listOf(rejected.size, accepted.size, past.size),
         )
         Spacer(Modifier.height(12.dp))
 
@@ -91,11 +100,11 @@ fun OrdersScreen(
             label = "ordersTab",
             modifier = Modifier.weight(1f),
         ) { page ->
-            val list = when (page) { 0 -> current; 1 -> upcoming; else -> past }
+            val list = when (page) { 0 -> rejected; 1 -> accepted; else -> past }
             if (list.isEmpty()) {
                 EmptyOrders(
-                    message = when (page) { 0 -> t.noCurrent; 1 -> t.noUpcoming; else -> t.noPast },
-                    showAction = page != 2,
+                    message = when (page) { 0 -> t.noPast; 1 -> t.noCurrent; else -> t.noPast },
+                    showAction = page == 1,
                     onAction = onFindLoads,
                 )
             } else {
@@ -105,8 +114,12 @@ fun OrdersScreen(
                 ) {
                     list.forEach { order ->
                         when (page) {
-                            0 -> CurrentOrderCard(order, onAdvance = { onAdvance(order.id) })
-                            1 -> UpcomingOrderCard(order)
+                            0 -> RejectedOrderCard(order)
+                            1 -> if (order.stage == OrderStage.ON_THE_WAY) {
+                                CurrentOrderCard(order)
+                            } else {
+                                UpcomingOrderCard(order)
+                            }
                             else -> PastOrderCard(order)
                         }
                     }
@@ -142,7 +155,7 @@ private fun EmptyOrders(message: String, showAction: Boolean, onAction: () -> Un
 // ───────────── Current order: animated truck + step tracker + big button ─────────────
 
 @Composable
-private fun CurrentOrderCard(order: Order, onAdvance: () -> Unit) {
+private fun CurrentOrderCard(order: Order) {
     val t = LocalStrings.current
     val cs = MaterialTheme.colorScheme
     val stage = order.stage
@@ -164,22 +177,7 @@ private fun CurrentOrderCard(order: Order, onAdvance: () -> Unit) {
             StageTracker(stage, t)
             OrderFacts(order, t)
 
-            val label = when (stage) {
-                OrderStage.GOING_TO_PICKUP -> t.btnReachedPickup
-                OrderStage.LOADING -> t.btnCargoLoaded
-                OrderStage.ON_THE_WAY -> t.btnDelivered
-                else -> null
-            }
-            if (label != null) {
-                PartLoadButton(onClick = onAdvance, modifier = Modifier.fillMaxWidth()) {
-                    Icon(
-                        if (stage == OrderStage.ON_THE_WAY) Icons.Filled.CheckCircle else Icons.AutoMirrored.Filled.ArrowForward,
-                        null,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(label)
-                }
-            }
+
         }
     }
 }
@@ -210,6 +208,7 @@ private fun StageTracker(stage: OrderStage, t: Strings) {
     val labels = listOf(t.stage1, t.stage2, t.stage3, t.stage4)
     // Map OrderStage -> index of the step the driver is working on now.
     val active = when (stage) {
+        OrderStage.REQUESTED, OrderStage.REJECTED -> -1
         OrderStage.UPCOMING -> -1
         OrderStage.GOING_TO_PICKUP -> 0
         OrderStage.LOADING -> 1
@@ -279,6 +278,25 @@ private fun Fact(icon: androidx.compose.ui.graphics.vector.ImageVector, label: S
         Spacer(Modifier.height(4.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = cs.outline)
         Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun RejectedOrderCard(order: Order) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    AppCard {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            RouteTitle(order)
+            Text(
+                "${order.cargo}  •  ${order.weightKg} ${t.kg}  •  ${formatRupees(order.fareRupees)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = cs.secondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(t.rejected, style = MaterialTheme.typography.labelMedium, color = cs.error)
+        }
     }
 }
 

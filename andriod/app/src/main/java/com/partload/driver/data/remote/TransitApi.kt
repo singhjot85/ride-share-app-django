@@ -15,6 +15,12 @@ object TransitPaths {
     const val ADDRESSES = "/api/transit/v1/addresses/"
     const val TRIPS = "/api/transit/v1/trips/"
     const val TRIP_CANCEL = "/api/transit/v1/trips/{id}/cancel/"
+
+    /** Driver-scoped published rides (protected mount, polled by the app). */
+    const val MY_TRIPS = "/api/protected/transit/v1/trips/mine/"
+
+    const val ORDER_ACCEPT = "/api/transit/v1/orders/{id}/accept/"
+    const val ORDER_REJECT = "/api/transit/v1/orders/{id}/reject/"
 }
 
 @Serializable
@@ -73,6 +79,23 @@ interface TransitApi {
     suspend fun createTrip(
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: TripCreateRequest,
+    ): Response<ResponseBody>
+
+    @GET(TransitPaths.MY_TRIPS)
+    suspend fun myTrips(): Response<ResponseBody>
+
+    @POST(TransitPaths.ORDER_ACCEPT)
+    suspend fun acceptOrder(
+        @Path("id") orderId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: TripActionRequest,
+    ): Response<ResponseBody>
+
+    @POST(TransitPaths.ORDER_REJECT)
+    suspend fun rejectOrder(
+        @Path("id") orderId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: TripActionRequest,
     ): Response<ResponseBody>
 
     @POST(TransitPaths.TRIP_CANCEL)

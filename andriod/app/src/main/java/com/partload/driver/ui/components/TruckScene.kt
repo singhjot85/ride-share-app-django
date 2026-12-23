@@ -42,12 +42,6 @@ import kotlin.math.sin
 /** What the truck scene should show. */
 sealed interface TruckSceneMode {
     /**
-     * Landing-page loop: truck arrives -> boxes are loaded -> drives to the destination ->
-     * boxes are unloaded -> tick appears -> truck leaves -> repeat.
-     */
-    data class DemoLoop(val durationMs: Int = 11_000) : TruckSceneMode
-
-    /**
      * A real trip. [progress] 0..1 is how far the truck is between source and destination.
      * Later you can feed live GPS progress here.
      */
@@ -98,7 +92,6 @@ fun TruckScene(
         smoke = cs.onSurface.copy(alpha = 0.35f),
     )
 
-    val loopMs = (mode as? TruckSceneMode.DemoLoop)?.durationMs ?: 11_000
     val transition = rememberInfiniteTransition(label = "truckScene")
     // fx: fast 0..1 cycle used for wheels, smoke, road dashes, pulses
     val fx = transition.animateFloat(
@@ -107,15 +100,7 @@ fun TruckScene(
         animationSpec = infiniteRepeatable(tween(650, easing = LinearEasing), RepeatMode.Restart),
         label = "fx",
     )
-    // loop: slow 0..1 cycle for the demo story
-    val loop = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(loopMs, easing = LinearEasing), RepeatMode.Restart),
-        label = "loop",
-    )
-
-    val trip = mode as? TruckSceneMode.Trip
+    val trip = mode as TruckSceneMode.Trip
     val progress = animateFloatAsState(trip?.progress ?: 0f, tween(1400), label = "progress")
     val loadAnim = animateFloatAsState(
         if (trip != null && (trip.cargoOnBoard || trip.delivered)) 1f else 0f, tween(1100), label = "load",
@@ -130,18 +115,14 @@ fun TruckScene(
             val startX = size.width * 0.25f - truckW / 2f
             val endX = size.width * 0.75f - truckW / 2f
 
-            val state = if (trip == null) {
-                demoState(loop.value, startX, endX, size.width, truckW)
-            } else {
-                SceneState(
-                    x = startX + (endX - startX) * progress.value.coerceIn(0f, 1f),
-                    moving = trip.driving,
-                    load = loadAnim.value,
-                    unload = unloadAnim.value,
-                    check = checkAnim.value,
-                    pulseSource = trip.pulseSource,
-                )
-            }
+            val state = SceneState(
+                x = startX + (endX - startX) * progress.value.coerceIn(0f, 1f),
+                moving = trip.driving,
+                load = loadAnim.value,
+                unload = unloadAnim.value,
+                check = checkAnim.value,
+                pulseSource = trip.pulseSource,
+            )
             drawScene(colors, state, fx.value, u, startX, endX, truckW)
         }
 
@@ -198,19 +179,6 @@ private fun smooth(x: Float): Float {
 }
 
 private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
-
-private fun demoState(t: Float, startX: Float, endX: Float, width: Float, truckW: Float): SceneState = when {
-    t < 0.08f -> SceneState(mix(-truckW, startX, smooth(t / 0.08f)), true, 0f, 0f, 0f, false)
-    t < 0.30f -> SceneState(startX, false, (t - 0.08f) / 0.22f, 0f, 0f, false)
-    t < 0.70f -> SceneState(mix(startX, endX, smooth((t - 0.30f) / 0.40f)), true, 1f, 0f, 0f, false)
-    t < 0.86f -> SceneState(endX, false, 1f, (t - 0.70f) / 0.16f, smooth((t - 0.74f) / 0.08f), false)
-    else -> SceneState(
-        x = mix(endX, width + 10f, smooth((t - 0.86f) / 0.14f)),
-        moving = true, load = 1f, unload = 1f,
-        check = 1f - ((t - 0.86f) / 0.07f).coerceIn(0f, 1f),
-        pulseSource = false,
-    )
-}
 
 /** Each of the 5 boxes gets its own slice of the 0..1 range so they drop one after another. */
 private fun boxStep(v: Float, index: Int): Float = ((v - index * 0.15f) / 0.4f).coerceIn(0f, 1f)

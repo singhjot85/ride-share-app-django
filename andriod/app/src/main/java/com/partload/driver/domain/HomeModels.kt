@@ -10,6 +10,8 @@ enum class OrderStage(val step: Int) {
     LOADING(2),         // at pickup, cargo being loaded
     ON_THE_WAY(3),      // driving to the destination
     DELIVERED(4),       // done -> "Past"
+    REQUESTED(5),       // shipper created it, driver has not responded yet
+    REJECTED(6),        // driver rejected (or cancelled/expired/bounced)
 }
 
 data class Order(
@@ -22,6 +24,10 @@ data class Order(
     val fareRupees: Int,
     val date: LocalDate,
     val stage: OrderStage,
+    val status: String = "",
+    val tripId: String = "",
+    val shipperName: String = "",
+    val recipientName: String = "",
 ) {
     val isCurrent: Boolean get() = stage != OrderStage.UPCOMING && stage != OrderStage.DELIVERED
     val isUpcoming: Boolean get() = stage == OrderStage.UPCOMING
@@ -64,6 +70,25 @@ data class PublishedRide(
     val maxDetourKm: Int,
     val allowsHazardous: Boolean,
     val status: String = "open",
+)
+
+enum class TrafficLevel { UNKNOWN, FREE_FLOW, MODERATE, HEAVY }
+
+/**
+ * One selectable route between source and destination, as sent by the
+ * backend route service (time, expense, traffic, cities in between).
+ * Until that endpoint exists the app derives a single straight-line
+ * estimate locally; [geometry] is then empty (draw a straight line).
+ */
+data class RouteOption(
+    val id: String,
+    val distanceKm: Double,
+    val durationMinutes: Double,
+    val estimatedCostInr: Double? = null,
+    val traffic: TrafficLevel = TrafficLevel.UNKNOWN,
+    val viaCities: List<String> = emptyList(),
+    val isRecommended: Boolean = false,
+    val geometry: List<Pair<Double, Double>> = emptyList(),
 )
 
 enum class AppLanguage(val code: String, val nativeName: String) {

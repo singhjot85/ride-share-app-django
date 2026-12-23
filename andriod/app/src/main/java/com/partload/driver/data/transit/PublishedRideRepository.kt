@@ -46,6 +46,11 @@ class PublishedRideRepository @Inject constructor(
         upsert(ride)
     }
 
+    /** Replace the locally saved list with the backend's authoritative list. */
+    fun replaceAll(rides: List<PublishedRide>) {
+        persist(sorted(rides))
+    }
+
     fun replace(oldTripId: String, ride: PublishedRide) {
         _rides.value = _rides.value.filter { it.tripId != oldTripId } + ride
         persist(sorted(_rides.value))

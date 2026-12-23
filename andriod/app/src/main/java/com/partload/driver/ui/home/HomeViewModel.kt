@@ -4,8 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.partload.driver.data.documents.DocumentRepository
 import com.partload.driver.data.documents.VerificationStatus
+import com.partload.driver.data.documents.driverDetailsFromDocuments
+import com.partload.driver.data.documents.vehicleInfoFromDocuments
 import com.partload.driver.data.documents.withDocuments
-import com.partload.driver.data.home.HomeRepository
 import com.partload.driver.data.repository.LocationRepository
 import com.partload.driver.data.transit.BackendVehicle
 import com.partload.driver.data.transit.PublishTripRequest
@@ -15,13 +16,16 @@ import com.partload.driver.data.transit.TripFailure
 import com.partload.driver.data.transit.TripRepository
 import com.partload.driver.domain.DriverDetails
 import com.partload.driver.domain.DriverProfile
+import com.partload.driver.domain.Order
 import com.partload.driver.domain.Place
 import com.partload.driver.domain.ProfileRepository
 import com.partload.driver.domain.PublishedRide
+import com.partload.driver.domain.RouteOption
 import com.partload.driver.domain.VehicleInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +38,7 @@ import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 private const val PENDING_POLL_MS = 15_000L
+private const val PUBLISHED_RIDES_POLL_MS = 30_000L
 
 enum class PublishPhase { IDLE, PUBLISHING, SUCCESS, ERROR }
 
@@ -47,7 +52,9 @@ data class HomeUiState(
     val profile: DriverProfile = DriverProfile(firstName = "Driver", lastName = "", photoPath = null, isVerified = false),
     val vehicle: VehicleInfo? = null,
     val details: DriverDetails? = null,
-    val orders: List<com.partload.driver.domain.Order> = emptyList(),
+    val orders: List<Order> = emptyList(),
+    val ordersRefreshing: Boolean = false,
+    val orderActionId: String? = null,
     val source: Place? = null,
     val destination: Place? = null,
     val vehicles: List<BackendVehicle> = emptyList(),
@@ -68,10 +75,17 @@ data class HomeUiState(
     val rideStep: RideStep = RideStep.ROUTE,
     val editingTripId: String? = null,
     val publishedRides: List<PublishedRide> = emptyList(),
+    val publishedRidesRefreshing: Boolean = false,
+    val publishedRidesRefreshFailed: Boolean = false,
     val deletingTripId: String? = null,
     val publishedError: TripFailure? = null,
     val publishedErrorMessage: String? = null,
+    val routeOptions: List<RouteOption> = emptyList(),
+    val selectedRouteId: String? = null,
+    val routeOptionsLoading: Boolean = false,
 ) {
+    val selectedRouteOption: RouteOption?
+        get() = routeOptions.firstOrNull { it.id == selectedRouteId } ?: routeOptions.firstOrNull()
     val isVerified: Boolean get() = verificationStatus == VerificationStatus.VERIFIED
     val canContinueRoute: Boolean
         get() = source != null && destination != null && source != destination
@@ -117,6 +131,9 @@ private data class RideDraft(
     val deletingTripId: String? = null,
     val publishedError: TripFailure? = null,
     val publishedErrorMessage: String? = null,
+    val routeOptions: List<RouteOption> = emptyList(),
+    val selectedRouteId: String? = null,
+    val routeOptionsLoading: Boolean = false,
 ) {
     fun clearedResult() = copy(publishPhase = PublishPhase.IDLE, publishedTripId = null, publishError = null, publishErrorMessage = null)
 }
@@ -124,7 +141,6 @@ private data class RideDraft(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val documents: DocumentRepository,
-    private val home: HomeRepository,
     private val profiles: ProfileRepository,
     private val locations: LocationRepository,
     private val trips: TripRepository,
@@ -137,6 +153,12 @@ class HomeViewModel @Inject constructor(
     private val _allPlaces = MutableStateFlow<List<Place>>(emptyList())
     val allPlaces: StateFlow<List<Place>> = _allPlaces.asStateFlow()
 
+    private val _publishedRidesRefreshing = MutableStateFlow(false)
+    private val _publishedRidesRefreshFailed = MutableStateFlow(false)
+
+    private val _driverOrders = MutableStateFlow<List<Order>>(emptyList())
+    private val _orderActionId = MutableStateFlow<String?>(null)
+
     private val documentState = combine(documents.verificationStatus, documents.records) { status, records ->
         status to records
     }
@@ -145,14 +167,14 @@ class HomeViewModel @Inject constructor(
         documentState,
         profiles.profile,
         profiles.vehicle,
-        home.orders,
-        home.driverDetails,
+        _driverOrders,
+        flowOf<DriverDetails?>(null),
     ) { (status, records), profile, vehicle, orders, details ->
         HomeUiState(
             verificationStatus = status,
             profile = profile ?: HomeUiState().profile,
-            vehicle = vehicle?.withDocuments(records),
-            details = details?.withDocuments(records),
+            vehicle = vehicle?.withDocuments(records) ?: vehicleInfoFromDocuments(records),
+            details = details?.withDocuments(records) ?: driverDetailsFromDocuments(records),
             orders = orders,
         )
     }
@@ -187,10 +209,38 @@ class HomeViewModel @Inject constructor(
                 deletingTripId = d.deletingTripId,
                 publishedError = d.publishedError,
                 publishedErrorMessage = d.publishedErrorMessage,
+                routeOptions = d.routeOptions,
+                selectedRouteId = d.selectedRouteId,
+                routeOptionsLoading = d.routeOptionsLoading,
             )
         },
-        publishedRideStore.rides,
-    ) { merged, rides -> merged.copy(publishedRides = rides) }
+        combine(
+            combine(
+                publishedRideStore.rides,
+                _publishedRidesRefreshing,
+                _publishedRidesRefreshFailed,
+            ) { rides, refreshing, failed -> Triple(rides, refreshing, failed) },
+            combine(
+                _publishedRidesRefreshing,
+                _orderActionId,
+            ) { refreshing, actionId -> refreshing to actionId },
+        ) { ridesMeta, ordersMeta ->
+            val (rides, refreshing, failed) = ridesMeta
+            val (ordersRefreshing, orderActionId) = ordersMeta
+            ridesMeta.let { rides }
+            Triple(rides, refreshing, failed) to (ordersRefreshing to orderActionId)
+        },
+    ) { merged, (ridesMeta, ordersMeta) ->
+        val (rides, refreshing, failed) = ridesMeta
+        val (ordersRefreshing, orderActionId) = ordersMeta
+        merged.copy(
+            publishedRides = rides,
+            publishedRidesRefreshing = refreshing,
+            publishedRidesRefreshFailed = failed,
+            ordersRefreshing = ordersRefreshing,
+            orderActionId = orderActionId,
+        )
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     init {
@@ -204,6 +254,53 @@ class HomeViewModel @Inject constructor(
                     documents.refreshStatus()
                 }
             }
+        }
+        refreshPublishedRides(silent = true)
+        viewModelScope.launch {
+            while (true) {
+                delay(PUBLISHED_RIDES_POLL_MS)
+                refreshPublishedRides(silent = true)
+            }
+        }
+    }
+
+    /** Orders ride along with the rides snapshot (single polling request). */
+    fun refreshDriverOrders(silent: Boolean = false) = refreshPublishedRides(silent)
+
+    fun acceptOrder(orderId: String) = runOrderAction(orderId) { trips.acceptOrder(orderId) }
+
+    fun rejectOrder(orderId: String) = runOrderAction(orderId) { trips.rejectOrder(orderId) }
+
+    private fun runOrderAction(orderId: String, call: suspend () -> Result<Unit>) {
+        if (_orderActionId.value != null) return
+        _orderActionId.value = orderId
+        viewModelScope.launch {
+            call()
+            _orderActionId.value = null
+            refreshDriverOrders(silent = true)
+        }
+    }
+
+    /**
+     * Fetch the driver's snapshot from the backend in ONE request: trips
+     * with each trip's orders nested inside (source of truth). Manual
+     * refreshes surface failures; background polls keep the last known
+     * data silently.
+     */
+    fun refreshPublishedRides(silent: Boolean = false) {
+        if (_publishedRidesRefreshing.value) return
+        _publishedRidesRefreshing.value = true
+        viewModelScope.launch {
+            trips.driverSnapshot()
+                .onSuccess { snapshot ->
+                    publishedRideStore.replaceAll(snapshot.rides)
+                    _driverOrders.value = snapshot.orders
+                    _publishedRidesRefreshFailed.value = false
+                }
+                .onFailure {
+                    if (!silent) _publishedRidesRefreshFailed.value = true
+                }
+            _publishedRidesRefreshing.value = false
         }
     }
 
@@ -222,9 +319,58 @@ class HomeViewModel @Inject constructor(
         _vehiclesLoading.value = false
     }
 
-    fun setSource(place: Place) = draft.update { it.copy(source = place).clearedResult() }
-    fun setDestination(place: Place) = draft.update { it.copy(destination = place).clearedResult() }
-    fun swapPlaces() = draft.update { it.copy(source = it.destination, destination = it.source).clearedResult() }
+    fun setSource(place: Place) {
+        draft.update { it.copy(source = place).clearedResult() }
+        refreshRouteOptions()
+    }
+
+    fun setDestination(place: Place) {
+        draft.update { it.copy(destination = place).clearedResult() }
+        refreshRouteOptions()
+    }
+
+    fun swapPlaces() {
+        draft.update { it.copy(source = it.destination, destination = it.source).clearedResult() }
+        refreshRouteOptions()
+    }
+
+    fun selectRouteOption(id: String) {
+        if (draft.value.routeOptions.any { it.id == id }) {
+            draft.update { it.copy(selectedRouteId = id) }
+        }
+    }
+
+    private fun refreshRouteOptions() {
+        val origin = draft.value.source
+        val destination = draft.value.destination
+        if (origin == null || destination == null || origin == destination) {
+            draft.update { it.copy(routeOptions = emptyList(), selectedRouteId = null, routeOptionsLoading = false) }
+            return
+        }
+        draft.update { it.copy(routeOptionsLoading = true) }
+        viewModelScope.launch {
+            trips.routeOptions(origin, destination)
+                .onSuccess { options ->
+                    if (draft.value.source == origin && draft.value.destination == destination) {
+                        val keep = draft.value.selectedRouteId
+                        draft.update {
+                            it.copy(
+                                routeOptions = options,
+                                selectedRouteId = options.firstOrNull { o -> o.id == keep }?.id
+                                    ?: options.firstOrNull { o -> o.isRecommended }?.id
+                                    ?: options.firstOrNull()?.id,
+                                routeOptionsLoading = false,
+                            )
+                        }
+                    }
+                }
+                .onFailure {
+                    if (draft.value.source == origin && draft.value.destination == destination) {
+                        draft.update { it.copy(routeOptionsLoading = false) }
+                    }
+                }
+        }
+    }
     fun setVehicle(id: String) = draft.update { it.copy(selectedVehicleId = id) }
     fun setRemainingLoadKg(value: String) = draft.update { it.copy(remainingLoadKg = value.filterDecimal()) }
     fun setPricePerKg(value: String) = draft.update { it.copy(pricePerKg = value.filterDecimal()) }
@@ -278,6 +424,7 @@ class HomeViewModel @Inject constructor(
             rideStep = RideStep.ROUTE,
             editingTripId = ride.tripId,
         )
+        refreshRouteOptions()
     }
 
     fun cancelEditing() {
@@ -338,6 +485,7 @@ class HomeViewModel @Inject constructor(
                 )
             )
             result.onSuccess { tripId ->
+                refreshPublishedRides(silent = true)
                 val ride = PublishedRide(
                     tripId = tripId,
                     source = origin,
@@ -378,12 +526,6 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
-
-    fun advanceOrder(orderId: String) {
-        viewModelScope.launch { home.advanceOrder(orderId) }
-    }
-
-    fun debugSetStatus(status: VerificationStatus) = documents.debugSetStatus(status)
 
     private fun String.filterDecimal(): String {
         val cleaned = filter { it.isDigit() || it == '.' }

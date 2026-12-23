@@ -19,14 +19,19 @@ data class VehicleInfo(
     val number: String,
     val type: String,
     val capacityKg: Int,
-    val rcExpiry: LocalDate,
-    val pucExpiry: LocalDate,          // pollution certificate
+    val rcExpiry: LocalDate?,
+    val pucExpiry: LocalDate?,         // pollution certificate
     val insuranceExpiry: LocalDate?,
     val fitnessExpiry: LocalDate?,
     val permitExpiry: LocalDate?,
 )
 
-data class Place(val city: String, val state: String) {
+data class Place(
+    val city: String,
+    val state: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+) {
     val label: String get() = "$city, $state"
 }
 

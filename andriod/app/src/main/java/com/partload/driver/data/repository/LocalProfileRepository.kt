@@ -14,12 +14,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class FakeProfileRepository @Inject constructor(
+class LocalProfileRepository @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ProfileRepository {
 
@@ -29,8 +28,8 @@ class FakeProfileRepository @Inject constructor(
     private val _profile = MutableStateFlow(loadSaved())
     override val profile: StateFlow<DriverProfile?> = _profile.asStateFlow()
 
-    // DEMO DATA: remove once the vehicle documents screen calls saveVehicle() with real values.
-    private val _vehicle = MutableStateFlow<VehicleInfo?>(demoVehicle())
+    // No vehicle until the driver saves one (documents flow); no seed data.
+    private val _vehicle = MutableStateFlow<VehicleInfo?>(null)
     override val vehicle: StateFlow<VehicleInfo?> = _vehicle.asStateFlow()
 
     private fun loadSaved(): DriverProfile? {
@@ -66,19 +65,5 @@ class FakeProfileRepository @Inject constructor(
             photoFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
             photoFile.absolutePath
         }.getOrNull()
-    }
-
-    private fun demoVehicle(): VehicleInfo {
-        val today = LocalDate.now()
-        return VehicleInfo(
-            number = "MH 12 RN 8492",
-            type = "Tata Prima 3530.K",
-            capacityKg = 1200,
-            rcExpiry = today.plusYears(2),
-            pucExpiry = today.plusDays(20),     // shows "expires soon"
-            insuranceExpiry = today.plusMonths(7),
-            fitnessExpiry = today.plusYears(1),
-            permitExpiry = today.minusDays(5),  // shows "expired"
-        )
     }
 }

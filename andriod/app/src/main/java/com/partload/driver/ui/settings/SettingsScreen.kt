@@ -46,10 +46,8 @@ import com.partload.driver.ui.i18n.LocalStrings
 fun SettingsScreen(
     language: AppLanguage,
     theme: AppTheme,
-    verificationStatus: VerificationStatus?,
     onLanguage: (AppLanguage) -> Unit,
     onTheme: (AppTheme) -> Unit,
-    onDebugStatus: (VerificationStatus) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val t = LocalStrings.current
@@ -74,25 +72,6 @@ fun SettingsScreen(
         ChoiceCard(t.themeLight, theme == AppTheme.LIGHT, { onTheme(AppTheme.LIGHT) }, Icons.Filled.LightMode)
         ChoiceCard(t.themeDark, theme == AppTheme.DARK, { onTheme(AppTheme.DARK) }, Icons.Filled.DarkMode)
 
-        // Only in debug builds: stands in for the verification team until the admin panel/backend exists.
-        if (BuildConfig.DEBUG) {
-            Spacer(Modifier.size(8.dp))
-            SectionTitle(t.demoControls, t.demoHint)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    VerificationStatus.NOT_SUBMITTED to t.setNotSubmitted,
-                    VerificationStatus.PENDING to t.setPending,
-                    VerificationStatus.VERIFIED to t.setVerified,
-                    VerificationStatus.REJECTED to t.setRejected,
-                ).forEach { (status, label) ->
-                    FilterChip(
-                        selected = verificationStatus == status,
-                        onClick = { onDebugStatus(status) },
-                        label = { Text(label) },
-                    )
-                }
-            }
-        }
         Spacer(Modifier.size(16.dp))
     }
 }

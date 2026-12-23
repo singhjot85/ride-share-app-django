@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -24,10 +25,15 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,6 +45,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,12 +66,13 @@ import com.partload.driver.ui.home.PublishedRidesScreen
 import com.partload.driver.ui.i18n.LocalStrings
 import com.partload.driver.ui.info.InfoScreen
 import com.partload.driver.ui.orders.OrdersScreen
+import com.partload.driver.ui.orders.RequestedOrdersScreen
 import com.partload.driver.ui.settings.AppSettingsViewModel
 import com.partload.driver.ui.settings.SettingsScreen
 import com.partload.driver.data.documents.VerificationStatus
 import kotlinx.coroutines.launch
 
-enum class Section { HOME, PUBLISHED, ORDERS, INFO, SETTINGS }
+enum class Section { HOME, PUBLISHED, ORDERS, INBOX, INFO, SETTINGS }
 
 /** The app after login: sidebar (HOME / ORDERS / INFO / SETTINGS / LOGOUT) + the selected screen. */
 @Composable
@@ -101,6 +109,7 @@ fun MainScreen(
             Section.HOME -> t.home
             Section.PUBLISHED -> t.publishedRides
             Section.ORDERS -> t.orders
+            Section.INBOX -> t.inbox
             Section.INFO -> t.info
             Section.SETTINGS -> t.settings
         }
@@ -116,9 +125,18 @@ fun MainScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     DriverAvatar(state.profile.photoPath, state.profile.initials, size = 64.dp)
-                    Text(state.profile.fullName, style = MaterialTheme.typography.headlineSmall)
-                    state.verificationStatus?.let {
-                        VerificationStatusBadge(isVerified = it == VerificationStatus.VERIFIED)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            state.profile.fullName,
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        state.verificationStatus?.let {
+                            Spacer(Modifier.width(6.dp))
+                            VerificationStatusBadge(isVerified = it == VerificationStatus.VERIFIED)
+                        }
                     }
                 }
                 HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
@@ -181,11 +199,33 @@ fun MainScreen(
                         label = "title",
                     ) { s -> Text(titleFor(s), style = MaterialTheme.typography.headlineMedium) }
                 }
-                state.verificationStatus?.let {
-                    VerificationStatusBadge(
-                        isVerified = it == VerificationStatus.VERIFIED,
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
+                if (section == Section.PUBLISHED) {
+                    if (state.publishedRidesRefreshing) {
+                        Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = cs.primary)
+                        }
+                    } else {
+                        IconButton(onClick = { viewModel.refreshPublishedRides() }) {
+                            Icon(
+                                Icons.Outlined.Refresh,
+                                contentDescription = t.refresh,
+                                tint = cs.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+                val requestedCount = state.orders.count { it.status == "requested" }
+                BadgedBox(
+                    badge = {
+                        if (requestedCount > 0) {
+                            Badge { Text(requestedCount.toString()) }
+                        }
+                    },
+                ) {
+                    IconButton(onClick = { go(Section.INBOX) }) {
+                        Icon(Icons.Filled.Mail, contentDescription = t.inbox)
+                    }
                 }
             }
 
@@ -213,6 +253,7 @@ fun MainScreen(
                             onPublishRide = viewModel::publishRide,
                             onDismissPublishResult = viewModel::dismissPublishResult,
                             onNextToSummary = viewModel::nextToSummary,
+                            onRouteOptionSelected = viewModel::selectRouteOption,
                             onBackToRoute = viewModel::backToRoute,
                             onNextToDetails = viewModel::nextToDetails,
                             onBackToSummary = viewModel::backToSummary,
@@ -230,20 +271,25 @@ fun MainScreen(
                             deletingTripId = state.deletingTripId,
                             error = state.publishedError,
                             errorMessage = state.publishedErrorMessage,
-                            onEdit = { ride ->
-                                viewModel.editPublishedRide(ride)
-                                go(Section.HOME)
-                            },
                             onDelete = viewModel::deletePublishedRide,
                             onPublishNew = {
                                 viewModel.startNewRide()
                                 go(Section.HOME)
                             },
                             onDismissError = viewModel::dismissPublishedError,
+                            refreshFailed = state.publishedRidesRefreshFailed,
+                        )
+                        Section.INBOX -> RequestedOrdersScreen(
+                            orders = state.orders.filter { it.status == "requested" },
+                            refreshing = state.ordersRefreshing,
+                            actionInProgressId = state.orderActionId,
+                            onRefresh = { viewModel.refreshDriverOrders() },
+                            onAccept = viewModel::acceptOrder,
+                            onReject = viewModel::rejectOrder,
+                            onBack = { go(Section.HOME) },
                         )
                         Section.ORDERS -> OrdersScreen(
                             orders = state.orders,
-                            onAdvance = viewModel::advanceOrder,
                             onFindLoads = { go(Section.HOME) },
                         )
                         Section.INFO -> InfoScreen(
@@ -255,10 +301,8 @@ fun MainScreen(
                         Section.SETTINGS -> SettingsScreen(
                             language = language,
                             theme = theme,
-                            verificationStatus = state.verificationStatus,
                             onLanguage = settingsViewModel::setLanguage,
                             onTheme = settingsViewModel::setTheme,
-                            onDebugStatus = viewModel::debugSetStatus,
                         )
                     }
                 }

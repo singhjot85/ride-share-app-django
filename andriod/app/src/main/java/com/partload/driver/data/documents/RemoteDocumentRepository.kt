@@ -121,10 +121,6 @@ class RemoteDocumentRepository @Inject constructor(
         }
     }
 
-    override fun debugSetStatus(status: VerificationStatus) {
-        _status.value = status
-    }
-
     // ---- Upload ----
 
     /**

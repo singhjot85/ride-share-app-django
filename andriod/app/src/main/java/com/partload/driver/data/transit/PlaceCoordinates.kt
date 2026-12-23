@@ -1,5 +1,7 @@
 package com.partload.driver.data.transit
 
+import com.partload.driver.domain.Place
+
 data class GeoPoint(val latitude: Double, val longitude: Double, val postalCode: String)
 
 object PlaceCoordinates {
@@ -322,6 +324,14 @@ object PlaceCoordinates {
     }
 
     fun mapZoom(city: String, state: String): Double = if (hasExactCity(city, state)) 9.0 else 6.0
+
+    /** Coordinates for a place, preferring a user-dragged pin when present. */
+    fun coordsFor(place: Place): GeoPoint {
+        val base = forPlace(place.city, place.state)
+        val lat = place.latitude
+        val lng = place.longitude
+        return if (lat != null && lng != null) GeoPoint(lat, lng, base.postalCode) else base
+    }
 
     fun forPlace(city: String, state: String): GeoPoint {
         val cityKey = city.trim().lowercase()

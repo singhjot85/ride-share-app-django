@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.SafetyCheck
 import androidx.compose.material.icons.filled.TripOrigin
@@ -43,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +58,7 @@ import com.partload.driver.data.transit.TripFailure
 import com.partload.driver.domain.PublishedRide
 import com.partload.driver.ui.components.AppCard
 import com.partload.driver.ui.components.PartLoadButton
+import com.partload.driver.ui.components.PillTabs
 import com.partload.driver.ui.components.StatusChip
 import com.partload.driver.ui.i18n.LocalStrings
 import com.partload.driver.ui.i18n.Strings
@@ -68,10 +71,10 @@ fun PublishedRidesScreen(
     deletingTripId: String?,
     error: TripFailure?,
     errorMessage: String?,
-    onEdit: (PublishedRide) -> Unit,
     onDelete: (PublishedRide) -> Unit,
     onPublishNew: () -> Unit,
     onDismissError: () -> Unit,
+    refreshFailed: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val t = LocalStrings.current
@@ -81,6 +84,12 @@ fun PublishedRidesScreen(
     val reviewRide = rides.firstOrNull { it.tripId == reviewTripId }
     val deleteRide = rides.firstOrNull { it.tripId == deleteTripId }
 
+    var tab by rememberSaveable { mutableIntStateOf(1) } // 0 cancelled, 1 current (default), 2 past
+    val cancelledRides = rides.filter { it.status == "cancelled" }
+    val currentRides = rides.filter { it.status == "open" || it.status == "in_transit" || it.status.isBlank() }
+    val pastRides = rides.filter { it.status == "completed" }
+    val tabRides = when (tab) { 0 -> cancelledRides; 1 -> currentRides; else -> pastRides }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -88,6 +97,31 @@ fun PublishedRidesScreen(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        PillTabs(
+            labels = listOf(t.cancelledTrips, t.currentTrips, t.pastTrips),
+            selected = tab,
+            onSelect = { tab = it },
+            badges = listOf(cancelledRides.size, currentRides.size, pastRides.size),
+        )
+
+        if (refreshFailed) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(cs.error.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Error, null, tint = cs.error, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    t.errNetworkPublish,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
         if (error != null) {
             Row(
                 modifier = Modifier
@@ -109,7 +143,7 @@ fun PublishedRidesScreen(
             }
         }
 
-        if (rides.isEmpty()) {
+        if (tabRides.isEmpty()) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -121,18 +155,25 @@ fun PublishedRidesScreen(
                 ) {
                     Icon(Icons.Filled.Route, null, tint = cs.outline, modifier = Modifier.size(44.dp))
                 }
-                Text(t.noPublishedRides, style = MaterialTheme.typography.titleLarge, color = cs.onSurface)
-                Text(t.noPublishedRidesHint, style = MaterialTheme.typography.bodyMedium, color = cs.secondary)
+                Text(
+                    if (rides.isEmpty()) t.noPublishedRides
+                    else when (tab) { 0 -> t.cancelledTrips; 1 -> t.currentTrips; else -> t.pastTrips },
+                    style = MaterialTheme.typography.titleLarge, color = cs.onSurface,
+                )
+                if (rides.isEmpty()) {
+                    Text(t.noPublishedRidesHint, style = MaterialTheme.typography.bodyMedium, color = cs.secondary)
+                }
                 Spacer(Modifier.height(4.dp))
-                PartLoadButton(onClick = onPublishNew) { Text(t.publishRide) }
+                if (rides.isEmpty()) {
+                    PartLoadButton(onClick = onPublishNew) { Text(t.publishRide) }
+                }
             }
         } else {
-            rides.forEach { ride ->
+            tabRides.forEach { ride ->
                 PublishedRideCard(
                     ride = ride,
                     deleting = ride.tripId == deletingTripId,
                     onReview = { reviewTripId = ride.tripId },
-                    onEdit = { onEdit(ride) },
                     onDelete = { deleteTripId = ride.tripId },
                 )
             }
@@ -144,10 +185,6 @@ fun PublishedRidesScreen(
         RideReviewSheet(
             ride = reviewRide,
             onDismiss = { reviewTripId = null },
-            onEdit = {
-                reviewTripId = null
-                onEdit(reviewRide)
-            },
             onDelete = {
                 reviewTripId = null
                 deleteTripId = reviewRide.tripId
@@ -180,7 +217,6 @@ private fun PublishedRideCard(
     ride: PublishedRide,
     deleting: Boolean,
     onReview: () -> Unit,
-    onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val t = LocalStrings.current
@@ -188,7 +224,13 @@ private fun PublishedRideCard(
     AppCard {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusChip(t.statusOpen.uppercase(), cs.tertiary)
+                val (chipText, chipColor) = when (ride.status.lowercase()) {
+                    "in_transit" -> t.inTransit.uppercase() to cs.primary
+                    "completed" -> t.completed.uppercase() to cs.secondary
+                    "cancelled" -> t.cancelled.uppercase() to cs.error
+                    else -> t.statusOpen.uppercase() to cs.tertiary
+                }
+                StatusChip(chipText, chipColor)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "${t.tripId}: ${ride.tripId.take(8)}…",
@@ -217,11 +259,6 @@ private fun PublishedRideCard(
                         Icon(Icons.Filled.Visibility, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(t.reviewRide)
-                    }
-                    OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.Edit, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(t.edit)
                     }
                     IconButton(
                         onClick = onDelete,
@@ -284,7 +321,6 @@ private fun DetailRow(label: String, value: String) {
 private fun RideReviewSheet(
     ride: PublishedRide,
     onDismiss: () -> Unit,
-    onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val t = LocalStrings.current
@@ -317,11 +353,6 @@ private fun RideReviewSheet(
             )
             Text("${t.tripId}: ${ride.tripId}", style = MaterialTheme.typography.bodySmall, color = cs.outline)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Edit, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(t.edit)
-                }
                 OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Delete, null, tint = cs.error, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))

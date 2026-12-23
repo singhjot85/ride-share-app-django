@@ -109,22 +109,34 @@ private fun DriverInfo(profile: DriverProfile, isVerified: Boolean, details: Dri
     if (details == null) return
     AppCard {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            InfoRow(t.phone, details.phone, icon = Icons.Filled.Call)
-            Divider()
-            InfoRow(t.licenseNo, details.licenseNumber, icon = Icons.Filled.Badge)
-            Divider()
+            if (details.phone.isNotBlank()) {
+                InfoRow(t.phone, details.phone, icon = Icons.Filled.Call)
+                Divider()
+            }
+            if (details.licenseNumber.isNotBlank()) {
+                InfoRow(t.licenseNo, details.licenseNumber, icon = Icons.Filled.Badge)
+                Divider()
+            }
             InfoRow(
                 t.licenseValidTill, fullDate(details.licenseExpiry), icon = Icons.Filled.CalendarMonth,
                 trailing = { ExpiryChip(details.licenseExpiry, t) },
             )
-            Divider()
-            InfoRow(t.experience, "${details.experienceYears} ${t.years}", icon = Icons.Filled.WorkHistory)
-            Divider()
-            InfoRow(t.rating, "${details.rating} / 5", icon = Icons.Filled.Star)
-            Divider()
-            InfoRow(t.trips, details.totalTrips.toString(), icon = Icons.Filled.Timeline)
-            Divider()
-            InfoRow(t.bloodGroup, details.bloodGroup, icon = Icons.Filled.Bloodtype)
+            if (details.experienceYears > 0) {
+                Divider()
+                InfoRow(t.experience, "${details.experienceYears} ${t.years}", icon = Icons.Filled.WorkHistory)
+            }
+            if (details.rating > 0.0) {
+                Divider()
+                InfoRow(t.rating, "${details.rating} / 5", icon = Icons.Filled.Star)
+            }
+            if (details.totalTrips > 0) {
+                Divider()
+                InfoRow(t.trips, details.totalTrips.toString(), icon = Icons.Filled.Timeline)
+            }
+            if (details.bloodGroup.isNotBlank()) {
+                Divider()
+                InfoRow(t.bloodGroup, details.bloodGroup, icon = Icons.Filled.Bloodtype)
+            }
         }
     }
 }
@@ -144,8 +156,12 @@ private fun VehicleInfoView(vehicle: VehicleInfo?, t: Strings) {
         ) {
             androidx.compose.material3.Icon(Icons.Filled.LocalShipping, null, tint = cs.primary, modifier = Modifier.size(40.dp))
             NumberPlate(vehicle.number)
-            Text(vehicle.type, style = MaterialTheme.typography.headlineSmall)
-            Text("${t.capacity}: ${vehicle.capacityKg} ${t.kg}", style = MaterialTheme.typography.bodyMedium, color = cs.secondary)
+            if (vehicle.type.isNotBlank()) {
+                Text(vehicle.type, style = MaterialTheme.typography.headlineSmall)
+            }
+            if (vehicle.capacityKg > 0) {
+                Text("${t.capacity}: ${vehicle.capacityKg} ${t.kg}", style = MaterialTheme.typography.bodyMedium, color = cs.secondary)
+            }
         }
     }
     Text(t.documentExpiry, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 4.dp))
