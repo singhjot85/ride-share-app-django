@@ -437,3 +437,115 @@ class TestRoutingAPI:
         assert abs(trip.path.coords[0][0] - POINT_B.x) < 0.005
         assert abs(trip.path.coords[-1][0] - POINT_C.x) < 0.005
         assert trip.path.length < CORRIDOR_ABCD.length
+
+    def test_suggest_by_coordinates_cache_hit(self):
+        """POST /suggest-by-coordinates/ returns sliced cached route directly."""
+        driver_user, _ = _create_role_customer(is_driver=True, suffix="905")
+        route = TransitRouteFactory(
+            origin=POINT_A,
+            destination=POINT_D,
+            path=CORRIDOR_ABCD,
+            distance_m=29300,
+            duration_s=2400,
+        )
+
+        driver_client = APIClient()
+        driver_client.force_authenticate(user=driver_user)
+        res = driver_client.post(
+            "/api/transit/v1/routes/suggest-by-coordinates/",
+            {
+                "origin": {"latitude": POINT_B.y, "longitude": POINT_B.x},
+                "destination": {"latitude": POINT_C.y, "longitude": POINT_C.x},
+            },
+            format="json",
+        )
+
+        assert res.status_code == 200
+        body = res.json()
+        assert body["status"] == "ready"
+        assert body["routes"][0]["route_id"] == str(route.pk)
+        assert body["routes"][0]["is_sliced"] is True
+
+    def test_suggest_miss_queues_task_and_poll_endpoint(self, settings):
+        """Cache miss returns 202 with job_id; poll returns status or 404 for unknown."""
+        settings.TRANSIT_SETTINGS = {
+            **getattr(settings, "TRANSIT_SETTINGS", {}),
+            "ORS_API_KEY": "test-ors-key",  # pragma: allowlist secret
+        }
+        driver_user, _ = _create_role_customer(is_driver=True, suffix="906")
+        driver_client = APIClient()
+        driver_client.force_authenticate(user=driver_user)
+
+        with patch("apps.transit.api.views.queue_task") as mock_queue:
+            res = driver_client.post(
+                "/api/transit/v1/routes/suggest-by-coordinates/",
+                {
+                    "origin": {"latitude": POINT_A.y, "longitude": POINT_A.x},
+                    "destination": {"latitude": POINT_D.y, "longitude": POINT_D.x},
+                },
+                format="json",
+            )
+
+        assert res.status_code == 202
+        body = res.json()
+        assert body["status"] == "pending"
+        job_id = body["job_id"]
+        assert len(job_id) == 24
+        assert mock_queue.call_count == 1
+
+        poll = driver_client.get(f"/api/transit/v1/routes/suggest/{job_id}/")
+        assert poll.status_code == 200
+        assert poll.json()["status"] == "pending"
+
+        missing = driver_client.get(f"/api/transit/v1/routes/suggest/{'0' * 24}/")
+        assert missing.status_code == 404
+
+    def test_fetch_route_suggestions_task_stores_ready_and_failed(self):
+        """fetch_route_suggestions_task caches ready routes and failed errors."""
+        from django.core.cache import cache  # noqa: PLC0415
+
+        from apps.transit.tasks import fetch_route_suggestions_task  # noqa: PLC0415
+        from apps.transit.utils import route_job_cache_key  # noqa: PLC0415
+
+        fake_backend = MagicMock()
+        fake_backend.provider_name = "openrouteservice"
+        fake_backend.fetch_routes.return_value = [
+            {
+                "path": CORRIDOR_ABCD,
+                "distance_m": 29300,
+                "duration_s": 2400,
+                "provider": "openrouteservice",
+            }
+        ]
+        job_id = "a" * 24
+        with patch(
+            "apps.transit.tasks.build_routing_backend", return_value=fake_backend
+        ):
+            result = fetch_route_suggestions_task(
+                job_id, POINT_A.y, POINT_A.x, POINT_D.y, POINT_D.x, "driving-hgv", 3
+            )
+
+        assert result["status"] == "ready"
+        assert len(result["routes"]) == 1
+        assert cache.get(route_job_cache_key(job_id))["status"] == "ready"
+
+        fail_backend = MagicMock()
+        fail_backend.provider_name = "openrouteservice"
+        fail_backend.fetch_routes.side_effect = RoutingProviderError("boom")
+        fail_job_id = "b" * 24
+        with patch(
+            "apps.transit.tasks.build_routing_backend", return_value=fail_backend
+        ):
+            fail_result = fetch_route_suggestions_task(
+                fail_job_id,
+                POINT_A.y + 1.0,
+                POINT_A.x + 1.0,
+                POINT_D.y + 1.0,
+                POINT_D.x + 1.0,
+                "driving-hgv",
+                3,
+            )
+
+        assert fail_result["status"] == "failed"
+        assert "boom" in fail_result["detail"]
+        assert cache.get(route_job_cache_key(fail_job_id))["status"] == "failed"

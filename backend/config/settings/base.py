@@ -24,6 +24,10 @@ MAP_STYLE_URL = os.getenv(
     "MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/liberty"
 )
 LOCAL_PHOTON_URL = os.getenv("LOCAL_PHOTON_URL", "/photon/")
+# TODO: Remove once core builds credential manager (core-common-django-apps#81).
+TRANSIT_SETTINGS = {
+    "ORS_API_KEY": os.getenv("ORS_API_KEY", ""),
+}
 
 # -------------------------------------------------------
 #   Host Project Django Specifics

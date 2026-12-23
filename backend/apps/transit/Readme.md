@@ -117,33 +117,36 @@ flowchart LR
 | Service | `RoutingService.slice_route_for_trip(route_model, route_id, origin, destination, ...)` | Validates non-expired directional match and returns sliced `LineString` |
 | Registry | `openroute_parser_registry` | `ClassRegistry` mapping routing profiles (e.g. `driving-hgv`) to parser classes |
 | Expressions | `apps.transit.database.expressions` | `LineLocatePoint`, `LineSubstring`, `LengthGeography` PostGIS expressions |
-| Endpoint | `POST /api/transit/v1/routes/suggest/` | `IsAuthenticatedDriver`; body `origin_id`, `destination_id` |
+| Endpoint | `POST /api/transit/v1/routes/suggest/` | `IsAuthenticatedDriver`; body `origin_id`, `destination_id` (`200` hit, `202` async miss) |
+| Endpoint | `POST /api/transit/v1/routes/suggest-by-coordinates/` | `IsAuthenticatedDriver`; raw `origin` / `destination` lat/lng pairs (`200` hit, `202` async miss) |
+| Endpoint | `GET /api/transit/v1/routes/suggest/{job_id}/` | `IsAuthenticatedDriver`; polls async route-suggestion job (`pending` / `ready` / `failed`) |
 | Endpoint | `POST /api/transit/v1/trips/` | `IsAuthenticatedDriver`; required `route_id` populates sliced `TransitTrip.path` |
 | Endpoint | `GET /api/transit/v1/trips/` & `GET trips/{id}/route/` | `IsAuthenticatedShipper`; trip discovery (10 km radius) and GeoJSON route |
 | Endpoint | `/api/transit/v1/orders/`, `/vehicles/`, `/addresses/`, `/cargo-categories/` | Existing ViewSets; mutating trip/order endpoints require `Idempotency-Key` |
-| Tasks | `sweep_payment_timeouts_task`, `sweep_request_timeouts_task`, `sweep_payment_overdue_task` | Redis-locked Celery sweeps via `TenantDatabaseScheduler` |
+| Tasks | `sweep_payment_timeouts_task`, `sweep_request_timeouts_task`, `sweep_payment_overdue_task`, `fetch_route_suggestions_task` | Redis-locked sweeps via `TenantDatabaseScheduler` and async ORS fetch task |
 
 ## Settings
 | Key | Descriptor | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `EXPIRE_ROUTE_AFTER_SECONDS` | `Settings` | `int` | `2592000` | TTL (seconds, 30 days) for `TransitRoute.expires_on` |
-| `ROUTE_MATCH_RADIUS_M` | `Settings` | `int` | `500` | Max distance (meters) from a cached route line for sub-path matching |
-| `FULL_START_TOLERANCE` | `Settings` | `float` | `0.01` | Fraction threshold below which a match is treated as starting at the origin |
-| `FULL_END_TOLERANCE` | `Settings` | `float` | `0.99` | Fraction threshold above which a match is treated as ending at the destination |
+| `EXPIRE_ROUTE_AFTER_SECONDS` | `Constance` | `int` | `2592000` | TTL (seconds, 30 days) for `TransitRoute.expires_on` |
+| `ROUTE_MATCH_RADIUS_M` | `Constance` | `int` | `500` | Max distance (meters) from a cached route line for sub-path matching |
+| `FULL_START_TOLERANCE` | `Constance` | `float` | `0.01` | Fraction threshold below which a match is treated as starting at the origin |
+| `FULL_END_TOLERANCE` | `Constance` | `float` | `0.99` | Fraction threshold above which a match is treated as ending at the destination |
+| `ROUTE_JOB_TTL_SECONDS` | `Constance` | `int` | `300` | Redis TTL (seconds) for async route-suggestion job results |
+| `ORS_BASE_URL` | `Constance` | `str` | `"https://api.heigit.org/openrouteservice"` | OpenRouteService API base URL |
+| `ORS_PROFILE` | `Constance` | `str` | `"driving-hgv"` | Default OpenRouteService routing profile |
+| `ORS_TIMEOUT_SECONDS` | `Constance` | `int` | `10` | HTTP timeout (seconds) for OpenRouteService requests |
 | `ROUTING_BACKEND` | `Settings` | `str` | `apps.transit.services.routing_service.backends.openrouteservice.OpenRouteServiceBackend` | Dotted import path for the routing backend |
-| `ORS_API_KEY` | `Settings` | `str` | `""` | API key for hosted OpenRouteService |
-| `ORS_BASE_URL` | `Settings` | `str` | `"https://api.heigit.org/openrouteservice"` | OpenRouteService API base URL |
-| `ORS_PROFILE` | `Settings` | `str` | `"driving-hgv"` | Default OpenRouteService routing profile |
-| `ORS_TIMEOUT_SECONDS` | `Settings` | `int` | `10` | HTTP timeout (seconds) for OpenRouteService requests |
+| `ORS_API_KEY` | `Settings` | `str` | `""` | API key for hosted OpenRouteService (env-backed until core#81) |
 | `ENABLE_PUBLIC_PHOTON` | `Constance` | `bool` | `False` | Use public Photon endpoint for address suggestions |
 | `PUBLIC_PHOTON_URL` | `Constance` | `str` | `"https://photon.komoot.io"` | Public Photon base URL |
-| `MAX_OTP_ATTEMPTS` | `Settings` | `int` | `5` | Max failed pickup/delivery OTP attempts per order |
-| `OTP_ATTEMPT_WINDOW_SECONDS` | `Settings` | `int` | `86400` | Redis TTL for OTP failed-attempt counters |
-| `DEFAULT_PAYMENT_TIMING` | `Settings` | `str` | `"pay_after_accept"` | Default order payment collection timing |
-| `PAYMENT_EXPIRY_SECONDS` | `Settings` | `int` | `900` | Seconds before unpaid pay-at-request order expires |
-| `REQUEST_EXPIRY_SECONDS` | `Settings` | `int` | `7200` | Seconds before unaccepted requested order expires |
-| `PAYMENT_DUE_SECONDS` | `Settings` | `int` | `3600` | Seconds after acceptance before payment is overdue |
-| `MAP_TILE_URL` | `Settings` | `str` | `"https://tile.openstreetmap.de/{z}/{x}/{y}.png"` | XYZ tile URL for GeoDjango admin map widgets |
+| `MAX_OTP_ATTEMPTS` | `Constance` | `int` | `5` | Max failed pickup/delivery OTP attempts per order |
+| `OTP_ATTEMPT_WINDOW_SECONDS` | `Constance` | `int` | `86400` | Redis TTL for OTP failed-attempt counters |
+| `DEFAULT_PAYMENT_TIMING` | `Constance` | `str` | `"pay_after_accept"` | Default order payment collection timing |
+| `PAYMENT_EXPIRY_SECONDS` | `Constance` | `int` | `900` | Seconds before unpaid pay-at-request order expires |
+| `REQUEST_EXPIRY_SECONDS` | `Constance` | `int` | `7200` | Seconds before unaccepted requested order expires |
+| `PAYMENT_DUE_SECONDS` | `Constance` | `int` | `3600` | Seconds after acceptance before payment is overdue |
+| `MAP_TILE_URL` | `Constance` | `str` | `"https://tile.openstreetmap.de/{z}/{x}/{y}.png"` | XYZ tile URL for GeoDjango admin map widgets |
 
 ## Gotchas
 - `TransitRoute` is strictly append-only (`save()` rejects updates, `delete()` raises `ValidationError`), matching `OrderStatusEvent` and `TripStatusEvent`.
