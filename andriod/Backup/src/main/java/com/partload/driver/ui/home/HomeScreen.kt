@@ -1,0 +1,469 @@
+package com.partload.driver.ui.home
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.TripOrigin
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.partload.driver.data.documents.VerificationStatus
+import com.partload.driver.data.transit.TripFailure
+import com.partload.driver.domain.Place
+import com.partload.driver.ui.components.AppCard
+import com.partload.driver.ui.components.PartLoadButton
+import com.partload.driver.ui.components.StepProgress
+import com.partload.driver.ui.i18n.LocalStrings
+import com.partload.driver.ui.i18n.Strings
+import com.partload.driver.util.formatKg
+import com.partload.driver.util.rideDateTime
+import java.time.LocalDateTime
+
+@Composable
+fun HomeScreen(
+    state: HomeUiState,
+    allPlaces: List<Place>,
+    onUploadDocuments: () -> Unit,
+    onSourcePicked: (Place) -> Unit,
+    onDestinationPicked: (Place) -> Unit,
+    onSwap: () -> Unit,
+    onVehiclePicked: (String) -> Unit,
+    onRemainingLoadChange: (String) -> Unit,
+    onDepartureChange: (LocalDateTime) -> Unit,
+    onEtaChange: (days: Int, hours: Int, minutes: Int) -> Unit,
+    onPriceChange: (String) -> Unit,
+    onDetourChange: (String) -> Unit,
+    onAllowHazardousChange: (Boolean) -> Unit,
+    onPublishRide: () -> Unit,
+    onDismissPublishResult: () -> Unit,
+    onNextToSummary: () -> Unit,
+    onBackToRoute: () -> Unit,
+    onNextToDetails: () -> Unit,
+    onBackToSummary: () -> Unit,
+    onCancelEditing: () -> Unit,
+    onViewPublishedRides: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val t = LocalStrings.current
+    val step = state.rideStep
+
+    BackHandler(enabled = step != RideStep.ROUTE) {
+        if (step == RideStep.DETAILS) onBackToSummary() else onBackToRoute()
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        AnimatedContent(
+            targetState = step,
+            transitionSpec = {
+                val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                (fadeIn(tween(250)) + slideInHorizontally(tween(300)) { dir * it / 5 }) togetherWith
+                    (fadeOut(tween(150)) + slideOutHorizontally(tween(300)) { -dir * it / 5 })
+            },
+            label = "rideStep",
+        ) { current ->
+            when (current) {
+                RideStep.ROUTE -> RouteStep(
+                    state = state,
+                    allPlaces = allPlaces,
+                    onUploadDocuments = onUploadDocuments,
+                    onSourcePicked = onSourcePicked,
+                    onDestinationPicked = onDestinationPicked,
+                    onSwap = onSwap,
+                    onNext = onNextToSummary,
+                    onCancelEditing = onCancelEditing,
+                )
+                RideStep.SUMMARY -> SummaryStep(
+                    state = state,
+                    onBack = onBackToRoute,
+                    onEditRoute = onBackToRoute,
+                    onNext = onNextToDetails,
+                )
+                RideStep.DETAILS -> DetailsStep(
+                    state = state,
+                    onVehiclePicked = onVehiclePicked,
+                    onRemainingLoadChange = onRemainingLoadChange,
+                    onDepartureChange = onDepartureChange,
+                    onEtaChange = onEtaChange,
+                    onPriceChange = onPriceChange,
+                    onDetourChange = onDetourChange,
+                    onAllowHazardousChange = onAllowHazardousChange,
+                    onPublishRide = onPublishRide,
+                    onDismissPublishResult = onDismissPublishResult,
+                    onBack = onBackToSummary,
+                    onEditRoute = onBackToRoute,
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+
+    if (state.publishPhase == PublishPhase.SUCCESS && state.publishedTripId != null) {
+        PublishSuccessDialog(
+            tripId = state.publishedTripId,
+            routeLabel = if (state.source != null && state.destination != null) {
+                "${state.source.city} → ${state.destination.city}"
+            } else {
+                null
+            },
+            onViewRides = onViewPublishedRides,
+            onDismiss = onDismissPublishResult,
+        )
+    }
+}
+
+@Composable
+private fun RouteStep(
+    state: HomeUiState,
+    allPlaces: List<Place>,
+    onUploadDocuments: () -> Unit,
+    onSourcePicked: (Place) -> Unit,
+    onDestinationPicked: (Place) -> Unit,
+    onSwap: () -> Unit,
+    onNext: () -> Unit,
+    onCancelEditing: () -> Unit,
+) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    val status = state.verificationStatus
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("${t.hello}, ${state.profile.firstName}", style = MaterialTheme.typography.headlineSmall)
+
+        if (status != null && status != VerificationStatus.VERIFIED) {
+            VerificationBanner(status = status, onUploadDocuments = onUploadDocuments)
+        }
+
+        VehicleDriverCard(
+            profile = state.profile,
+            details = state.details,
+            vehicle = state.vehicle,
+            isVerified = state.isVerified,
+        )
+
+        if (state.editingTripId != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(cs.primaryContainer.copy(alpha = 0.18f), RoundedCornerShape(14.dp))
+                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Edit, null, tint = cs.primary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(t.editingRide, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = onCancelEditing) { Text(t.cancel) }
+            }
+        }
+
+        StepHeader(step = 1, title = t.routeStepTitle, onBack = null)
+        AppCard {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                RoutePicker(
+                    source = state.source,
+                    destination = state.destination,
+                    allPlaces = allPlaces,
+                    onSourcePicked = onSourcePicked,
+                    onDestinationPicked = onDestinationPicked,
+                    onSwap = onSwap,
+                )
+            }
+        }
+        PartLoadButton(onClick = onNext, enabled = state.canContinueRoute, modifier = Modifier.fillMaxWidth()) {
+            Text(t.next)
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(20.dp))
+        }
+        val hint = when {
+            state.source == null || state.destination == null -> t.chooseBoth
+            state.source == state.destination -> t.completeDetails
+            else -> null
+        }
+        if (hint != null) {
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = cs.secondary)
+        }
+    }
+}
+
+@Composable
+private fun SummaryStep(
+    state: HomeUiState,
+    onBack: () -> Unit,
+    onEditRoute: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val t = LocalStrings.current
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StepHeader(step = 2, title = t.reviewRouteTitle, onBack = onBack)
+        RouteSummaryCard(state = state, onEdit = onEditRoute)
+        PartLoadButton(onClick = onNext, enabled = state.canContinueRoute, modifier = Modifier.fillMaxWidth()) {
+            Text(t.next)
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun DetailsStep(
+    state: HomeUiState,
+    onVehiclePicked: (String) -> Unit,
+    onRemainingLoadChange: (String) -> Unit,
+    onDepartureChange: (LocalDateTime) -> Unit,
+    onEtaChange: (days: Int, hours: Int, minutes: Int) -> Unit,
+    onPriceChange: (String) -> Unit,
+    onDetourChange: (String) -> Unit,
+    onAllowHazardousChange: (Boolean) -> Unit,
+    onPublishRide: () -> Unit,
+    onDismissPublishResult: () -> Unit,
+    onBack: () -> Unit,
+    onEditRoute: () -> Unit,
+) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StepHeader(step = 3, title = t.rideDetailsTitle, onBack = onBack)
+        RouteSummaryMini(state = state, onEdit = onEditRoute)
+        if (state.publishPhase == PublishPhase.ERROR) {
+            ErrorCard(message = publishErrorText(state, t), onDismiss = onDismissPublishResult)
+        }
+        AppCard {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                RideDetailsFields(
+                    state = state,
+                    onVehiclePicked = onVehiclePicked,
+                    onRemainingLoadChange = onRemainingLoadChange,
+                    onDepartureChange = onDepartureChange,
+                    onEtaChange = onEtaChange,
+                    onPriceChange = onPriceChange,
+                    onDetourChange = onDetourChange,
+                    onAllowHazardousChange = onAllowHazardousChange,
+                )
+                RideSummary(state)
+                PartLoadButton(
+                    onClick = onPublishRide,
+                    enabled = state.canPublish,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (state.publishPhase == PublishPhase.PUBLISHING) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(t.publishing)
+                    } else {
+                        Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(t.publishRide)
+                    }
+                }
+                val hint = publishHint(state, t)
+                if (hint != null && state.publishPhase == PublishPhase.IDLE) {
+                    Text(hint, style = MaterialTheme.typography.bodySmall, color = cs.secondary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepHeader(step: Int, title: String, onBack: (() -> Unit)?) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t.back)
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "${t.step} $step ${t.of} 3",
+                    style = MaterialTheme.typography.labelSmall, color = cs.primary,
+                )
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+            }
+        }
+        StepProgress(current = step, total = 3)
+    }
+}
+
+@Composable
+private fun RouteSummaryCard(state: HomeUiState, onEdit: () -> Unit) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    AppCard {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Route, null, tint = cs.primary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(t.reviewRouteTitle.uppercase(), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                Spacer(Modifier.weight(1f))
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier.background(cs.surfaceContainerLowest, CircleShape),
+                ) {
+                    Icon(Icons.Filled.Edit, contentDescription = t.edit, tint = cs.primary, modifier = Modifier.size(20.dp))
+                }
+            }
+            Row {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(28.dp)) {
+                    Icon(Icons.Filled.TripOrigin, null, tint = cs.primary, modifier = Modifier.size(24.dp))
+                    Box(modifier = Modifier.width(2.dp).height(34.dp).background(cs.outlineVariant))
+                    Icon(Icons.Filled.LocationOn, null, tint = cs.tertiary, modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column {
+                        Text(t.from.uppercase(), style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                        Text(state.source?.city ?: "—", style = MaterialTheme.typography.titleLarge)
+                        Text(state.source?.state.orEmpty(), style = MaterialTheme.typography.bodySmall, color = cs.secondary)
+                    }
+                    Column {
+                        Text(t.to.uppercase(), style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                        Text(state.destination?.city ?: "—", style = MaterialTheme.typography.titleLarge)
+                        Text(state.destination?.state.orEmpty(), style = MaterialTheme.typography.bodySmall, color = cs.secondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RouteSummaryMini(state: HomeUiState, onEdit: () -> Unit) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Route, null, tint = cs.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "${state.source?.city.orEmpty()} → ${state.destination?.city.orEmpty()}",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = onEdit,
+            modifier = Modifier.background(cs.surfaceContainerLowest, CircleShape),
+        ) {
+            Icon(Icons.Filled.Edit, contentDescription = t.edit, tint = cs.primary, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+private fun RideSummary(state: HomeUiState) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    val rows = buildList {
+        add(t.departureLabel to rideDateTime(state.departureAt))
+        add(t.etaLabel to "${t.arrives} ${rideDateTime(state.etaAt)}")
+        state.loadKg?.let { add(t.remainingLoad to "${formatKg(it)} ${t.kg}") }
+        if (state.pricePerKg.isNotBlank()) {
+            add(t.proposedPrice to "₹${state.pricePerKg} /${t.kg}")
+        }
+        if (state.maxDetourKm.isNotBlank()) {
+            add(t.maxDetour to "${state.maxDetourKm} ${t.km}")
+        }
+        add(t.allowHazardous to if (state.allowsHazardous) t.yes else t.no)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+        rows.forEach { (label, value) ->
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    label.uppercase(), style = MaterialTheme.typography.labelSmall, color = cs.outline,
+                    modifier = Modifier.width(118.dp),
+                )
+                Text(value, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorCard(message: String, onDismiss: () -> Unit) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(cs.error.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+            .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Error, null, tint = cs.error, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = cs.onSurface, modifier = Modifier.weight(1f))
+        IconButton(onClick = onDismiss) {
+            Icon(Icons.Filled.Close, contentDescription = t.closeResults, tint = cs.error)
+        }
+    }
+}
+
+private fun publishErrorText(state: HomeUiState, t: Strings): String {
+    val backend = state.publishErrorMessage?.takeIf { it.isNotBlank() }
+    return when (state.publishError) {
+        TripFailure.NotDriver -> t.errNotDriver
+        TripFailure.Unauthorized -> t.errSessionExpired
+        TripFailure.Network -> t.errNetworkPublish
+        TripFailure.VehicleMissing -> t.errVehicleMissing
+        TripFailure.InvalidTrip, TripFailure.AddressFailed -> backend ?: t.errPublishGeneric
+        else -> backend ?: t.errPublishGeneric
+    }
+}
+
+private fun publishHint(state: HomeUiState, t: Strings): String? = when {
+    !state.isVerified -> t.verifyFirst
+    state.source == null || state.destination == null -> t.chooseBoth
+    state.source == state.destination -> t.completeDetails
+    state.vehiclesLoading -> t.loadingVehicles
+    state.selectedVehicle == null -> t.errVehicleMissing
+    state.exceedsVehicleCapacity -> t.loadExceedsCapacity
+    !state.canPublish -> t.completeDetails
+    else -> null
+}

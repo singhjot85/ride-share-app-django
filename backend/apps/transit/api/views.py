@@ -31,6 +31,7 @@ from apps.transit import (
 )
 from apps.transit.api.serializers import (
     CargoCategorySerializer,
+    DriverTripSerializer,
     OrderCreateSerializer,
     OrderOTPSerializer,
     OrderReasonSerializer,
@@ -123,6 +124,8 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
 
     def get_permissions(self):
         """Allow shippers to read open trips while keeping driver commands private."""
+        if self.action == "customer":
+            return [IsAuthenticated()]
         if self.action in ("list", "route"):
             return [IsAuthenticatedShipper()]
         return [IsAuthenticatedDriver()]
@@ -172,6 +175,50 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
                 trips = trips.exclude(excluded_categories__pk=data["cargo_category_id"])
             trips = trips.order_by("departure_at", "pk")
         return trips
+
+    @action(detail=False, methods=["get"], url_path="customer")
+    def customer(self, request):
+        """History for the authenticated customer, in every status (polled by clients).
+
+        Driver: all own trips with all their orders nested.
+        Shipper: only trips they booked on, with only their own orders nested.
+        """
+        user = request.user
+        is_driver = getattr(user, "is_driver", False)
+        is_shipper = getattr(user, "is_shipper", False)
+        if not (is_driver or is_shipper):
+            return Response(
+                {"detail": "Driver or shipper role required."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        customer = self._get_customer(request)
+        trip_model = get_transit_trip_model()
+        trips = (
+            trip_model.available_objects.select_related(
+                "origin", "destination", "vehicle"
+            )
+            .prefetch_related(
+                "orders__pickup",
+                "orders__drop",
+                "orders__shipper",
+                "orders__cargo_items__category",
+            )
+            .order_by("departure_at", "pk")
+        )
+        if is_driver:
+            trips = trips.filter(driver=customer)
+        else:
+            trips = trips.filter(orders__shipper=customer).distinct()
+        page = self.paginate_queryset(trips)
+        if page is not None:
+            serializer = DriverTripSerializer(
+                page, many=True, context={"request": request}
+            )
+            return self.get_paginated_response(serializer.data)
+        serializer = DriverTripSerializer(
+            trips, many=True, context={"request": request}
+        )
+        return Response(serializer.data)
 
     @action(detail=True, methods=["get"])
     def route(self, request, pk=None):

@@ -413,6 +413,49 @@ class TestVehicleAndAddressEndpoints:
             == 403
         )
 
+    def test_trip_customer_history_for_driver_and_shipper(self):
+        """GET trips/customer returns role-scoped history with nested orders."""
+        _, driver = _create_role_customer(is_driver=True, suffix="315")
+        _, other_driver = _create_role_customer(is_driver=True, suffix="316")
+        _, shipper = _create_role_customer(is_shipper=True, suffix="317")
+        _, other_shipper = _create_role_customer(is_shipper=True, suffix="321")
+        mine = TransitTripFactory(driver=driver)
+        TransitTripFactory(driver=other_driver)
+        own_order = TransitOrderFactory(
+            trip=mine, shipper=shipper, status=OrderStatus.REQUESTED
+        )
+        other_order = TransitOrderFactory(
+            trip=mine, shipper=other_shipper, status=OrderStatus.REQUESTED
+        )
+
+        driver_client = APIClient()
+        driver_client.force_authenticate(user=driver.user)
+        response = driver_client.get("/api/transit/v1/trips/customer/")
+        assert response.status_code == 200
+        body = response.json()
+        assert [item["id"] for item in body["results"]] == [str(mine.pk)]
+        assert body["results"][0]["status"] == TripStatus.OPEN
+        assert body["results"][0]["vehicle"]["id"] == str(mine.vehicle_id)
+        assert {item["id"] for item in body["results"][0]["orders"]} == {
+            str(own_order.pk),
+            str(other_order.pk),
+        }
+
+        shipper_client = APIClient()
+        shipper_client.force_authenticate(user=shipper.user)
+        shipper_response = shipper_client.get("/api/transit/v1/trips/customer/")
+        assert shipper_response.status_code == 200
+        shipper_body = shipper_response.json()
+        assert [item["id"] for item in shipper_body["results"]] == [str(mine.pk)]
+        assert [item["id"] for item in shipper_body["results"][0]["orders"]] == [
+            str(own_order.pk)
+        ]
+
+        plain_user, _ = _create_role_customer(suffix="323")
+        plain_client = APIClient()
+        plain_client.force_authenticate(user=plain_user)
+        assert plain_client.get("/api/transit/v1/trips/customer/").status_code == 403
+
     def test_trip_search_pages_keep_filters_and_order(self):
         """Page links keep proximity filters and return each eligible trip once."""
         shipper, _ = _create_role_customer(is_shipper=True, suffix="314")
