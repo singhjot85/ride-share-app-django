@@ -4,15 +4,20 @@ RoutingService: decoupled route cache lookup, sub-path slicing, and backend disp
 
 from __future__ import annotations
 
+import traceback
+import uuid
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from core.services.base import BaseService
+from core.services.logging import queue_service_log
 from django.contrib.gis.geos import LineString
 from django.utils import timezone
 
 from apps.transit.services.routing_service.contracts import (
     ProviderRoute,
+    RouteProviderLogInput,
+    RouteProviderLogOutput,
     RouteSuggestion,
 )
 from apps.transit.services.routing_service.exceptions import (
@@ -190,13 +195,15 @@ class BaseRoutingService(BaseService):
         full_start_tolerance: float = 0.01,
         full_end_tolerance: float = 0.99,
         limit: int = 3,
+        log_key: str | None = None,
     ) -> list[RouteSuggestion]:
         """
         Suggest routes from cache, fetching and storing via ``backend`` on a miss.
 
         Side effects:
-            On cache miss, calls ``backend.fetch_routes`` and persists returned
-            routes through ``route_model.record_route``.
+            On cache miss, calls ``backend.fetch_routes``, persists returned
+            routes through ``route_model.record_route``, and queues a
+            ``RouteProviderLog`` entry when ``log_key`` is provided.
 
         Raises:
             RoutingConfigurationError: On cache miss when no ``backend`` is supplied.
@@ -218,16 +225,60 @@ class BaseRoutingService(BaseService):
             raise RoutingConfigurationError(
                 "A routing backend is required on cache miss."
             )
-        raw_routes = backend.fetch_routes(origin, destination, profile=profile)
-        provider_routes = [ProviderRoute(**item) for item in raw_routes]
-        return self._persist_provider_routes(
-            route_model,
-            provider_routes,
-            origin=origin,
-            destination=destination,
+
+        reference_id = str(uuid.uuid4())
+        log_input = RouteProviderLogInput(
+            provider=backend.provider_name,
             profile=profile,
-            expire_after_seconds=expire_after_seconds,
+            reference_id=reference_id,
+            request_payload={
+                "coordinates": [[origin.x, origin.y], [destination.x, destination.y]],
+                "profile": profile,
+            },
         )
+        log_output = RouteProviderLogOutput(status="failed")
+        try:
+            raw_routes = backend.fetch_routes(origin, destination, profile=profile)
+            provider_routes = [ProviderRoute(**item) for item in raw_routes]
+            log_output = RouteProviderLogOutput(
+                status="succeeded",
+                http_status=200,
+                response_payload={
+                    "route_count": len(provider_routes),
+                    "routes": [
+                        {
+                            "distance_m": r.distance_m,
+                            "duration_s": r.duration_s,
+                            "provider": r.provider,
+                        }
+                        for r in provider_routes
+                    ],
+                },
+            )
+            return self._persist_provider_routes(
+                route_model,
+                provider_routes,
+                origin=origin,
+                destination=destination,
+                profile=profile,
+                expire_after_seconds=expire_after_seconds,
+            )
+        except Exception as exc:
+            log_output = RouteProviderLogOutput(
+                status="failed",
+                message=str(exc)[:255],
+                traceback=traceback.format_exc(),
+            )
+            raise
+        finally:
+            if log_key:
+                queue_service_log(
+                    service=self.service_label,
+                    log_key=log_key,
+                    input_data=log_input,
+                    output=log_output,
+                    idempotency_key=reference_id,
+                )
 
     def slice_route_for_trip(
         self,

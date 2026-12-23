@@ -23,6 +23,15 @@ class TransitRoute(models_abstract.AbstractTransitRoute):
         swappable = "TRANSIT_ROUTE_MODEL"
 
 
+class RouteProviderLog(models_abstract.AbstractRouteProviderLog):
+    """
+    Concrete swappable RouteProviderLog model.
+    """
+
+    class Meta(models_abstract.AbstractRouteProviderLog.Meta):
+        swappable = "TRANSIT_ROUTE_PROVIDER_LOG_MODEL"
+
+
 class CargoCategory(models_abstract.AbstractCargoCategory):
     """
     Concrete swappable CargoCategory model.
@@ -119,6 +128,7 @@ __all__ = [
     "IdempotencyKey",
     "OrderReview",
     "OrderStatusEvent",
+    "RouteProviderLog",
     "TransitAddress",
     "TransitCargo",
     "TransitOrder",

@@ -1,11 +1,11 @@
 """
-Data contracts for the Transit routing service and provider backends.
+Data contracts for the Transit routing service, provider backends, and logs.
 """
 
 from __future__ import annotations
 
 import dataclasses
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from core.services.base import BaseServiceContract
 
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 @dataclasses.dataclass
 class ProviderRoute(BaseServiceContract):
     """
-    Normalized road-following route returned by a routing backend.
+    Normalized road-following route built by ``RoutingService`` from parser dicts.
     """
 
     path: LineString
@@ -41,3 +41,28 @@ class RouteSuggestion(BaseServiceContract):
     source: Literal["cache", "provider"]
     expires_on: datetime
     profile: str
+
+
+@dataclasses.dataclass
+class RouteProviderLogInput(BaseServiceContract):
+    """
+    Sanitized request contract queued to ``RouteProviderLog``.
+    """
+
+    provider: str
+    profile: str
+    reference_id: str
+    request_payload: dict[str, Any] = dataclasses.field(default_factory=dict)
+
+
+@dataclasses.dataclass
+class RouteProviderLogOutput(BaseServiceContract):
+    """
+    Response/outcome contract queued to ``RouteProviderLog``.
+    """
+
+    status: str
+    http_status: int | None = None
+    response_payload: dict[str, Any] | None = None
+    message: str | None = None
+    traceback: str | None = None

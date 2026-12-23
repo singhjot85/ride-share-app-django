@@ -7,7 +7,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from core.services.logging import ServiceLogModelMixin
 from core.utils.models import BaseModel
+from core.utils.models.base_models.log_base import BaseLogModel
 from django.contrib.gis.db import models as gis_models
 from django.contrib.gis.db.models import GeometryField
 from django.contrib.gis.measure import D
@@ -20,6 +22,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.transit import app_settings
+from apps.transit.constants import RouteProviderLogStatus
 from apps.transit.database.expressions import (
     LengthGeography,
     LineLocatePoint,
@@ -264,3 +267,84 @@ class AbstractTransitRoute(BaseModel, RouteCacheModelMixin):
             profile=profile,
             expires_on=expires_on,
         )
+
+
+class AbstractRouteProviderLog(BaseLogModel, ServiceLogModelMixin):
+    """
+    Append-only log of outbound routing provider requests and responses.
+
+    Inherits ``BaseLogModel`` (``id``, ``created``, ``modified``, ``status``,
+    ``status_changed``, ``reference_id``, ``message``, ``traceback``) and
+    ``ServiceLogModelMixin`` for async persistence via ``queue_service_log``.
+    """
+
+    STATUS = RouteProviderLogStatus.choices
+    REGISTRY_KEY = "transit.route_provider_log"
+
+    provider = models.CharField(
+        max_length=32,
+        verbose_name=_("Provider"),
+    )
+    profile = models.CharField(
+        max_length=32,
+        verbose_name=_("Profile"),
+    )
+    request_payload = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Request Payload"),
+    )
+    response_payload = models.JSONField(
+        null=True,
+        blank=True,
+        verbose_name=_("Response Payload"),
+    )
+    http_status = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        verbose_name=_("HTTP Status"),
+    )
+
+    class Meta:
+        abstract = True
+        verbose_name = _("Route Provider Log")
+        verbose_name_plural = _("Route Provider Logs")
+        indexes = [
+            models.Index(
+                fields=["provider", "profile", "created"],
+                name="idx_rpl_prov_prof_cr",
+            ),
+            models.Index(
+                fields=["status", "created"],
+                name="idx_rpl_status_created",
+            ),
+        ]
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """
+        Enforce append-only semantics by rejecting updates to existing rows.
+
+        Raises:
+            ValidationError: If called on an already-persisted log row.
+        """
+        # shortcut: workaround for core-common-django-apps#82, remove after core bump.
+        if not self._state.adding:
+            raise ValidationError(
+                _("RouteProviderLog records are append-only and cannot be updated.")
+            )
+        super().save(*args, **kwargs)
+
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        """
+        Reject deletion because RouteProviderLog rows are append-only.
+
+        Raises:
+            ValidationError: Always raised to prevent deleting provider logs.
+        """
+        # shortcut: workaround for core-common-django-apps#82, remove after core bump.
+        raise ValidationError(
+            _("RouteProviderLog records are append-only and cannot be deleted.")
+        )
+
+    def __str__(self) -> str:
+        return f"RouteProviderLog {self.pk} ({self.provider}/{self.profile}, {self.status})"

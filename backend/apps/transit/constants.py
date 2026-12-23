@@ -100,3 +100,12 @@ class DefaultOrderReasons(models.TextChoices):
     ACCEPTED = "[System] Order accepted by driver.", _("Accepted")
     REJECTED = "[System] Order rejected by driver.", _("Rejected")
     CANCELLED = "[System] Order cancelled.", _("Cancelled")
+
+
+class RouteProviderLogStatus(models.TextChoices):
+    """
+    Outcome statuses recorded on append-only RouteProviderLog entries.
+    """
+
+    SUCCEEDED = "succeeded", _("Succeeded")
+    FAILED = "failed", _("Failed")

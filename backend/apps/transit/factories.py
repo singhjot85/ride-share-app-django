@@ -19,6 +19,7 @@ from apps.transit import (
     get_idempotency_key_model,
     get_order_review_model,
     get_order_status_event_model,
+    get_route_provider_log_model,
     get_transit_address_model,
     get_transit_cargo_model,
     get_transit_order_model,
@@ -39,6 +40,7 @@ from apps.transit.constants import (
 
 TransitAddress = get_transit_address_model()
 TransitRoute = get_transit_route_model()
+RouteProviderLog = get_route_provider_log_model()
 CargoCategory = get_cargo_category_model()
 Vehicle = get_vehicle_model()
 TransitTrip = get_transit_trip_model()
@@ -96,6 +98,27 @@ class TransitRouteFactory(factory.django.DjangoModelFactory):
     provider = "openrouteservice"
     profile = "driving-hgv"
     expires_on = factory.LazyFunction(lambda: timezone.now() + timedelta(days=30))
+
+
+class RouteProviderLogFactory(factory.django.DjangoModelFactory):
+    """
+    Factory for generating append-only RouteProviderLog entries.
+    """
+
+    class Meta:
+        model = RouteProviderLog
+
+    provider = "openrouteservice"
+    profile = "driving-hgv"
+    reference_id = factory.LazyFunction(lambda: str(uuid.uuid4()))
+    status = "succeeded"
+    http_status = 200
+    request_payload = factory.LazyFunction(
+        lambda: {"coordinates": [[77.2090, 28.6139], [77.5090, 28.6139]]}
+    )
+    response_payload = factory.LazyFunction(lambda: {"features": []})
+    message = ""
+    traceback = ""
 
 
 class CargoCategoryFactory(factory.django.DjangoModelFactory):
