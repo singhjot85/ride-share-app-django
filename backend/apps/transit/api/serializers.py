@@ -185,8 +185,8 @@ class TripSummarySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class MyTripSerializer(serializers.ModelSerializer):
-    """Expose the authenticated driver's own trips (all statuses) for polling."""
+class DriverTripSerializer(serializers.ModelSerializer):
+    """Expose the customer-history trips with nested orders (all statuses)."""
 
     origin = TransitAddressSerializer(read_only=True)
     destination = TransitAddressSerializer(read_only=True)
@@ -213,17 +213,27 @@ class MyTripSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    @staticmethod
-    def get_orders(obj) -> list[dict]:
-        """Orders on this trip, so one polling request returns rides + their orders."""
+    def get_orders(self, obj) -> list[dict]:
+        """Orders on this trip, so one polling request returns rides + their orders.
+
+        Shipper callers only ever see their own orders on the trip.
+        """
         orders = obj.orders.select_related(
             "pickup", "drop", "shipper"
         ).prefetch_related("cargo_items__category")
-        return MyOrderSerializer(orders, many=True).data
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if (
+            user is not None
+            and getattr(user, "is_shipper", False)
+            and not getattr(user, "is_driver", False)
+        ):
+            orders = orders.filter(shipper__user=user)
+        return DriverOrderSerializer(orders, many=True).data
 
 
 class OrderCargoItemSerializer(serializers.ModelSerializer):
-    """Read-only cargo line item nested in the driver's order list."""
+    """Read-only cargo line item nested in the customer order list."""
 
     category_name = serializers.CharField(source="category.name", read_only=True)
 
@@ -233,8 +243,8 @@ class OrderCargoItemSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class MyOrderSerializer(serializers.ModelSerializer):
-    """Orders on the authenticated driver's trips (all statuses) for polling."""
+class DriverOrderSerializer(serializers.ModelSerializer):
+    """Orders nested in the customer trip history (all statuses)."""
 
     pickup = TransitAddressSerializer(read_only=True)
     drop = TransitAddressSerializer(read_only=True)

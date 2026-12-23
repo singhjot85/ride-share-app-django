@@ -243,6 +243,7 @@ fun MainScreen(
                             onSourcePicked = viewModel::setSource,
                             onDestinationPicked = viewModel::setDestination,
                             onSwap = viewModel::swapPlaces,
+                            onPlaceQueryChange = viewModel::searchPlaces,
                             onVehiclePicked = viewModel::setVehicle,
                             onRemainingLoadChange = viewModel::setRemainingLoadKg,
                             onDepartureChange = viewModel::setDeparture,

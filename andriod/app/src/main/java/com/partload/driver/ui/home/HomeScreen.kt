@@ -77,6 +77,7 @@ fun HomeScreen(
     onSourcePicked: (Place) -> Unit,
     onDestinationPicked: (Place) -> Unit,
     onSwap: () -> Unit,
+    onPlaceQueryChange: (String) -> Unit = {},
     onVehiclePicked: (String) -> Unit,
     onRemainingLoadChange: (String) -> Unit,
     onDepartureChange: (LocalDateTime) -> Unit,
@@ -126,6 +127,7 @@ fun HomeScreen(
                     onSourcePicked = onSourcePicked,
                     onDestinationPicked = onDestinationPicked,
                     onSwap = onSwap,
+                    onPlaceQueryChange = onPlaceQueryChange,
                     onNext = onNextToSummary,
                     onCancelEditing = onCancelEditing,
                 )
@@ -177,6 +179,7 @@ private fun RouteStep(
     onSourcePicked: (Place) -> Unit,
     onDestinationPicked: (Place) -> Unit,
     onSwap: () -> Unit,
+    onPlaceQueryChange: (String) -> Unit,
     onNext: () -> Unit,
     onCancelEditing: () -> Unit,
 ) {
@@ -222,6 +225,7 @@ private fun RouteStep(
                     onSourcePicked = onSourcePicked,
                     onDestinationPicked = onDestinationPicked,
                     onSwap = onSwap,
+                    onPlaceQueryChange = onPlaceQueryChange,
                 )
             }
         }

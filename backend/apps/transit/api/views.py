@@ -31,8 +31,7 @@ from apps.transit import (
 )
 from apps.transit.api.serializers import (
     CargoCategorySerializer,
-    MyOrderSerializer,
-    MyTripSerializer,
+    DriverTripSerializer,
     OrderCreateSerializer,
     OrderOTPSerializer,
     OrderReasonSerializer,
@@ -51,7 +50,6 @@ from apps.transit.constants import (
     DefaultOrderReasons,
     DefaultTripReasons,
     OrderEventRole,
-    OrderStatus,
     TripStatus,
 )
 from apps.transit.services import OrderService, TripService
@@ -126,6 +124,8 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
 
     def get_permissions(self):
         """Allow shippers to read open trips while keeping driver commands private."""
+        if self.action == "customer":
+            return [IsAuthenticated()]
         if self.action in ("list", "route"):
             return [IsAuthenticatedShipper()]
         return [IsAuthenticatedDriver()]
@@ -176,14 +176,27 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
             trips = trips.order_by("departure_at", "pk")
         return trips
 
-    @action(detail=False, methods=["get"], url_path="mine")
-    def mine(self, request):
-        """List the authenticated driver's own trips in every status (polled by clients)."""
-        driver = self._get_customer(request)
+    @action(detail=False, methods=["get"], url_path="customer")
+    def customer(self, request):
+        """History for the authenticated customer, in every status (polled by clients).
+
+        Driver: all own trips with all their orders nested.
+        Shipper: only trips they booked on, with only their own orders nested.
+        """
+        user = request.user
+        is_driver = getattr(user, "is_driver", False)
+        is_shipper = getattr(user, "is_shipper", False)
+        if not (is_driver or is_shipper):
+            return Response(
+                {"detail": "Driver or shipper role required."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        customer = self._get_customer(request)
         trip_model = get_transit_trip_model()
         trips = (
-            trip_model.available_objects.filter(driver=driver)
-            .select_related("origin", "destination", "vehicle")
+            trip_model.available_objects.select_related(
+                "origin", "destination", "vehicle"
+            )
             .prefetch_related(
                 "orders__pickup",
                 "orders__drop",
@@ -192,11 +205,19 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
             )
             .order_by("departure_at", "pk")
         )
+        if is_driver:
+            trips = trips.filter(driver=customer)
+        else:
+            trips = trips.filter(orders__shipper=customer).distinct()
         page = self.paginate_queryset(trips)
         if page is not None:
-            serializer = MyTripSerializer(page, many=True)
+            serializer = DriverTripSerializer(
+                page, many=True, context={"request": request}
+            )
             return self.get_paginated_response(serializer.data)
-        serializer = MyTripSerializer(trips, many=True)
+        serializer = DriverTripSerializer(
+            trips, many=True, context={"request": request}
+        )
         return Response(serializer.data)
 
     @action(detail=True, methods=["get"])
@@ -308,7 +329,6 @@ class TransitOrderViewSet(_BaseTransitViewSet):
     """
 
     queryset = get_transit_order_model().available_objects.none()
-    pagination_class = TripSearchPagination
 
     def get_permissions(self):
         """Assign shipper, driver, or dual-role permissions per action."""
@@ -385,32 +405,6 @@ class TransitOrderViewSet(_BaseTransitViewSet):
             idempotency_key=idemp_key,
         )
         return self._result_response(result)
-
-    @action(detail=False, methods=["get"], url_path="mine")
-    def mine(self, request):
-        """List orders on the authenticated driver's trips (optionally one status)."""
-        status_filter = request.query_params.get("status")
-        if status_filter is not None and status_filter not in OrderStatus.values:
-            return Response(
-                {"detail": "Invalid status filter."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        driver = self._get_customer(request)
-        order_model = get_transit_order_model()
-        orders = (
-            order_model.available_objects.filter(trip__driver=driver)
-            .select_related("trip", "pickup", "drop", "shipper")
-            .prefetch_related("cargo_items__category")
-            .order_by("-created")
-        )
-        if status_filter:
-            orders = orders.filter(status=status_filter)
-        page = self.paginate_queryset(orders)
-        if page is not None:
-            serializer = MyOrderSerializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-        serializer = MyOrderSerializer(orders, many=True)
-        return Response(serializer.data)
 
     @action(detail=True, methods=["post"])
     def accept(self, request, pk=None):

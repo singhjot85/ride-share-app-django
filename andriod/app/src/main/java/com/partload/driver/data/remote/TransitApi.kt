@@ -9,6 +9,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 object TransitPaths {
     const val VEHICLES = "/api/transit/v1/vehicles/"
@@ -16,8 +17,9 @@ object TransitPaths {
     const val TRIPS = "/api/transit/v1/trips/"
     const val TRIP_CANCEL = "/api/transit/v1/trips/{id}/cancel/"
 
-    /** Driver-scoped published rides (protected mount, polled by the app). */
-    const val MY_TRIPS = "/api/protected/transit/v1/trips/mine/"
+    /** Customer history: own trips with nested orders (polled by the app). */
+    const val CUSTOMER_TRIPS = "/api/transit/v1/trips/customer/"
+    const val ADDRESS_SEARCH = "/api/transit/v1/addresses/fuzzy-search/"
 
     const val ORDER_ACCEPT = "/api/transit/v1/orders/{id}/accept/"
     const val ORDER_REJECT = "/api/transit/v1/orders/{id}/reject/"
@@ -81,8 +83,11 @@ interface TransitApi {
         @Body body: TripCreateRequest,
     ): Response<ResponseBody>
 
-    @GET(TransitPaths.MY_TRIPS)
-    suspend fun myTrips(): Response<ResponseBody>
+    @GET(TransitPaths.CUSTOMER_TRIPS)
+    suspend fun customerTrips(): Response<ResponseBody>
+
+    @GET(TransitPaths.ADDRESS_SEARCH)
+    suspend fun searchAddresses(@Query("q") query: String): Response<ResponseBody>
 
     @POST(TransitPaths.ORDER_ACCEPT)
     suspend fun acceptOrder(

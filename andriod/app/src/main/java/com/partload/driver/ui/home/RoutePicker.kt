@@ -77,6 +77,7 @@ fun RoutePicker(
     onSourcePicked: (Place) -> Unit,
     onDestinationPicked: (Place) -> Unit,
     onSwap: () -> Unit,
+    onPlaceQueryChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val t = LocalStrings.current
@@ -173,6 +174,7 @@ fun RoutePicker(
             allPlaces = allPlaces,
             darkMap = darkMap,
             onDarkMapChange = { darkMap = it },
+            onPlaceQueryChange = onPlaceQueryChange,
             onPicked = { place, isSource ->
                 if (isSource) onSourcePicked(place) else onDestinationPicked(place)
                 picking = 0
@@ -253,6 +255,7 @@ private fun PlaceSearchScreen(
     allPlaces: List<Place>,
     darkMap: Boolean,
     onDarkMapChange: (Boolean) -> Unit,
+    onPlaceQueryChange: (String) -> Unit,
     onPicked: (Place, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -286,6 +289,7 @@ private fun PlaceSearchScreen(
         focusRequester.requestFocus()
         listState.scrollToItem(0)
     }
+    LaunchedEffect(query) { onPlaceQueryChange(query) }
 
     Dialog(
         onDismissRequest = onDismiss,

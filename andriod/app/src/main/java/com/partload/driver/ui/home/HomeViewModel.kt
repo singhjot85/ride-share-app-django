@@ -23,6 +23,7 @@ import com.partload.driver.domain.PublishedRide
 import com.partload.driver.domain.RouteOption
 import com.partload.driver.domain.VehicleInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -244,7 +245,6 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     init {
-        viewModelScope.launch { _allPlaces.value = locations.places() }
         viewModelScope.launch { documents.refreshStatus() }
         viewModelScope.launch { loadVehicles() }
         viewModelScope.launch {
@@ -317,6 +317,21 @@ class HomeViewModel @Inject constructor(
                 _vehicles.value = emptyList()
             }
         _vehiclesLoading.value = false
+    }
+
+    private var placeSearchJob: Job? = null
+
+    /** API-backed place suggestions for the route picker (min. 2 chars). */
+    fun searchPlaces(query: String) {
+        placeSearchJob?.cancel()
+        val q = query.trim()
+        if (q.length < 2) {
+            _allPlaces.value = emptyList()
+            return
+        }
+        placeSearchJob = viewModelScope.launch {
+            _allPlaces.value = locations.search(q)
+        }
     }
 
     fun setSource(place: Place) {

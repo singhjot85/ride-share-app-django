@@ -6,7 +6,6 @@ import com.partload.driver.data.remote.TransitApi
 import com.partload.driver.data.remote.TripActionRequest
 import com.partload.driver.data.remote.TripCreateRequest
 import com.partload.driver.data.remote.VehicleDto
-import com.partload.driver.data.repository.LocationRepository
 import com.partload.driver.domain.Place
 import com.partload.driver.domain.Order
 import com.partload.driver.domain.OrderStage
@@ -97,7 +96,6 @@ interface TripRepository {
 class RemoteTripRepository @Inject constructor(
     private val api: TransitApi,
     private val json: Json,
-    private val locations: LocationRepository,
 ) : TripRepository {
 
     private val addressCache = mutableMapOf<Place, String>()
@@ -189,7 +187,7 @@ class RemoteTripRepository @Inject constructor(
 
     override suspend fun driverSnapshot(): Result<DriverSnapshot> = withContext(Dispatchers.IO) {
         try {
-            val response = api.myTrips()
+            val response = api.customerTrips()
             val text = response.rawBodyText()
             if (!response.isSuccessful) {
                 Log.e(TAG, "driver snapshot failed: HTTP ${response.code()} $text")
@@ -361,7 +359,8 @@ class RemoteTripRepository @Inject constructor(
                 val straightKm = haversineKm(o.latitude, o.longitude, d.latitude, d.longitude)
                 val roadKm = straightKm * 1.35
                 val minutes = roadKm / 45.0 * 60.0
-                val via = corridorCities(origin, destination, o.latitude, o.longitude, d.latitude, d.longitude)
+                // Via cities come from the backend route service later.
+                val via = emptyList<String>()
                 Result.success(
                     listOf(
                         RouteOption(
@@ -388,39 +387,6 @@ class RemoteTripRepository @Inject constructor(
         val a = sin(dLat / 2) * sin(dLat / 2) +
             cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLng / 2) * sin(dLng / 2)
         return 2 * 6371.0 * Math.asin(sqrt(a).coerceIn(0.0, 1.0))
-    }
-
-    /** Known cities lying in a corridor around the straight origin->destination line. */
-    private suspend fun corridorCities(
-        origin: Place,
-        destination: Place,
-        oLat: Double,
-        oLng: Double,
-        dLat: Double,
-        dLng: Double,
-    ): List<String> {
-        val cosLat = cos(Math.toRadians((oLat + dLat) / 2))
-        fun x(lng: Double) = Math.toRadians(lng - oLng) * 6371.0 * cosLat
-        fun y(lat: Double) = Math.toRadians(lat - oLat) * 6371.0
-        val bx = x(dLng)
-        val by = y(dLat)
-        val segmentLen2 = bx * bx + by * by
-        if (segmentLen2 == 0.0) return emptyList()
-        return locations.places()
-            .filter { it != origin && it != destination && PlaceCoordinates.hasExactCity(it.city, it.state) }
-            .mapNotNull { place ->
-                val geo = PlaceCoordinates.forPlace(place.city, place.state)
-                val px = x(geo.longitude)
-                val py = y(geo.latitude)
-                val t = (px * bx + py * by) / segmentLen2
-                if (t !in 0.03..0.97) return@mapNotNull null
-                val perpKm = sqrt((px - t * bx) * (px - t * bx) + (py - t * by) * (py - t * by))
-                if (perpKm <= 45.0) t to place.city else null
-            }
-            .sortedBy { it.first }
-            .map { it.second }
-            .distinct()
-            .take(10)
     }
 
     private suspend fun resolveAddress(place: Place): String {
