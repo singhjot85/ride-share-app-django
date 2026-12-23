@@ -83,11 +83,32 @@ class TripCreateSerializer(serializers.Serializer):
 
 class RouteSuggestSerializer(serializers.Serializer):
     """
-    Input payload for requesting cached or provider-fetched route suggestions.
+    Input payload for requesting route suggestions using saved address IDs.
     """
 
     origin_id = serializers.UUIDField()
     destination_id = serializers.UUIDField()
+    limit = serializers.IntegerField(
+        required=False, default=3, min_value=1, max_value=10
+    )
+
+
+class CoordinateSerializer(serializers.Serializer):
+    """
+    WGS84 latitude/longitude coordinate pair for direct route suggestions.
+    """
+
+    latitude = serializers.FloatField(min_value=-90.0, max_value=90.0)
+    longitude = serializers.FloatField(min_value=-180.0, max_value=180.0)
+
+
+class RouteSuggestByCoordinatesSerializer(serializers.Serializer):
+    """
+    Input payload for requesting route suggestions using raw coordinates.
+    """
+
+    origin = CoordinateSerializer()
+    destination = CoordinateSerializer()
     limit = serializers.IntegerField(
         required=False, default=3, min_value=1, max_value=10
     )

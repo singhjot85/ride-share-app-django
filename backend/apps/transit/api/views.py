@@ -10,12 +10,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from core.apps.scheduling.utils import queue_task
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
+from django.core.cache import cache
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from django.utils.module_loading import import_string
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
@@ -38,6 +39,7 @@ from apps.transit.api.serializers import (
     OrderCreateSerializer,
     OrderOTPSerializer,
     OrderReasonSerializer,
+    RouteSuggestByCoordinatesSerializer,
     RouteSuggestionSerializer,
     RouteSuggestSerializer,
     TransitAddressCreateSerializer,
@@ -61,9 +63,9 @@ from apps.transit.services import OrderService, RoutingService, TripService
 from apps.transit.services.routing_service import (
     RouteMismatchError,
     RouteNotFoundError,
-    RoutingConfigurationError,
-    RoutingProviderError,
 )
+from apps.transit.tasks import fetch_route_suggestions_task
+from apps.transit.utils import build_route_job_id, route_job_cache_key
 from apps.users.permissions import IsAuthenticatedDriver, IsAuthenticatedShipper
 
 if TYPE_CHECKING:
@@ -663,48 +665,98 @@ class CargoCategoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     queryset = get_cargo_category_model().available_objects.filter(is_active=True)
 
 
-def _build_routing_backend():
-    """
-    Instantiate the configured routing backend when provider credentials exist.
-
-    Returns ``None`` if ``ORS_API_KEY`` is blank so cache hits still succeed
-    while cache misses raise ``RoutingConfigurationError`` inside the service.
-    """
-    api_key = (app_settings.ORS_API_KEY or "").strip()
-    if not api_key:
-        return None
-    backend_cls = import_string(app_settings.ROUTING_BACKEND)
-    return backend_cls(
-        base_url=app_settings.ORS_BASE_URL,
-        api_key=api_key,
-        default_profile=app_settings.ORS_PROFILE,
-        timeout_s=app_settings.ORS_TIMEOUT_SECONDS,
-    )
-
-
 class TransitRouteViewSet(_BaseTransitViewSet):
     """
-    Driver endpoints for requesting route suggestions from cache or provider.
+    Driver endpoints for route suggestions (sync cache hit, async Celery miss).
 
     Permissions: ``IsAuthenticatedDriver``.
 
     API details:
-    - POST ``/api/transit/v1/routes/suggest/``
-        - **200**: Matching cached or newly fetched provider route suggestions.
+    - POST ``/api/transit/v1/routes/suggest/`` (saved ``origin_id`` / ``destination_id``)
+    - POST ``/api/transit/v1/routes/suggest-by-coordinates/`` (raw ``origin`` / ``destination`` lat/lng)
+        - **200**: Cached route suggestions returned immediately (``status: "ready"``).
+        - **202**: Cache miss queued on Celery (``status: "pending"``, ``job_id``).
         - **400**: Invalid request payload.
         - **403**: Caller is not an authenticated driver.
         - **404**: ``origin_id`` or ``destination_id`` does not exist.
-        - **502**: External routing provider failed or returned invalid data.
-        - **503**: Routing provider is not configured on a cache miss.
+        - **503**: ``ORS_API_KEY`` is not configured on a cache miss.
+    - GET ``/api/transit/v1/routes/suggest/{job_id}/``
+        - **200**: Current job payload (``pending``, ``ready``, or ``failed``).
+        - **404**: Unknown or expired ``job_id``.
     """
 
     permission_classes = [IsAuthenticatedDriver]
     serializer_class = RouteSuggestSerializer
 
+    def _suggest_for_points(
+        self, origin: Point, destination: Point, limit: int
+    ) -> Response:
+        """
+        Return cached suggestions synchronously or enqueue a Celery fetch on miss.
+        """
+        profile = app_settings.ORS_PROFILE
+        cached = RoutingService().find_cached_routes(
+            get_transit_route_model(),
+            origin,
+            destination,
+            radius_m=app_settings.ROUTE_MATCH_RADIUS_M,
+            profile=profile,
+            full_start_tolerance=app_settings.FULL_START_TOLERANCE,
+            full_end_tolerance=app_settings.FULL_END_TOLERANCE,
+            limit=limit,
+        )
+        if cached:
+            return Response(
+                {
+                    "status": "ready",
+                    "routes": RouteSuggestionSerializer(cached, many=True).data,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        if not (app_settings.ORS_API_KEY or "").strip():
+            return Response(
+                {"detail": "Routing service is not configured."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        job_id = build_route_job_id(origin, destination, profile)
+        cache_key = route_job_cache_key(job_id)
+        existing = cache.get(cache_key)
+        if isinstance(existing, dict) and existing.get("status") == "ready":
+            return Response(existing, status=status.HTTP_200_OK)
+
+        pending_payload = {
+            "status": "pending",
+            "job_id": job_id,
+            "routes": [],
+            "detail": "",
+        }
+        if not isinstance(existing, dict) or existing.get("status") != "pending":
+            cache.set(
+                cache_key,
+                pending_payload,
+                timeout=app_settings.ROUTE_JOB_TTL_SECONDS,
+            )
+            queue_task(
+                fetch_route_suggestions_task,
+                job_id,
+                origin.y,
+                origin.x,
+                destination.y,
+                destination.x,
+                profile,
+                limit,
+                idempotency_key=f"route_suggest:{job_id}",
+                on_commit=True,
+            )
+
+        return Response(pending_payload, status=status.HTTP_202_ACCEPTED)
+
     @action(detail=False, methods=["post"], url_path="suggest")
     def suggest(self, request):
         """
-        Return sliced cached route suggestions, or fetch and store on cache miss.
+        Suggest routes using saved ``TransitAddress`` IDs.
         """
         serializer = RouteSuggestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -717,33 +769,40 @@ class TransitRouteViewSet(_BaseTransitViewSet):
         destination = get_object_or_404(
             address_model.available_objects, pk=data["destination_id"]
         )
+        return self._suggest_for_points(origin.point, destination.point, data["limit"])
 
-        try:
-            suggestions = RoutingService().suggest_routes(
-                get_transit_route_model(),
-                origin.point,
-                destination.point,
-                backend=_build_routing_backend(),
-                radius_m=app_settings.ROUTE_MATCH_RADIUS_M,
-                profile=app_settings.ORS_PROFILE,
-                expire_after_seconds=app_settings.EXPIRE_ROUTE_AFTER_SECONDS,
-                full_start_tolerance=app_settings.FULL_START_TOLERANCE,
-                full_end_tolerance=app_settings.FULL_END_TOLERANCE,
-                limit=data["limit"],
-                log_key="transit.route_provider_log",
-            )
-        except RoutingConfigurationError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except RoutingProviderError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
+    @action(detail=False, methods=["post"], url_path="suggest-by-coordinates")
+    def suggest_by_coordinates(self, request):
+        """
+        Suggest routes directly from raw WGS84 coordinate pairs without saved addresses.
+        """
+        serializer = RouteSuggestByCoordinatesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
 
-        return Response(
-            {"routes": RouteSuggestionSerializer(suggestions, many=True).data},
-            status=status.HTTP_200_OK,
+        origin = Point(
+            data["origin"]["longitude"], data["origin"]["latitude"], srid=4326
         )
+        destination = Point(
+            data["destination"]["longitude"],
+            data["destination"]["latitude"],
+            srid=4326,
+        )
+        return self._suggest_for_points(origin, destination, data["limit"])
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path=r"suggest/(?P<job_id>[0-9a-f]{24})",
+    )
+    def suggest_status(self, request, job_id: str):
+        """
+        Poll the status and result of an async route-suggestion job.
+        """
+        payload = cache.get(route_job_cache_key(job_id))
+        if payload is None:
+            return Response(
+                {"detail": "Route suggestion job not found or expired."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(payload, status=status.HTTP_200_OK)

@@ -8,14 +8,25 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from celery import shared_task
+from django.contrib.gis.geos import Point
 from django.core.cache import cache
 from django.db import connection, transaction
 from django.utils import timezone
 
-from apps.transit import get_transit_order_model
+from apps.transit import (
+    app_settings,
+    get_transit_order_model,
+    get_transit_route_model,
+)
 from apps.transit.constants import OrderStatus, PaymentTiming
 from apps.transit.fsm.hooks import run_post_commit_hook
 from apps.transit.services.order_service import OrderService
+from apps.transit.services.routing_service import RoutingError, RoutingService
+from apps.transit.utils import (
+    build_routing_backend,
+    route_job_cache_key,
+    serialize_route_suggestion,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -168,3 +179,58 @@ def sweep_payment_overdue_task() -> int:
     return _run_timeout_sweep(
         "payment_overdue", qs, OrderService.expire_payment_overdue
     )
+
+
+@shared_task(name="apps.transit.tasks.fetch_route_suggestions_task")
+def fetch_route_suggestions_task(
+    job_id: str,
+    origin_lat: float,
+    origin_lng: float,
+    dest_lat: float,
+    dest_lng: float,
+    profile: str,
+    limit: int = 3,
+) -> dict[str, Any]:
+    """
+    Fetch missing route suggestions from the configured backend and store state in Redis.
+
+    Side effects:
+        Persists fetched ``TransitRoute`` rows, queues ``RouteProviderLog``, and
+        writes ``ready`` or ``failed`` job payload to ``cache`` with TTL
+        ``app_settings.ROUTE_JOB_TTL_SECONDS``.
+    """
+    origin = Point(origin_lng, origin_lat, srid=4326)
+    destination = Point(dest_lng, dest_lat, srid=4326)
+    cache_key = route_job_cache_key(job_id)
+
+    try:
+        suggestions = RoutingService().suggest_routes(
+            get_transit_route_model(),
+            origin,
+            destination,
+            backend=build_routing_backend(),
+            radius_m=app_settings.ROUTE_MATCH_RADIUS_M,
+            profile=profile,
+            expire_after_seconds=app_settings.EXPIRE_ROUTE_AFTER_SECONDS,
+            full_start_tolerance=app_settings.FULL_START_TOLERANCE,
+            full_end_tolerance=app_settings.FULL_END_TOLERANCE,
+            limit=limit,
+            log_key="transit.route_provider_log",
+        )
+        payload: dict[str, Any] = {
+            "status": "ready",
+            "job_id": job_id,
+            "routes": [serialize_route_suggestion(item) for item in suggestions],
+            "detail": "",
+        }
+    except RoutingError as exc:
+        LOGGER.warning("Route suggestion job failed job_id=%s error=%s", job_id, exc)
+        payload = {
+            "status": "failed",
+            "job_id": job_id,
+            "routes": [],
+            "detail": str(exc),
+        }
+
+    cache.set(cache_key, payload, timeout=app_settings.ROUTE_JOB_TTL_SECONDS)
+    return payload
