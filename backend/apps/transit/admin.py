@@ -21,9 +21,11 @@ from apps.transit import (
     get_idempotency_key_model,
     get_order_review_model,
     get_order_status_event_model,
+    get_route_provider_log_model,
     get_transit_address_model,
     get_transit_cargo_model,
     get_transit_order_model,
+    get_transit_route_model,
     get_transit_trip_model,
     get_trip_status_event_model,
     get_vehicle_model,
@@ -32,6 +34,8 @@ from apps.transit.constants import OrderEventRole, OrderReviewStatus
 from apps.transit.services import OrderService, TripService
 
 TransitAddress = get_transit_address_model()
+TransitRoute = get_transit_route_model()
+RouteProviderLog = get_route_provider_log_model()
 CargoCategory = get_cargo_category_model()
 Vehicle = get_vehicle_model()
 TransitTrip = get_transit_trip_model()
@@ -799,6 +803,97 @@ class IdempotencyKeyAdmin(ReadOnlyAdmin):
         (_("Key"), {"fields": ("key", "command")}),
         (_("Response"), {"fields": ("response_status", "response_body")}),
         (_("Audit"), {"fields": ("created", "modified")}),
+    )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(TransitRoute, site=private_admin_site)
+class TransitRouteAdmin(_ReadOnlyGISMapMixin, ReadOnlyAdmin, gis_admin.GISModelAdmin):
+    """
+    Read-only admin view for append-only cached TransitRoute records.
+    """
+
+    gis_widget = CustomTileOSMWidget
+
+    list_display = (
+        "id",
+        "provider",
+        "profile",
+        "distance_m",
+        "duration_s",
+        "expires_on",
+        "created",
+    )
+    list_filter = ("provider", "profile", "expires_on")
+    search_fields = ("id", "provider", "profile")
+    fieldsets = (
+        (
+            _("Route"),
+            {
+                "fields": (
+                    "provider",
+                    "profile",
+                    "distance_m",
+                    "duration_s",
+                    "route_map",
+                )
+            },
+        ),
+        (_("Expiry & Audit"), {"fields": ("expires_on", "created", "modified")}),
+    )
+
+    def get_readonly_fields(self, request, obj=...):
+        """Include ``route_map`` alongside all model fields."""
+        return [*super().get_readonly_fields(request, obj), "route_map"]
+
+    @admin.display(description=_("Route Path"))
+    def route_map(self, obj):
+        """Render a read-only map preview for the cached ``path`` LineString."""
+        return self._render_readonly_map(
+            "path", getattr(obj, "path", None), obj, "LINESTRING"
+        )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(RouteProviderLog, site=private_admin_site)
+class RouteProviderLogAdmin(ReadOnlyAdmin):
+    """
+    Read-only admin view for append-only RouteProviderLog entries.
+    """
+
+    list_display = (
+        "id",
+        "provider",
+        "profile",
+        "status",
+        "http_status",
+        "reference_id",
+        "created",
+    )
+    list_filter = ("provider", "profile", "status", "http_status")
+    search_fields = ("id", "reference_id", "message")
+    fieldsets = (
+        (
+            _("Call Metadata"),
+            {
+                "fields": (
+                    "provider",
+                    "profile",
+                    "status",
+                    "http_status",
+                    "reference_id",
+                )
+            },
+        ),
+        (
+            _("Payloads & Error"),
+            {"fields": ("request_payload", "response_payload", "message", "traceback")},
+        ),
+        (_("Audit"), {"fields": ("created", "modified", "status_changed")}),
     )
 
     def has_delete_permission(self, request, obj=None):

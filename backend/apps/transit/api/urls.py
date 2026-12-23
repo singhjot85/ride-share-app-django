@@ -9,6 +9,7 @@ from apps.transit.api.views import (
     CargoCategoryViewSet,
     TransitAddressViewSet,
     TransitOrderViewSet,
+    TransitRouteViewSet,
     TransitTripViewSet,
     TransitVehicleViewSet,
 )
@@ -17,6 +18,7 @@ app_name = "transit-api"
 
 router = DefaultRouter()
 router.register("trips", TransitTripViewSet, basename="trip")
+router.register("routes", TransitRouteViewSet, basename="route")
 router.register("orders", TransitOrderViewSet, basename="order")
 router.register("vehicles", TransitVehicleViewSet, basename="vehicle")
 router.register("addresses", TransitAddressViewSet, basename="address")

@@ -17,9 +17,11 @@ if typing.TYPE_CHECKING:
         AbstractIdempotencyKey,
         AbstractOrderReview,
         AbstractOrderStatusEvent,
+        AbstractRouteProviderLog,
         AbstractTransitAddress,
         AbstractTransitCargo,
         AbstractTransitOrder,
+        AbstractTransitRoute,
         AbstractTransitTrip,
         AbstractTripStatusEvent,
         AbstractVehicle,
@@ -45,6 +47,28 @@ def get_transit_address_model() -> type["AbstractTransitAddress"]:
     return typing.cast(
         type["AbstractTransitAddress"],
         django_apps.get_model(settings.TRANSIT_ADDRESS_MODEL, require_ready=False),
+    )
+
+
+def get_transit_route_model() -> type["AbstractTransitRoute"]:
+    """
+    Return the configured TransitRoute model resolved from ``settings.TRANSIT_ROUTE_MODEL``.
+    """
+    return typing.cast(
+        type["AbstractTransitRoute"],
+        django_apps.get_model(settings.TRANSIT_ROUTE_MODEL, require_ready=False),
+    )
+
+
+def get_route_provider_log_model() -> type["AbstractRouteProviderLog"]:
+    """
+    Return the configured RouteProviderLog model resolved from ``settings.TRANSIT_ROUTE_PROVIDER_LOG_MODEL``.
+    """
+    return typing.cast(
+        type["AbstractRouteProviderLog"],
+        django_apps.get_model(
+            settings.TRANSIT_ROUTE_PROVIDER_LOG_MODEL, require_ready=False
+        ),
     )
 
 
@@ -156,9 +180,11 @@ __all__ = [
     "get_idempotency_key_model",
     "get_order_review_model",
     "get_order_status_event_model",
+    "get_route_provider_log_model",
     "get_transit_address_model",
     "get_transit_cargo_model",
     "get_transit_order_model",
+    "get_transit_route_model",
     "get_transit_trip_model",
     "get_trip_status_event_model",
     "get_vehicle_model",

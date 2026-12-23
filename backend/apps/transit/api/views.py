@@ -11,10 +11,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from django.contrib.gis.db.models.functions import Distance
-from django.contrib.gis.geos import LineString, Point
+from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils.module_loading import import_string
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
@@ -22,10 +23,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.transit import (
+    app_settings,
     get_cargo_category_model,
     get_customer_model,
     get_transit_address_model,
     get_transit_order_model,
+    get_transit_route_model,
     get_transit_trip_model,
     get_vehicle_model,
 )
@@ -35,6 +38,8 @@ from apps.transit.api.serializers import (
     OrderCreateSerializer,
     OrderOTPSerializer,
     OrderReasonSerializer,
+    RouteSuggestionSerializer,
+    RouteSuggestSerializer,
     TransitAddressCreateSerializer,
     TransitAddressSerializer,
     TripActionSerializer,
@@ -52,7 +57,13 @@ from apps.transit.constants import (
     OrderEventRole,
     TripStatus,
 )
-from apps.transit.services import OrderService, TripService
+from apps.transit.services import OrderService, RoutingService, TripService
+from apps.transit.services.routing_service import (
+    RouteMismatchError,
+    RouteNotFoundError,
+    RoutingConfigurationError,
+    RoutingProviderError,
+)
 from apps.users.permissions import IsAuthenticatedDriver, IsAuthenticatedShipper
 
 if TYPE_CHECKING:
@@ -261,9 +272,26 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
         )
         driver = self._get_customer(request)
 
-        # TODO(analytics-service): Replace straight-line LineString with route geometry
-        # fetched from an analytics/routing service.
-        path = LineString(origin.point.coords, destination.point.coords, srid=4326)
+        try:
+            path = RoutingService().slice_route_for_trip(
+                get_transit_route_model(),
+                data["route_id"],
+                origin.point,
+                destination.point,
+                radius_m=app_settings.ROUTE_MATCH_RADIUS_M,
+                full_start_tolerance=app_settings.FULL_START_TOLERANCE,
+                full_end_tolerance=app_settings.FULL_END_TOLERANCE,
+            )
+        except RouteNotFoundError as exc:
+            return Response(
+                {"detail": str(exc)},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except RouteMismatchError as exc:
+            return Response(
+                {"detail": str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         result = TripService.create(
             driver=driver,
             vehicle=vehicle,
@@ -633,3 +661,89 @@ class CargoCategoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticatedShipper]
     serializer_class = CargoCategorySerializer
     queryset = get_cargo_category_model().available_objects.filter(is_active=True)
+
+
+def _build_routing_backend():
+    """
+    Instantiate the configured routing backend when provider credentials exist.
+
+    Returns ``None`` if ``ORS_API_KEY`` is blank so cache hits still succeed
+    while cache misses raise ``RoutingConfigurationError`` inside the service.
+    """
+    api_key = (app_settings.ORS_API_KEY or "").strip()
+    if not api_key:
+        return None
+    backend_cls = import_string(app_settings.ROUTING_BACKEND)
+    return backend_cls(
+        base_url=app_settings.ORS_BASE_URL,
+        api_key=api_key,
+        default_profile=app_settings.ORS_PROFILE,
+        timeout_s=app_settings.ORS_TIMEOUT_SECONDS,
+    )
+
+
+class TransitRouteViewSet(_BaseTransitViewSet):
+    """
+    Driver endpoints for requesting route suggestions from cache or provider.
+
+    Permissions: ``IsAuthenticatedDriver``.
+
+    API details:
+    - POST ``/api/transit/v1/routes/suggest/``
+        - **200**: Matching cached or newly fetched provider route suggestions.
+        - **400**: Invalid request payload.
+        - **403**: Caller is not an authenticated driver.
+        - **404**: ``origin_id`` or ``destination_id`` does not exist.
+        - **502**: External routing provider failed or returned invalid data.
+        - **503**: Routing provider is not configured on a cache miss.
+    """
+
+    permission_classes = [IsAuthenticatedDriver]
+    serializer_class = RouteSuggestSerializer
+
+    @action(detail=False, methods=["post"], url_path="suggest")
+    def suggest(self, request):
+        """
+        Return sliced cached route suggestions, or fetch and store on cache miss.
+        """
+        serializer = RouteSuggestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        address_model = get_transit_address_model()
+        origin = get_object_or_404(
+            address_model.available_objects, pk=data["origin_id"]
+        )
+        destination = get_object_or_404(
+            address_model.available_objects, pk=data["destination_id"]
+        )
+
+        try:
+            suggestions = RoutingService().suggest_routes(
+                get_transit_route_model(),
+                origin.point,
+                destination.point,
+                backend=_build_routing_backend(),
+                radius_m=app_settings.ROUTE_MATCH_RADIUS_M,
+                profile=app_settings.ORS_PROFILE,
+                expire_after_seconds=app_settings.EXPIRE_ROUTE_AFTER_SECONDS,
+                full_start_tolerance=app_settings.FULL_START_TOLERANCE,
+                full_end_tolerance=app_settings.FULL_END_TOLERANCE,
+                limit=data["limit"],
+                log_key="transit.route_provider_log",
+            )
+        except RoutingConfigurationError as exc:
+            return Response(
+                {"detail": str(exc)},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        except RoutingProviderError as exc:
+            return Response(
+                {"detail": str(exc)},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        return Response(
+            {"routes": RouteSuggestionSerializer(suggestions, many=True).data},
+            status=status.HTTP_200_OK,
+        )

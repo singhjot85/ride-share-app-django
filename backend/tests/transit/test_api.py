@@ -138,6 +138,7 @@ class TestTransitViewSetsAPI:
                 "vehicle_id": str(uuid.uuid4()),
                 "origin_id": origin_id,
                 "destination_id": dest_id,
+                "route_id": str(uuid.uuid4()),
                 "departure_at": (now + timedelta(hours=4)).isoformat(),
                 "eta": (now + timedelta(hours=10)).isoformat(),
                 "total_weight_kg": "200.00",
