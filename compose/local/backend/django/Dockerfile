@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 ARG PYTHON_VERSION=3.12
 
 # ==================================================
@@ -29,13 +30,15 @@ COPY backend/pyproject.toml backend/poetry.lock /
 COPY backend/core-common-django-apps /core-common-django-apps
 
 # Remove --extras "dev" in the production image.
-RUN poetry export \
+RUN --mount=type=cache,target=/root/.cache/pypoetry \
+    poetry export \
     -f requirements.txt \
     --output requirements.txt \
     --without-hashes \
     --extras "dev"
 
-RUN pip wheel \
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip wheel \
     --wheel-dir /usr/src/app/wheels \
     -r requirements.txt
 

@@ -1,10 +1,5 @@
-FROM postgres:14
-
-RUN apt-get update \
-    && apt-get install --no-install-recommends -y \
-    postgresql-14-postgis-3 \
-    postgresql-14-postgis-3-scripts \
-    && rm -rf /var/lib/apt/lists/*
+# Use the official PostGIS image instead of installing PostGIS via apt on postgres:14.
+FROM postgis/postgis:14-3.4
 
 COPY ./create_multiple_database.sh /docker-entrypoint-initdb.d/
 
