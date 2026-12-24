@@ -35,6 +35,7 @@ TRANSIT_SETTINGS = {
 ROOT_URL_PATH = "apps.users.api.template_views.LandingPageView"
 TEMPLATE_URLS = "config.template_urls"
 API_TENANT_PATH = "config.api_urls"
+API_PUBLIC_PATH = "config.api_public_urls"
 API_PROTECTED_TENANT_PATH = "config.api_protected"
 LANGUAGE_COOKIE_NAME = "loadshare_lang"
 SUPPORTED_LANGUAGES = [
@@ -51,7 +52,8 @@ CORE_USERS_SETTINGS = {
     "ENABLE_PASSWORD_LOGIN": True,
     "ENABLE_OTP_LOGIN": True,
     "ENABLE_SOCIAL_LOGIN": False,
-    "AUTH_LOGIN_VALIDATOR": "apps.users.utils.validate_login_user",
+    # Drivers sign in via mobile API endpoints; web portal views still block
+    # drivers in apps.users.api.template_views.RideShareAuthDispatchMixin.
     "AUTH_REDIRECT_RESOLVER": "apps.users.utils.resolve_auth_redirect_url",
 }
 
