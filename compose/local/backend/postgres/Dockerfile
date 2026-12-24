@@ -8,4 +8,5 @@ RUN apt-get update \
 
 COPY ./create_multiple_database.sh /docker-entrypoint-initdb.d/
 
-RUN chmod +x /docker-entrypoint-initdb.d/create_multiple_database.sh
+RUN sed -i 's/\r$//' /docker-entrypoint-initdb.d/create_multiple_database.sh \
+    && chmod +x /docker-entrypoint-initdb.d/create_multiple_database.sh

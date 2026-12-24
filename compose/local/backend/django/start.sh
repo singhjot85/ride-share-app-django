@@ -7,13 +7,10 @@ set -o nounset
 ENABLE_DEBUGPY=${ENABLE_DEBUGPY:-0}
 MIGRATE_SCHEMAS=${MIGRATE_SCHEMAS:-0}
 
-if [ "$ENABLE_DEBUGPY" = "1" ]; then
-    echo "Migrating schema now..."
-    exec python manage.py migrate
+if [ "$MIGRATE_SCHEMAS" = "1" ]; then
+    echo "Migrating schemas now..."
+    python manage.py migrate_schemas
 fi
-
-echo "Collecting static files..."
-python manage.py collectstatic --noinput
 
 echo "Running Django now..."
 

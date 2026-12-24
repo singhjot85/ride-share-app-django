@@ -28,6 +28,7 @@ ENV PATH="/root/.local/bin:${PATH}"
 COPY backend/pyproject.toml backend/poetry.lock /
 COPY backend/core-common-django-apps /core-common-django-apps
 
+# Remove --extras "dev" in the production image.
 RUN poetry export \
     -f requirements.txt \
     --output requirements.txt \
@@ -46,9 +47,12 @@ FROM python-image AS python-run-stage
 
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
+    curl \
     libpq5 \
     gdal-bin \
-    libgdal-dev \
+    # Commented out to reduce runtime image size (headers/static libs are build-time only).
+    # Re-enable if a runtime package requires GDAL development headers.
+    # libgdal-dev \
     libgeos-c1t64 \
     tesseract-ocr \
     tesseract-ocr-eng \
@@ -69,6 +73,12 @@ RUN pip install --no-cache-dir \
 WORKDIR /backend
 
 COPY backend/ .
+
+# Collect static files once at image build time instead of on every container start.
+RUN PYTHONPATH=/backend:/backend/core-common-django-apps \
+    DJANGO_SETTINGS_MODULE=config.settings.local \
+    DJANGO_STATIC_ROOT=/backend/staticfiles \
+    python manage.py collectstatic --noinput
 
 COPY compose/local/backend/django/start.sh /scripts/django-start.sh
 COPY compose/local/backend/celery-worker/start.sh /scripts/worker-start.sh

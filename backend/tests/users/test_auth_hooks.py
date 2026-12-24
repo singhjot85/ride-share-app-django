@@ -73,10 +73,10 @@ class TestResolveAuthRedirectUrl:
 class TestAuthHooksIntegration:
     """Integration tests proving core auth endpoints and /login/ invoke host hooks."""
 
-    def test_password_login_blocks_driver_with_403_and_no_cookies(self, client: Client):
-        """Driver password login returns 403 and does not set JWT cookies."""
+    def test_password_login_allows_driver_with_tokens(self, client: Client):
+        """Driver password login succeeds on API endpoints with JWT tokens."""
         driver = UserFactory(
-            username="driver_blocked",
+            username="driver_allowed_api",
             password="StrongPass123!",  # pragma: allowlist secret
             is_driver=True,
         )
@@ -88,8 +88,11 @@ class TestAuthHooksIntegration:
             },
             content_type="application/json",
         )
-        assert res.status_code == 403
-        assert "access_token" not in res.cookies
+        assert res.status_code == 200
+        body = res.json()
+        assert body["access"]
+        assert body["refresh"]
+        assert body["user"]["username"] == driver.username
 
     def test_password_login_routes_staff_to_admin_and_shipper_to_home(
         self, client: Client
@@ -127,10 +130,10 @@ class TestAuthHooksIntegration:
         assert shipper_res.status_code == 200
         assert shipper_res.json()["redirect_url"] == "/home/"
 
-    def test_otp_login_blocks_driver_with_403(self, client: Client):
-        """Driver SMS OTP login is blocked with 403 before token issuance."""
+    def test_otp_login_allows_driver_with_tokens(self, client: Client):
+        """Driver SMS OTP login succeeds on API endpoints with JWT tokens."""
         driver = UserFactory(
-            username="driver_otp_blocked",
+            username="driver_otp_allowed",
             phone_number="+919876543290",
             is_driver=True,
         )
@@ -146,8 +149,10 @@ class TestAuthHooksIntegration:
             data={"phone_number": str(driver.phone_number), "otp_code": code},
             content_type="application/json",
         )
-        assert res.status_code == 403
-        assert "access_token" not in res.cookies
+        assert res.status_code == 200
+        body = res.json()
+        assert body["access"]
+        assert body["refresh"]
 
     def test_login_view_redirects_authenticated_staff_to_admin(self, client: Client):
         """Authenticated staff visiting /login/ is redirected to /admin/."""
