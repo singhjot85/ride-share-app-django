@@ -128,9 +128,6 @@ services:
     command: /scripts/worker-start.sh
     container_name: ${STACK_NAME:-rideshare}_celeryworker
     expose: []
-    # Flower is not started by worker-start.sh; re-enable if Flower is added.
-    # ports:
-    #   - "${CELERY_PORT:-5555}:5555"
     healthcheck:
       test: ["CMD-SHELL", "celery -A core.apps.scheduling.celery inspect ping -d celery@$$HOSTNAME --timeout=5 || exit 1"]
       interval: 30s
