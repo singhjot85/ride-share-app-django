@@ -1,3 +1,4 @@
+import base64
 import os
 from pathlib import Path
 
@@ -42,3 +43,15 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent.parent
 PRIVATE_DOCUMENT_ROOT = Path(
     os.getenv("PRIVATE_DOCUMENT_ROOT", str(PROJECT_DIR / "private_documents"))
 )
+
+_TEST_KEK_ID = "test-v1"
+_TEST_KEK = base64.b64encode(b"0" * 32).decode("ascii")
+
+CORE_SECURITY_SETTINGS = {
+    "DEFAULT_ALGORITHM": "fernet",
+    "KEY_PROVIDER": "ENV",
+    "ACTIVE_KEK_ID": _TEST_KEK_ID,
+    "ENV_KEKS": {
+        _TEST_KEK_ID: _TEST_KEK,
+    },
+}

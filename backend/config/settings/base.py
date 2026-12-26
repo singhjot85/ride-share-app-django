@@ -24,10 +24,6 @@ MAP_STYLE_URL = os.getenv(
     "MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/liberty"
 )
 LOCAL_PHOTON_URL = os.getenv("LOCAL_PHOTON_URL", "/photon/")
-# TODO: Remove once core builds credential manager (core-common-django-apps#81).
-TRANSIT_SETTINGS = {
-    "ORS_API_KEY": os.getenv("ORS_API_KEY", ""),
-}
 
 # -------------------------------------------------------
 #   Host Project Django Specifics
@@ -35,7 +31,6 @@ TRANSIT_SETTINGS = {
 ROOT_URL_PATH = "apps.users.api.template_views.LandingPageView"
 TEMPLATE_URLS = "config.template_urls"
 API_TENANT_PATH = "config.api_urls"
-API_PUBLIC_PATH = "config.api_public_urls"
 API_PROTECTED_TENANT_PATH = "config.api_protected"
 LANGUAGE_COOKIE_NAME = "loadshare_lang"
 SUPPORTED_LANGUAGES = [
@@ -79,6 +74,7 @@ MIGRATION_MODULES = {
     "admin_settings": f"{PROJECT_MIGRATION_PATH}.admin_settings",
     "swappable_settings": f"{PROJECT_MIGRATION_PATH}.swappable_settings",
     "scheduling": f"{PROJECT_MIGRATION_PATH}.scheduling",
+    "security": f"{PROJECT_MIGRATION_PATH}.security",
     "crm": f"{PROJECT_MIGRATION_PATH}.crm",
     "integrations": f"{PROJECT_MIGRATION_PATH}.integrations",
     "communications": f"{PROJECT_MIGRATION_PATH}.communications",

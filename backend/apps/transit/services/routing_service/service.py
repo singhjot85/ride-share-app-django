@@ -64,13 +64,29 @@ class BaseRoutingService(BaseService):
     Resolves road-following routes through an injected route cache model and backend.
 
     Inherits ``BaseService`` so passing ``integration=<key_or_instance>`` injects
-    ``self._integration`` for mock routing and future ``get_credentials()`` lookup.
+    ``self._integration`` for mock routing and on-demand ``get_credentials()`` lookup.
     All model access goes through ``RouteCacheModelMixin`` hooks so the service
     stays decoupled from concrete host models and ``app_settings``.
     """
 
     service_label = "TransitRoutingService"
     OUTPUT_CONTRACT = RouteSuggestion
+
+    def get_backend_init_kwargs(
+        self,
+        backend_class: type[Any],
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """
+        Inject freshly decrypted integration credentials into backend init kwargs.
+
+        Reads ``self.get_credentials()`` on demand so rotated or revoked keys
+        take effect immediately without caching secrets on the service instance.
+        """
+        if self._integration is None:
+            return {}
+
+        return self.get_credentials()
 
     def _build_suggestion(
         self,
@@ -189,6 +205,8 @@ class BaseRoutingService(BaseService):
         destination: Point,
         *,
         backend: BaseRoutingBackend | None = None,
+        backend_class: str | type[Any] | None = None,
+        backend_kwargs: dict[str, Any] | None = None,
         radius_m: int,
         profile: str,
         expire_after_seconds: int,
@@ -220,6 +238,9 @@ class BaseRoutingService(BaseService):
         )
         if cached:
             return cached
+
+        if backend is None and backend_class is not None:
+            backend = self._build_backend(backend_class, **(backend_kwargs or {}))
 
         if backend is None:
             raise RoutingConfigurationError(

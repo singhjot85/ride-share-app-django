@@ -109,3 +109,25 @@ class RouteProviderLogStatus(models.TextChoices):
 
     SUCCEEDED = "succeeded", _("Succeeded")
     FAILED = "failed", _("Failed")
+
+
+class TransitIntegrationKeyChoices(models.TextChoices):
+    """
+    Routing integration capability keys contributed by ``apps.transit``.
+
+    Registered into ``core.apps.integrations.constants.IntegrationKeyChoices``
+    during ``TransitConfig.ready()``.
+    """
+
+    OPENROUTESERVICE = "openrouteservice", _("OpenRouteService")
+
+
+class TransitCredentialsNameChoices(models.TextChoices):
+    """
+    Routing credential provider names contributed by ``apps.transit``.
+
+    Registered into ``core.apps.integrations.constants.CredentialsNameChoices``
+    during ``TransitConfig.ready()``.
+    """
+
+    OPENROUTESERVICE = "openrouteservice", _("OpenRouteService")
