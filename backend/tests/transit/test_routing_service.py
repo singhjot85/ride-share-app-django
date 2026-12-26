@@ -540,6 +540,7 @@ class TestRoutingAPI:
             label="Task ORS",
             credentials=creds,
             is_active=True,
+            mock=False,
         )
 
         fake_backend = MagicMock()
