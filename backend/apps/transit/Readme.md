@@ -137,7 +137,7 @@ flowchart LR
 | `ORS_PROFILE` | `Constance` | `str` | `"driving-hgv"` | Default OpenRouteService routing profile |
 | `ORS_TIMEOUT_SECONDS` | `Constance` | `int` | `10` | HTTP timeout (seconds) for OpenRouteService requests |
 | `ROUTING_BACKEND` | `Settings` | `str` | `apps.transit.services.routing_service.backends.openrouteservice.OpenRouteServiceBackend` | Dotted import path for the routing backend |
-| `ORS_API_KEY` | `Settings` | `str` | `""` | API key for hosted OpenRouteService (env-backed until core#81) |
+| `ROUTING_INTEGRATION_KEY` | `Settings` | `str` | `"openrouteservice"` | Integration key used to resolve active routing credentials |
 | `ENABLE_PUBLIC_PHOTON` | `Constance` | `bool` | `False` | Use public Photon endpoint for address suggestions |
 | `PUBLIC_PHOTON_URL` | `Constance` | `str` | `"https://photon.komoot.io"` | Public Photon base URL |
 | `MAX_OTP_ATTEMPTS` | `Constance` | `int` | `5` | Max failed pickup/delivery OTP attempts per order |

@@ -8,6 +8,8 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from celery import shared_task
+from core.apps.integrations import get_integration_model
+from core.apps.security.exceptions import SecurityError
 from django.contrib.gis.geos import Point
 from django.core.cache import cache
 from django.db import connection, transaction
@@ -18,12 +20,14 @@ from apps.transit import (
     get_transit_order_model,
     get_transit_route_model,
 )
-from apps.transit.constants import OrderStatus, PaymentTiming
+from apps.transit.constants import (
+    OrderStatus,
+    PaymentTiming,
+)
 from apps.transit.fsm.hooks import run_post_commit_hook
 from apps.transit.services.order_service import OrderService
 from apps.transit.services.routing_service import RoutingError, RoutingService
 from apps.transit.utils import (
-    build_routing_backend,
     route_job_cache_key,
     serialize_route_suggestion,
 )
@@ -203,12 +207,19 @@ def fetch_route_suggestions_task(
     destination = Point(dest_lng, dest_lat, srid=4326)
     cache_key = route_job_cache_key(job_id)
 
+    integration_model = get_integration_model()
     try:
-        suggestions = RoutingService().suggest_routes(
+        service = RoutingService(integration=app_settings.ROUTING_INTEGRATION_KEY)
+        suggestions = service.suggest_routes(
             get_transit_route_model(),
             origin,
             destination,
-            backend=build_routing_backend(),
+            backend_class=app_settings.ROUTING_BACKEND,
+            backend_kwargs={
+                "base_url": app_settings.ORS_BASE_URL,
+                "default_profile": app_settings.ORS_PROFILE,
+                "timeout_s": app_settings.ORS_TIMEOUT_SECONDS,
+            },
             radius_m=app_settings.ROUTE_MATCH_RADIUS_M,
             profile=profile,
             expire_after_seconds=app_settings.EXPIRE_ROUTE_AFTER_SECONDS,
@@ -223,7 +234,12 @@ def fetch_route_suggestions_task(
             "routes": [serialize_route_suggestion(item) for item in suggestions],
             "detail": "",
         }
-    except RoutingError as exc:
+    except (
+        RoutingError,
+        integration_model.DoesNotExist,
+        ValueError,
+        SecurityError,
+    ) as exc:
         LOGGER.warning("Route suggestion job failed job_id=%s error=%s", job_id, exc)
         payload = {
             "status": "failed",
