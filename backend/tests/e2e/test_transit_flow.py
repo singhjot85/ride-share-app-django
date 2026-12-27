@@ -1,21 +1,24 @@
 """End-to-end black-box API flow tests covering all reachable Transit trip and order states."""
 
 import pytest
+from django.contrib.gis.geos import LineString, Point
 
-from apps.transit.factories import CargoCategoryFactory
+from apps.transit.factories import CargoCategoryFactory, TransitRouteFactory
 from tests.e2e import steps
 
 
 def _setup_open_trip(driver_client, *, reg_no: str, key_suffix: str):
-    """Helper creating origin/destination addresses, vehicle, and an open trip via API."""
+    """Helper creating origin/destination addresses, route, vehicle, and an open trip via API."""
+    origin_point = Point(77.2732, 28.5355, srid=4326)
+    destination_point = Point(75.8473, 26.7747, srid=4326)
     origin = steps.create_address(
         driver_client,
         address_line_1="Okhla Hub",
         city="Delhi",
         state="DL",
         postal_code="110020",
-        latitude=28.5355,
-        longitude=77.2732,
+        latitude=origin_point.y,
+        longitude=origin_point.x,
     )
     destination = steps.create_address(
         driver_client,
@@ -23,8 +26,13 @@ def _setup_open_trip(driver_client, *, reg_no: str, key_suffix: str):
         city="Jaipur",
         state="RJ",
         postal_code="302022",
-        latitude=26.7747,
-        longitude=75.8473,
+        latitude=destination_point.y,
+        longitude=destination_point.x,
+    )
+    route = TransitRouteFactory(
+        origin=origin_point,
+        destination=destination_point,
+        path=LineString(origin_point.coords, destination_point.coords, srid=4326),
     )
     vehicle = steps.create_vehicle(driver_client, registration_number=reg_no)
     trip = steps.create_trip(
@@ -32,6 +40,7 @@ def _setup_open_trip(driver_client, *, reg_no: str, key_suffix: str):
         vehicle_id=vehicle["id"],
         origin_id=origin["id"],
         destination_id=destination["id"],
+        route_id=str(route.pk),
         idempotency_key=f"e2e-trip-{key_suffix}",
     )
     return origin, destination, vehicle, trip["data"]["trip_id"]

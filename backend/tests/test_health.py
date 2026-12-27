@@ -53,11 +53,11 @@ class TestHealthCheckView:
 
         with (
             patch(
-                "config.health.celery_app.connection_for_read",
+                "core.config.health.celery_app.connection_for_read",
                 return_value=mock_cm,
             ),
             patch(
-                "config.health.celery_app.control.inspect",
+                "core.config.health.celery_app.control.inspect",
                 return_value=mock_inspect,
             ),
             patch("config.health.requests.get", return_value=mock_response),
@@ -97,11 +97,11 @@ class TestHealthCheckView:
 
         with (
             patch(
-                "config.health.celery_app.connection_for_read",
+                "core.config.health.celery_app.connection_for_read",
                 return_value=mock_cm,
             ),
             patch(
-                "config.health.celery_app.control.inspect",
+                "core.config.health.celery_app.control.inspect",
                 return_value=mock_inspect,
             ),
             patch(

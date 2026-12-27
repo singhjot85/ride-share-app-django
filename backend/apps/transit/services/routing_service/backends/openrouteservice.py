@@ -36,9 +36,9 @@ class OpenRouteServiceBackend(HttpBackendMixin, BaseRoutingBackend):
     Routing backend that fetches road-following routes from OpenRouteService.
 
     Stays decoupled from host ``app_settings``: the caller supplies ``base_url``,
-    ``api_key``, ``timeout_s``, and optional ``parser_registry``. In future, the
-    service will populate ``api_key`` from ``Integration.get_credentials()``
-    (core-common-django-apps#81).
+    ``api_key``, ``timeout_s``, and optional ``parser_registry``. ``RoutingService``
+    injects ``api_key`` fresh via ``BaseService.get_backend_init_kwargs()`` and
+    ``get_credentials()``.
     """
 
     provider_name = "openrouteservice"

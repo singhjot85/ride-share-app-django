@@ -344,7 +344,7 @@ class TestRoutingAPI:
     """
 
     def test_suggest_permissions_and_cache_hit(self):
-        """Shippers get 403; drivers get sliced cached route even without ORS_API_KEY."""
+        """Shippers get 403; drivers get sliced cached route even without ORS credentials."""
         driver_user, _ = _create_role_customer(is_driver=True, suffix="901")
         shipper_user, _ = _create_role_customer(is_shipper=True, suffix="902")
         addr_b = TransitAddressFactory(point=POINT_B)
@@ -383,7 +383,7 @@ class TestRoutingAPI:
         assert routes[0]["path"]["type"] == "LineString"
 
     def test_suggest_returns_503_on_miss_without_api_key(self):
-        """Cache miss returns 503 when ORS_API_KEY is not configured."""
+        """Cache miss returns 503 when no active openrouteservice integration credentials exist."""
         driver_user, _ = _create_role_customer(is_driver=True, suffix="903")
         addr_a = TransitAddressFactory(point=POINT_A)
         addr_d = TransitAddressFactory(point=POINT_D)
@@ -466,12 +466,28 @@ class TestRoutingAPI:
         assert body["routes"][0]["route_id"] == str(route.pk)
         assert body["routes"][0]["is_sliced"] is True
 
-    def test_suggest_miss_queues_task_and_poll_endpoint(self, settings):
+    def test_suggest_miss_queues_task_and_poll_endpoint(self):
         """Cache miss returns 202 with job_id; poll returns status or 404 for unknown."""
-        settings.TRANSIT_SETTINGS = {
-            **getattr(settings, "TRANSIT_SETTINGS", {}),
-            "ORS_API_KEY": "test-ors-key",  # pragma: allowlist secret
-        }
+        from core.apps.integrations.factories import (  # noqa: PLC0415
+            CredentialsManagerFactory,
+            IntegrationFactory,
+        )
+
+        from apps.transit.constants import (  # noqa: PLC0415
+            TransitCredentialsNameChoices,
+            TransitIntegrationKeyChoices,
+        )
+
+        creds = CredentialsManagerFactory(
+            name=TransitCredentialsNameChoices.OPENROUTESERVICE,
+            details={"api_key": "test-ors-key"},  # pragma: allowlist secret
+        )
+        IntegrationFactory(
+            integration_key=TransitIntegrationKeyChoices.OPENROUTESERVICE,
+            label="Test ORS",
+            credentials=creds,
+            is_active=True,
+        )
         driver_user, _ = _create_role_customer(is_driver=True, suffix="906")
         driver_client = APIClient()
         driver_client.force_authenticate(user=driver_user)
@@ -502,10 +518,30 @@ class TestRoutingAPI:
 
     def test_fetch_route_suggestions_task_stores_ready_and_failed(self):
         """fetch_route_suggestions_task caches ready routes and failed errors."""
+        from core.apps.integrations.factories import (  # noqa: PLC0415
+            CredentialsManagerFactory,
+            IntegrationFactory,
+        )
         from django.core.cache import cache  # noqa: PLC0415
 
+        from apps.transit.constants import (  # noqa: PLC0415
+            TransitCredentialsNameChoices,
+            TransitIntegrationKeyChoices,
+        )
         from apps.transit.tasks import fetch_route_suggestions_task  # noqa: PLC0415
         from apps.transit.utils import route_job_cache_key  # noqa: PLC0415
+
+        creds = CredentialsManagerFactory(
+            name=TransitCredentialsNameChoices.OPENROUTESERVICE,
+            details={"api_key": "test-ors-key"},  # pragma: allowlist secret
+        )
+        IntegrationFactory(
+            integration_key=TransitIntegrationKeyChoices.OPENROUTESERVICE,
+            label="Task ORS",
+            credentials=creds,
+            is_active=True,
+            mock=False,
+        )
 
         fake_backend = MagicMock()
         fake_backend.provider_name = "openrouteservice"
@@ -519,7 +555,8 @@ class TestRoutingAPI:
         ]
         job_id = "a" * 24
         with patch(
-            "apps.transit.tasks.build_routing_backend", return_value=fake_backend
+            "apps.transit.tasks.RoutingService._build_backend",
+            return_value=fake_backend,
         ):
             result = fetch_route_suggestions_task(
                 job_id, POINT_A.y, POINT_A.x, POINT_D.y, POINT_D.x, "driving-hgv", 3
@@ -534,7 +571,8 @@ class TestRoutingAPI:
         fail_backend.fetch_routes.side_effect = RoutingProviderError("boom")
         fail_job_id = "b" * 24
         with patch(
-            "apps.transit.tasks.build_routing_backend", return_value=fail_backend
+            "apps.transit.tasks.RoutingService._build_backend",
+            return_value=fail_backend,
         ):
             fail_result = fetch_route_suggestions_task(
                 fail_job_id,

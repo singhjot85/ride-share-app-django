@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from core.apps.integrations import get_integration_model
 from core.apps.scheduling.utils import queue_task
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point
@@ -70,6 +71,8 @@ from apps.users.permissions import IsAuthenticatedDriver, IsAuthenticatedShipper
 
 if TYPE_CHECKING:
     from apps.transit.fsm.types import TransitionResult
+
+Integrations = get_integration_model()
 
 
 class _BaseTransitViewSet(viewsets.GenericViewSet):
@@ -679,7 +682,7 @@ class TransitRouteViewSet(_BaseTransitViewSet):
         - **400**: Invalid request payload.
         - **403**: Caller is not an authenticated driver.
         - **404**: ``origin_id`` or ``destination_id`` does not exist.
-        - **503**: ``ORS_API_KEY`` is not configured on a cache miss.
+        - **503**: Active ``openrouteservice`` integration credentials are missing on a cache miss.
     - GET ``/api/transit/v1/routes/suggest/{job_id}/``
         - **200**: Current job payload (``pending``, ``ready``, or ``failed``).
         - **404**: Unknown or expired ``job_id``.
@@ -714,7 +717,11 @@ class TransitRouteViewSet(_BaseTransitViewSet):
                 status=status.HTTP_200_OK,
             )
 
-        if not (app_settings.ORS_API_KEY or "").strip():
+        is_routing_active = Integrations.objects.filter(
+            integration_key=app_settings.ROUTING_INTEGRATION_KEY,
+            is_active=True,
+        ).exists()
+        if not is_routing_active:
             return Response(
                 {"detail": "Routing service is not configured."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,

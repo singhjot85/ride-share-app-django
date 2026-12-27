@@ -103,8 +103,8 @@ class TransitSettings(BaseSettings):
         data_type=str,
         help_text="Dotted import path for the routing provider backend class.",
     )
-    ORS_API_KEY = Settings(
-        default="",
+    ROUTING_INTEGRATION_KEY = Settings(
+        default="openrouteservice",
         data_type=str,
-        help_text="API key used to call hosted OpenRouteService.",
+        help_text="Integration key used to resolve active routing provider credentials.",
     )
