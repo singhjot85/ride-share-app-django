@@ -19,11 +19,37 @@ object TransitPaths {
 
     /** Customer history: own trips with nested orders (polled by the app). */
     const val CUSTOMER_TRIPS = "/api/transit/v1/trips/customer/"
+
+    /** Saved addresses plus backend Photon place suggestions. */
     const val ADDRESS_SEARCH = "/api/transit/v1/addresses/fuzzy-search/"
 
     const val ORDER_ACCEPT = "/api/transit/v1/orders/{id}/accept/"
     const val ORDER_REJECT = "/api/transit/v1/orders/{id}/reject/"
+
+    const val ROUTES_SUGGEST = "/api/transit/v1/routes/suggest/"
+    const val ROUTES_SUGGEST_BY_COORDINATES = "/api/transit/v1/routes/suggest-by-coordinates/"
+    const val ROUTES_SUGGEST_STATUS = "/api/transit/v1/routes/suggest/{job_id}/"
 }
+
+@Serializable
+data class CoordinateDto(
+    val latitude: Double,
+    val longitude: Double,
+)
+
+@Serializable
+data class RouteSuggestRequest(
+    @SerialName("origin_id") val originId: String,
+    @SerialName("destination_id") val destinationId: String,
+    val limit: Int = 3,
+)
+
+@Serializable
+data class RouteSuggestByCoordinatesRequest(
+    val origin: CoordinateDto,
+    val destination: CoordinateDto,
+    val limit: Int = 3,
+)
 
 @Serializable
 data class TripActionRequest(val reason: String = "")
@@ -62,6 +88,7 @@ data class TripCreateRequest(
     @SerialName("vehicle_id") val vehicleId: String,
     @SerialName("origin_id") val originId: String,
     @SerialName("destination_id") val destinationId: String,
+    @SerialName("route_id") val routeId: String,
     @SerialName("departure_at") val departureAt: String,
     val eta: String,
     @SerialName("total_weight_kg") val totalWeightKg: String,
@@ -86,6 +113,7 @@ interface TransitApi {
     @GET(TransitPaths.CUSTOMER_TRIPS)
     suspend fun customerTrips(): Response<ResponseBody>
 
+    /** Search saved addresses and backend-normalized Photon places. */
     @GET(TransitPaths.ADDRESS_SEARCH)
     suspend fun searchAddresses(@Query("q") query: String): Response<ResponseBody>
 
@@ -108,5 +136,23 @@ interface TransitApi {
         @Path("id") tripId: String,
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: TripActionRequest,
+    ): Response<ResponseBody>
+
+    /** Route suggestions from raw pin coordinates (no TransitAddress created). */
+    @POST(TransitPaths.ROUTES_SUGGEST_BY_COORDINATES)
+    suspend fun suggestRoutesByCoordinates(
+        @Body body: RouteSuggestByCoordinatesRequest,
+    ): Response<ResponseBody>
+
+    /** Route suggestions from saved TransitAddress IDs. */
+    @POST(TransitPaths.ROUTES_SUGGEST)
+    suspend fun suggestRoutes(
+        @Body body: RouteSuggestRequest,
+    ): Response<ResponseBody>
+
+    /** Poll an async route-suggestion job (`pending` / `ready` / `failed`). */
+    @GET(TransitPaths.ROUTES_SUGGEST_STATUS)
+    suspend fun routeSuggestionStatus(
+        @Path("job_id") jobId: String,
     ): Response<ResponseBody>
 }

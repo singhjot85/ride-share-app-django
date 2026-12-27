@@ -75,10 +75,13 @@ data class PublishedRide(
 enum class TrafficLevel { UNKNOWN, FREE_FLOW, MODERATE, HEAVY }
 
 /**
- * One selectable route between source and destination, as sent by the
- * backend route service (time, expense, traffic, cities in between).
- * Until that endpoint exists the app derives a single straight-line
- * estimate locally; [geometry] is then empty (draw a straight line).
+ * One selectable route between source and destination, as returned by
+ * `POST /routes/suggest-by-coordinates/` (ready or polled async job).
+ *
+ * [id] is the backend `TransitRoute` UUID sent back as `route_id` when
+ * publishing the trip. [geometry] holds the route `LineString` as
+ * (latitude, longitude) pairs for MapLibre, parsed from GeoJSON
+ * [longitude, latitude] coordinates.
  */
 data class RouteOption(
     val id: String,
@@ -89,6 +92,10 @@ data class RouteOption(
     val viaCities: List<String> = emptyList(),
     val isRecommended: Boolean = false,
     val geometry: List<Pair<Double, Double>> = emptyList(),
+    val isSliced: Boolean = false,
+    val source: String? = null,
+    val expiresOn: String? = null,
+    val profile: String? = null,
 )
 
 enum class AppLanguage(val code: String, val nativeName: String) {

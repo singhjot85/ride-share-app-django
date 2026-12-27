@@ -1,5 +1,17 @@
 package com.partload.driver.ui.home
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -35,8 +47,11 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.TripOrigin
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,11 +59,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,14 +77,23 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
+import com.partload.driver.data.transit.PlaceCoordinates
+import com.partload.driver.domain.AddressDraft
 import com.partload.driver.domain.Place
 import com.partload.driver.ui.components.partLoadFieldColors
 import com.partload.driver.ui.i18n.LocalStrings
+import kotlinx.coroutines.launch
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 @Composable
 fun RoutePicker(
@@ -76,6 +102,7 @@ fun RoutePicker(
     allPlaces: List<Place>,
     onSourcePicked: (Place) -> Unit,
     onDestinationPicked: (Place) -> Unit,
+    onSaveAddress: suspend (AddressDraft) -> Result<Place>,
     onSwap: () -> Unit,
     onPlaceQueryChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -149,12 +176,37 @@ fun RoutePicker(
                 onMarkerDragEnd = { isFocus, latitude, longitude ->
                     if (isFocus) {
                         if (source != null) {
-                            onSourcePicked(source.copy(latitude = latitude, longitude = longitude))
+                            onSourcePicked(
+                                source.copy(
+                                    latitude = latitude,
+                                    longitude = longitude,
+                                    id = null,
+                                    geocoderPlaceId = null,
+                                )
+                            )
                         } else {
-                            destination?.let { onDestinationPicked(it.copy(latitude = latitude, longitude = longitude)) }
+                            destination?.let {
+                                onDestinationPicked(
+                                    it.copy(
+                                        latitude = latitude,
+                                        longitude = longitude,
+                                        id = null,
+                                        geocoderPlaceId = null,
+                                    )
+                                )
+                            }
                         }
                     } else {
-                        destination?.let { onDestinationPicked(it.copy(latitude = latitude, longitude = longitude)) }
+                        destination?.let {
+                            onDestinationPicked(
+                                it.copy(
+                                    latitude = latitude,
+                                    longitude = longitude,
+                                    id = null,
+                                    geocoderPlaceId = null,
+                                )
+                            )
+                        }
                     }
                 },
                 label = when {
@@ -175,6 +227,7 @@ fun RoutePicker(
             darkMap = darkMap,
             onDarkMapChange = { darkMap = it },
             onPlaceQueryChange = onPlaceQueryChange,
+            onSaveAddress = onSaveAddress,
             onPicked = { place, isSource ->
                 if (isSource) onSourcePicked(place) else onDestinationPicked(place)
                 picking = 0
@@ -215,13 +268,13 @@ private fun PlaceBox(
             Column(modifier = Modifier.weight(1f)) {
                 Text(caption.uppercase(), style = MaterialTheme.typography.labelSmall, color = cs.primary)
                 Text(
-                    text = place?.city ?: placeholder,
+                    text = place?.title ?: placeholder,
                     style = MaterialTheme.typography.titleMedium,
                     color = if (place != null) cs.onSurface else cs.outline,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (place != null) {
-                    Text(place.state, style = MaterialTheme.typography.bodySmall, color = cs.secondary, maxLines = 1)
+                    Text(place.subtitle, style = MaterialTheme.typography.bodySmall, color = cs.secondary, maxLines = 1)
                 }
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.outline)
@@ -256,20 +309,112 @@ private fun PlaceSearchScreen(
     darkMap: Boolean,
     onDarkMapChange: (Boolean) -> Unit,
     onPlaceQueryChange: (String) -> Unit,
+    onSaveAddress: suspend (AddressDraft) -> Result<Place>,
     onPicked: (Place, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val t = LocalStrings.current
     val cs = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var activeIsSource by rememberSaveable(initialActiveIsSource) { mutableStateOf(initialActiveIsSource) }
     var query by rememberSaveable { mutableStateOf("") }
+    // Map is locked by default; explicit source/destination selection unlocks it.
+    var selectingSource by remember { mutableStateOf<Boolean?>(null) }
+    var confirmState by remember { mutableStateOf<AddressConfirmState?>(null) }
+    var pendingTapPin by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var savingAddress by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
+    var locationError by remember { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
 
     fun switchField(toSource: Boolean) {
         if (toSource == activeIsSource) return
         activeIsSource = toSource
+        selectingSource = null
         query = ""
+    }
+
+    fun startMapSelection(forSource: Boolean) {
+        activeIsSource = forSource
+        query = ""
+        locationError = null
+        selectingSource = forSource
+    }
+
+    fun openConfirmForMapPoint(forSource: Boolean, latitude: Double, longitude: Double) {
+        val previous = if (forSource) sourcePlace else destinationPlace
+        val previousCoords = previous?.let { PlaceCoordinates.coordsFor(it) }
+        val nearby = previous != null && previousCoords != null &&
+            haversineKm(previousCoords.latitude, previousCoords.longitude, latitude, longitude) <= 10.0
+        pendingTapPin = latitude to longitude
+        saveError = null
+        confirmState = AddressConfirmState(
+            isSource = forSource,
+            addressLine1 = if (nearby) previous!!.addressLine else "",
+            city = if (nearby) previous!!.city else "",
+            state = if (nearby) previous!!.state else "",
+            postalCode = if (nearby) previous!!.postalCode.orEmpty() else "",
+            latitude = latitude,
+            longitude = longitude,
+            geocoderPlaceId = "",
+            name = if (nearby) previous!!.name else null,
+            fromMap = true,
+        )
+    }
+
+    fun openConfirmForSuggestion(place: Place) {
+        val geo = PlaceCoordinates.coordsFor(place)
+        pendingTapPin = null
+        saveError = null
+        confirmState = AddressConfirmState(
+            isSource = activeIsSource,
+            addressLine1 = place.addressLine,
+            city = place.city,
+            state = place.state,
+            postalCode = place.postalCode.orEmpty(),
+            latitude = geo.latitude,
+            longitude = geo.longitude,
+            geocoderPlaceId = place.geocoderPlaceId.orEmpty(),
+            name = place.name,
+            fromMap = false,
+        )
+    }
+
+    fun beginCurrentLocation() {
+        locationError = null
+        activeIsSource = true
+        query = ""
+        selectingSource = null
+        fetchCurrentLocation(context) { result ->
+            if (result == null) {
+                locationError = t.locationUnavailable
+            } else {
+                openConfirmForMapPoint(true, result.first, result.second)
+            }
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (grants.values.any { it }) beginCurrentLocation()
+        else locationError = t.locationUnavailable
+    }
+
+    fun useCurrentLocation() {
+        locationError = null
+        if (hasLocationPermission(context)) {
+            beginCurrentLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                )
+            )
+        }
     }
 
     val activePlace = if (activeIsSource) sourcePlace else destinationPlace
@@ -279,9 +424,13 @@ private fun PlaceSearchScreen(
             emptyList()
         } else {
             val q = query.trim()
-            allPlaces.filter { it.city.contains(q, ignoreCase = true) }
-                .sortedBy { !it.city.startsWith(q, ignoreCase = true) }
-                .take(60)
+            allPlaces.filter { place ->
+                place.label.contains(q, ignoreCase = true) ||
+                    place.addressLine.contains(q, ignoreCase = true)
+            }.sortedBy {
+                !it.title.startsWith(q, ignoreCase = true) &&
+                    !it.city.startsWith(q, ignoreCase = true)
+            }.take(60)
         }
     }
 
@@ -382,26 +531,71 @@ private fun PlaceSearchScreen(
                 }
                 Spacer(Modifier.size(12.dp))
 
-                // "Map" pill (Uber-style): clears the search and shows the map.
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = cs.surfaceContainerLowest,
-                    border = BorderStroke(1.dp, cs.outlineVariant),
-                    shadowElevation = 2.dp,
-                    onClick = { query = "" },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                // "Map" pill clears the search; current-location and
+                // explicit map-selection controls mirror the web booking page.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = cs.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, cs.outlineVariant),
+                        shadowElevation = 2.dp,
+                        onClick = { query = "" },
                     ) {
-                        Icon(
-                            Icons.Filled.LocationOn, null,
-                            tint = cs.primary, modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(t.map, style = MaterialTheme.typography.labelLarge, color = cs.onSurface)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Filled.LocationOn, null,
+                                tint = cs.primary, modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(t.map, style = MaterialTheme.typography.labelLarge, color = cs.onSurface)
+                        }
                     }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = cs.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, cs.outlineVariant),
+                        shadowElevation = 2.dp,
+                        onClick = { useCurrentLocation() },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Filled.MyLocation, null,
+                                tint = cs.primary, modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(t.useCurrentLocation, style = MaterialTheme.typography.labelLarge, color = cs.onSurface)
+                        }
+                    }
+                }
+                Spacer(Modifier.size(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MapModeChip(
+                        selected = selectingSource == true,
+                        icon = Icons.Filled.TripOrigin,
+                        label = t.selectSourceOnMap,
+                        onClick = { startMapSelection(true) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    MapModeChip(
+                        selected = selectingSource == false,
+                        icon = Icons.Filled.LocationOn,
+                        label = t.selectDestinationOnMap,
+                        onClick = { startMapSelection(false) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
                 Spacer(Modifier.size(12.dp))
 
@@ -409,6 +603,8 @@ private fun PlaceSearchScreen(
                     // Map fills the rest of the screen to the bottom edge,
                     // zoomed out to India until a place is set, then framed
                     // on the active field's place (animated on switch).
+                    // Locked (pan/zoom/tap disabled) until a map-selection
+                    // button unlocks it, matching the web booking page.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -421,11 +617,36 @@ private fun PlaceSearchScreen(
                             otherPlace = otherPlace,
                             darkMap = darkMap,
                             onDarkMapChange = null,
-                            interactive = true,
+                            interactive = selectingSource != null,
+                            onMapTap = selectingSource?.let { forSource ->
+                                { latitude: Double, longitude: Double ->
+                                    selectingSource = null
+                                    openConfirmForMapPoint(forSource, latitude, longitude)
+                                }
+                            },
+                            tapPin = pendingTapPin,
                             label = null,
                             showZoomControls = false,
                             modifier = Modifier.matchParentSize(),
                         )
+                        val mapNotice = locationError ?: when (selectingSource) {
+                            null -> t.mapLocked
+                            else -> t.mapSelectHint
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = cs.surfaceContainer.copy(alpha = 0.92f),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier.padding(12.dp).align(Alignment.TopCenter),
+                        ) {
+                            Text(
+                                mapNotice,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (locationError != null) cs.error else cs.onSurface,
+                                maxLines = 2,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                        }
                     }
                 } else if (results.isEmpty()) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -442,11 +663,28 @@ private fun PlaceSearchScreen(
                         state = listState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) {
-                        items(results, key = { it.label }) { place ->
+                        items(
+                            results,
+                            key = {
+                                listOf(
+                                    it.id.orEmpty(),
+                                    it.geocoderPlaceId.orEmpty(),
+                                    it.label,
+                                    it.latitude,
+                                    it.longitude,
+                                ).joinToString("|")
+                            },
+                        ) { place ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onPicked(place, activeIsSource) }
+                                    .clickable {
+                                        if (place.isSaved) {
+                                            onPicked(place, activeIsSource)
+                                        } else {
+                                            openConfirmForSuggestion(place)
+                                        }
+                                    }
                                     .padding(horizontal = 20.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -458,8 +696,30 @@ private fun PlaceSearchScreen(
                                 )
                                 Spacer(Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(place.city, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(place.state, style = MaterialTheme.typography.bodySmall, color = cs.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            place.title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                        if (!place.isSaved) {
+                                            Spacer(Modifier.width(8.dp))
+                                            Surface(
+                                                shape = RoundedCornerShape(50),
+                                                color = cs.secondaryContainer,
+                                            ) {
+                                                Text(
+                                                    t.providerSuggestion,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = cs.onSecondaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(place.subtitle, style = MaterialTheme.typography.bodySmall, color = cs.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             Box(
@@ -483,6 +743,36 @@ private fun PlaceSearchScreen(
                 }
             }
         }
+    }
+
+    confirmState?.let { confirm ->
+        AddressConfirmDialog(
+            initial = confirm,
+            saving = savingAddress,
+            error = saveError,
+            onDismiss = {
+                if (!savingAddress) {
+                    confirmState = null
+                    pendingTapPin = null
+                    saveError = null
+                }
+            },
+            onConfirm = { draft ->
+                savingAddress = true
+                saveError = null
+                scope.launch {
+                    val result = onSaveAddress(draft)
+                    savingAddress = false
+                    result.onSuccess { saved ->
+                        confirmState = null
+                        pendingTapPin = null
+                        onPicked(saved, confirm.isSource)
+                    }.onFailure {
+                        saveError = t.errSaveAddress
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -545,4 +835,231 @@ private fun FieldText(text: String, filled: Boolean) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+@Composable
+private fun MapModeChip(
+    selected: Boolean,
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) cs.primaryContainer.copy(alpha = 0.4f) else cs.surfaceContainerLowest,
+        border = BorderStroke(1.dp, if (selected) cs.primary else cs.outlineVariant),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, null, tint = cs.primary, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = cs.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private data class AddressConfirmState(
+    val isSource: Boolean,
+    val addressLine1: String,
+    val city: String,
+    val state: String,
+    val postalCode: String,
+    val latitude: Double,
+    val longitude: Double,
+    val geocoderPlaceId: String,
+    val name: String?,
+    val fromMap: Boolean,
+)
+
+@Composable
+private fun AddressConfirmDialog(
+    initial: AddressConfirmState,
+    saving: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onConfirm: (AddressDraft) -> Unit,
+) {
+    val t = LocalStrings.current
+    val cs = MaterialTheme.colorScheme
+    var addressLine1 by remember(initial) { mutableStateOf(initial.addressLine1) }
+    var city by remember(initial) { mutableStateOf(initial.city) }
+    var state by remember(initial) { mutableStateOf(initial.state) }
+    var postalCode by remember(initial) { mutableStateOf(initial.postalCode) }
+    val canSave = !saving &&
+        addressLine1.isNotBlank() &&
+        city.isNotBlank() &&
+        state.isNotBlank() &&
+        postalCode.isNotBlank()
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = !saving,
+            dismissOnClickOutside = false,
+        ),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = cs.surfaceContainerLowest,
+            tonalElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp).imePadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(t.confirmAddressTitle, style = MaterialTheme.typography.titleLarge)
+                OutlinedTextField(
+                    value = addressLine1,
+                    onValueChange = { addressLine1 = it.take(255) },
+                    label = { Text(t.addressLine) },
+                    singleLine = true,
+                    colors = partLoadFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = city,
+                    onValueChange = { city = it.take(100) },
+                    label = { Text(t.city) },
+                    singleLine = true,
+                    colors = partLoadFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = state,
+                    onValueChange = { state = it.take(100) },
+                    label = { Text(t.state) },
+                    singleLine = true,
+                    colors = partLoadFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = postalCode,
+                    onValueChange = { postalCode = it.take(20) },
+                    label = { Text(t.postalCode) },
+                    singleLine = true,
+                    colors = partLoadFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (error != null) {
+                    Text(error, style = MaterialTheme.typography.bodySmall, color = cs.error)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onDismiss, enabled = !saving) { Text(t.cancel) }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            onConfirm(
+                                AddressDraft(
+                                    addressLine1 = addressLine1.trim(),
+                                    city = city.trim(),
+                                    state = state.trim(),
+                                    postalCode = postalCode.trim(),
+                                    latitude = initial.latitude,
+                                    longitude = initial.longitude,
+                                    geocoderPlaceId = initial.geocoderPlaceId,
+                                    name = initial.name,
+                                )
+                            )
+                        },
+                        enabled = canSave,
+                    ) {
+                        if (saving) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(t.confirm)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    val earthRadiusKm = 6371.0
+    val dLat = Math.toRadians(lat2 - lat1)
+    val dLon = Math.toRadians(lon2 - lon1)
+    val a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
+        sin(dLon / 2) * sin(dLon / 2)
+    return earthRadiusKm * 2 * atan2(sqrt(a), sqrt(1 - a))
+}
+
+private fun hasLocationPermission(context: Context): Boolean {
+    val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+    val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+    return fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED
+}
+
+@SuppressLint("MissingPermission")
+private fun fetchCurrentLocation(context: Context, onResult: (Pair<Double, Double>?) -> Unit) {
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+    if (manager == null) {
+        onResult(null)
+        return
+    }
+    val providers = listOf(
+        LocationManager.GPS_PROVIDER,
+        LocationManager.NETWORK_PROVIDER,
+        LocationManager.PASSIVE_PROVIDER,
+    )
+    val lastKnown = providers.mapNotNull { provider ->
+        runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+    }.maxByOrNull { it.time }
+    if (lastKnown != null) {
+        onResult(lastKnown.latitude to lastKnown.longitude)
+        return
+    }
+    val provider = providers.firstOrNull { providerName ->
+        runCatching { manager.isProviderEnabled(providerName) }.getOrDefault(false)
+    }
+    if (provider == null) {
+        onResult(null)
+        return
+    }
+    val handler = Handler(Looper.getMainLooper())
+    var delivered = false
+    var activeListener: LocationListener? = null
+    fun finish(result: Pair<Double, Double>?) {
+        if (delivered) return
+        delivered = true
+        activeListener?.let { listener -> runCatching { manager.removeUpdates(listener) } }
+        onResult(result)
+    }
+    val listener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            finish(location.latitude to location.longitude)
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+
+        override fun onProviderEnabled(provider: String) = Unit
+
+        override fun onProviderDisabled(provider: String) {
+            finish(null)
+        }
+    }
+    activeListener = listener
+    handler.postDelayed({ finish(null) }, 10_000L)
+    val started = runCatching {
+        manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+    }.isSuccess
+    if (!started) finish(null)
 }

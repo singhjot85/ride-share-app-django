@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.partload.driver.data.documents.VerificationStatus
 import com.partload.driver.data.transit.TripFailure
+import com.partload.driver.domain.AddressDraft
 import com.partload.driver.domain.Place
 import com.partload.driver.domain.RouteOption
 import com.partload.driver.domain.TrafficLevel
@@ -68,6 +71,8 @@ import com.partload.driver.ui.i18n.Strings
 import com.partload.driver.util.formatKg
 import com.partload.driver.util.rideDateTime
 import java.time.LocalDateTime
+import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(
@@ -76,6 +81,7 @@ fun HomeScreen(
     onUploadDocuments: () -> Unit,
     onSourcePicked: (Place) -> Unit,
     onDestinationPicked: (Place) -> Unit,
+    onSaveAddress: suspend (AddressDraft) -> Result<Place>,
     onSwap: () -> Unit,
     onPlaceQueryChange: (String) -> Unit = {},
     onVehiclePicked: (String) -> Unit,
@@ -89,6 +95,9 @@ fun HomeScreen(
     onDismissPublishResult: () -> Unit,
     onNextToSummary: () -> Unit,
     onRouteOptionSelected: (String) -> Unit,
+    onRetryRouteSuggestions: () -> Unit,
+    onHomeScreenEnter: () -> Unit,
+    onHomeScreenExit: () -> Unit,
     onBackToRoute: () -> Unit,
     onNextToDetails: () -> Unit,
     onBackToSummary: () -> Unit,
@@ -98,6 +107,11 @@ fun HomeScreen(
 ) {
     val t = LocalStrings.current
     val step = state.rideStep
+
+    DisposableEffect(Unit) {
+        onHomeScreenEnter()
+        onDispose { onHomeScreenExit() }
+    }
 
     BackHandler(enabled = step != RideStep.ROUTE) {
         if (step == RideStep.DETAILS) onBackToSummary() else onBackToRoute()
@@ -126,6 +140,7 @@ fun HomeScreen(
                     onUploadDocuments = onUploadDocuments,
                     onSourcePicked = onSourcePicked,
                     onDestinationPicked = onDestinationPicked,
+                    onSaveAddress = onSaveAddress,
                     onSwap = onSwap,
                     onPlaceQueryChange = onPlaceQueryChange,
                     onNext = onNextToSummary,
@@ -136,6 +151,8 @@ fun HomeScreen(
                     onBack = onBackToRoute,
                     onEditRoute = onBackToRoute,
                     onRouteOptionSelected = onRouteOptionSelected,
+                    onRetryRouteSuggestions = onRetryRouteSuggestions,
+                    onDismissPublishError = onDismissPublishResult,
                     onNext = onNextToDetails,
                 )
                 RideStep.DETAILS -> DetailsStep(
@@ -178,6 +195,7 @@ private fun RouteStep(
     onUploadDocuments: () -> Unit,
     onSourcePicked: (Place) -> Unit,
     onDestinationPicked: (Place) -> Unit,
+    onSaveAddress: suspend (AddressDraft) -> Result<Place>,
     onSwap: () -> Unit,
     onPlaceQueryChange: (String) -> Unit,
     onNext: () -> Unit,
@@ -224,6 +242,7 @@ private fun RouteStep(
                     allPlaces = allPlaces,
                     onSourcePicked = onSourcePicked,
                     onDestinationPicked = onDestinationPicked,
+                    onSaveAddress = onSaveAddress,
                     onSwap = onSwap,
                     onPlaceQueryChange = onPlaceQueryChange,
                 )
@@ -251,17 +270,23 @@ private fun SummaryStep(
     onBack: () -> Unit,
     onEditRoute: () -> Unit,
     onRouteOptionSelected: (String) -> Unit,
+    onRetryRouteSuggestions: () -> Unit,
+    onDismissPublishError: () -> Unit,
     onNext: () -> Unit,
 ) {
     val t = LocalStrings.current
     val cs = MaterialTheme.colorScheme
     var reviewDarkMap by rememberSaveable { mutableStateOf(false) }
+    val selectedGeometry = state.selectedRouteOption?.geometry.orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StepHeader(step = 2, title = t.reviewRouteTitle, onBack = onBack)
         RouteSummaryCard(state = state, onEdit = onEditRoute)
 
-        // Route map: straight line today, backend geometry tomorrow
-        // (selected option's geometry is drawn when the server sends it).
+        if (state.publishPhase == PublishPhase.ERROR) {
+            ErrorCard(message = publishErrorText(state, t), onDismiss = onDismissPublishError)
+        }
+
+        // Route map: draws the selected backend LineString geometry.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -279,32 +304,90 @@ private fun SummaryStep(
                 label = if (state.source != null && state.destination != null) {
                     "${state.source.city} → ${state.destination.city}"
                 } else null,
-                routeGeometry = state.selectedRouteOption?.geometry ?: emptyList(),
+                routeGeometry = selectedGeometry,
+                showRouteLine = selectedGeometry.size >= 2,
                 modifier = Modifier.matchParentSize(),
             )
         }
 
         Text(t.chooseRoute, style = MaterialTheme.typography.titleMedium)
-        if (state.routeOptionsLoading && state.routeOptions.isEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(t.routeNote, style = MaterialTheme.typography.bodySmall, color = cs.secondary)
+        when {
+            state.routeOptionsLoading && state.routeOptions.isEmpty() -> {
+                RouteSearchingRow(text = t.routeSearching)
             }
-        }
-        state.routeOptions.forEach { option ->
-            RouteOptionCard(
-                option = option,
-                selected = option.id == state.selectedRouteOption?.id,
-                onClick = { onRouteOptionSelected(option.id) },
-            )
+            state.routeOptionsError != null -> {
+                RouteErrorWithRetry(
+                    message = routeErrorText(state.routeOptionsError, t),
+                    retryLabel = t.retry,
+                    onRetry = onRetryRouteSuggestions,
+                )
+            }
+            state.routeOptions.isEmpty() -> {
+                RouteErrorWithRetry(
+                    message = t.noRoutesFound,
+                    retryLabel = t.retry,
+                    onRetry = onRetryRouteSuggestions,
+                )
+            }
+            else -> {
+                state.routeOptions.forEach { option ->
+                    RouteOptionCard(
+                        option = option,
+                        selected = option.id == state.selectedRouteId,
+                        onClick = { onRouteOptionSelected(option.id) },
+                    )
+                }
+                if (state.selectedRouteOption == null) {
+                    Text(t.selectRoute, style = MaterialTheme.typography.bodySmall, color = cs.error)
+                }
+            }
         }
         Text(t.routeNote, style = MaterialTheme.typography.bodySmall, color = cs.secondary)
 
-        PartLoadButton(onClick = onNext, enabled = state.canContinueRoute, modifier = Modifier.fillMaxWidth()) {
+        PartLoadButton(
+            onClick = onNext,
+            enabled = state.canContinueToDetails,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(t.next)
             Spacer(Modifier.width(8.dp))
             Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun RouteSearchingRow(text: String) {
+    val cs = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodySmall, color = cs.secondary)
+    }
+}
+
+@Composable
+private fun RouteErrorWithRetry(message: String, retryLabel: String, onRetry: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(cs.error.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+            .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Error, null, tint = cs.error, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            message,
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onRetry) {
+            Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(retryLabel)
         }
     }
 }
@@ -354,7 +437,7 @@ private fun RouteOptionCard(option: RouteOption, selected: Boolean, onClick: () 
                     }
                     Text(
                         buildString {
-                            append("${option.distanceKm.toInt()} ${t.km}")
+                            append("${formatRouteDistanceKm(option.distanceKm)} ${t.km}")
                             if (trafficText != null) append(" • ${t.traffic}: $trafficText")
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -384,15 +467,24 @@ private fun RouteOptionCard(option: RouteOption, selected: Boolean, onClick: () 
     }
 }
 
+private fun formatRouteDistanceKm(distanceKm: Double): String {
+    val rounded = (distanceKm * 10.0).roundToInt() / 10.0
+    return if (rounded % 1.0 == 0.0) {
+        rounded.toInt().toString()
+    } else {
+        String.format(Locale.US, "%.1f", rounded)
+    }
+}
+
 private fun formatRouteDuration(totalMinutes: Double): String {
-    val mins = totalMinutes.toInt().coerceAtLeast(1)
+    val mins = totalMinutes.roundToInt().coerceAtLeast(1)
     val days = mins / 1440
     val hours = (mins % 1440) / 60
     val rem = mins % 60
     return when {
-        days > 0 -> "${days}d ${hours}h"
-        hours > 0 -> "${hours}h ${rem}m"
-        else -> "${rem}m"
+        days > 0 -> "${days}d ${hours} hr"
+        hours > 0 -> "${hours} hr ${rem} min"
+        else -> "${rem} min"
     }
 }
 
@@ -595,6 +687,16 @@ private fun ErrorCard(message: String, onDismiss: () -> Unit) {
     }
 }
 
+private fun routeErrorText(failure: TripFailure, t: Strings): String = when (failure) {
+    TripFailure.RouteUnavailable -> t.errRouteUnavailable
+    TripFailure.Timeout -> t.errRouteTimeout
+    TripFailure.RouteExpired -> t.errRouteExpired
+    TripFailure.Network -> t.errRouteNetwork
+    TripFailure.NotDriver -> t.errNotDriver
+    TripFailure.Unauthorized -> t.errSessionExpired
+    else -> t.errRouteGeneric
+}
+
 private fun publishErrorText(state: HomeUiState, t: Strings): String {
     val backend = state.publishErrorMessage?.takeIf { it.isNotBlank() }
     return when (state.publishError) {
@@ -602,6 +704,9 @@ private fun publishErrorText(state: HomeUiState, t: Strings): String {
         TripFailure.Unauthorized -> t.errSessionExpired
         TripFailure.Network -> t.errNetworkPublish
         TripFailure.VehicleMissing -> t.errVehicleMissing
+        TripFailure.RouteUnavailable -> t.errRouteUnavailable
+        TripFailure.Timeout -> t.errRouteTimeout
+        TripFailure.RouteExpired, TripFailure.RouteMismatch -> t.errRouteStale
         TripFailure.InvalidTrip, TripFailure.AddressFailed -> backend ?: t.errPublishGeneric
         else -> backend ?: t.errPublishGeneric
     }
@@ -613,6 +718,7 @@ private fun publishHint(state: HomeUiState, t: Strings): String? = when {
     state.source == state.destination -> t.completeDetails
     state.vehiclesLoading -> t.loadingVehicles
     state.selectedVehicle == null -> t.errVehicleMissing
+    state.selectedRouteOption == null -> t.selectRoute
     state.exceedsVehicleCapacity -> t.loadExceedsCapacity
     !state.canPublish -> t.completeDetails
     else -> null

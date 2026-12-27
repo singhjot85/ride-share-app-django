@@ -330,7 +330,8 @@ object PlaceCoordinates {
         val base = forPlace(place.city, place.state)
         val lat = place.latitude
         val lng = place.longitude
-        return if (lat != null && lng != null) GeoPoint(lat, lng, base.postalCode) else base
+        val postal = place.postalCode?.takeIf { it.isNotBlank() } ?: base.postalCode
+        return if (lat != null && lng != null) GeoPoint(lat, lng, postal) else GeoPoint(base.latitude, base.longitude, postal)
     }
 
     fun forPlace(city: String, state: String): GeoPoint {

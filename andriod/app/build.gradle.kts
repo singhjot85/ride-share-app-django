@@ -22,7 +22,7 @@ android {
     buildTypes {
         debug {
             // 10.0.2.2 = host machine's localhost from the emulator
-            buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.12/api/v1/\"")
+            buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.11/api/v1/\"")
         }
         release {
             buildConfigField("String", "API_BASE_URL", "\"https://api.yourdomain.com/api/v1/\"")

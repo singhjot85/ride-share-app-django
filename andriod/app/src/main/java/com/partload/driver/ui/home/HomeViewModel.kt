@@ -1,5 +1,6 @@
 package com.partload.driver.ui.home
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.partload.driver.data.documents.DocumentRepository
@@ -11,9 +12,11 @@ import com.partload.driver.data.repository.LocationRepository
 import com.partload.driver.data.transit.BackendVehicle
 import com.partload.driver.data.transit.PublishTripRequest
 import com.partload.driver.data.transit.PublishedRideRepository
+import com.partload.driver.data.transit.RouteSuggestionResult
 import com.partload.driver.data.transit.TripException
 import com.partload.driver.data.transit.TripFailure
 import com.partload.driver.data.transit.TripRepository
+import com.partload.driver.domain.AddressDraft
 import com.partload.driver.domain.DriverDetails
 import com.partload.driver.domain.DriverProfile
 import com.partload.driver.domain.Order
@@ -40,6 +43,9 @@ import javax.inject.Inject
 
 private const val PENDING_POLL_MS = 15_000L
 private const val PUBLISHED_RIDES_POLL_MS = 30_000L
+private const val ROUTE_POLL_INTERVAL_MS = 1_000L
+private const val ROUTE_POLL_TIMEOUT_MS = 15_000L
+private const val MAX_ROUTE_JOB_RESTARTS = 1
 
 enum class PublishPhase { IDLE, PUBLISHING, SUCCESS, ERROR }
 
@@ -84,12 +90,17 @@ data class HomeUiState(
     val routeOptions: List<RouteOption> = emptyList(),
     val selectedRouteId: String? = null,
     val routeOptionsLoading: Boolean = false,
+    val routeOptionsError: TripFailure? = null,
+    val routeOptionsErrorMessage: String? = null,
 ) {
+    /** Only an explicitly chosen route is selectable; none is auto-picked. */
     val selectedRouteOption: RouteOption?
-        get() = routeOptions.firstOrNull { it.id == selectedRouteId } ?: routeOptions.firstOrNull()
+        get() = routeOptions.firstOrNull { it.id == selectedRouteId }
     val isVerified: Boolean get() = verificationStatus == VerificationStatus.VERIFIED
     val canContinueRoute: Boolean
         get() = source != null && destination != null && source != destination
+    val canContinueToDetails: Boolean
+        get() = canContinueRoute && selectedRouteOption != null
     val etaAt: LocalDateTime get() = departureAt.plusDays(etaDays.toLong()).plusHours(etaHours.toLong()).plusMinutes(etaMinutes.toLong())
     val etaDurationMinutes: Long get() = etaDays * 1440L + etaHours * 60L + etaMinutes
     val selectedVehicle: BackendVehicle?
@@ -104,6 +115,7 @@ data class HomeUiState(
             publishPhase != PublishPhase.PUBLISHING &&
             source != null && destination != null && source != destination &&
             selectedVehicle != null &&
+            selectedRouteOption != null &&
             (loadKg ?: 0.0) > 0.0 && !exceedsVehicleCapacity &&
             (price ?: 0.0) > 0.0 &&
             detourKm != null && detourKm!! >= 0 &&
@@ -135,6 +147,8 @@ private data class RideDraft(
     val routeOptions: List<RouteOption> = emptyList(),
     val selectedRouteId: String? = null,
     val routeOptionsLoading: Boolean = false,
+    val routeOptionsError: TripFailure? = null,
+    val routeOptionsErrorMessage: String? = null,
 ) {
     fun clearedResult() = copy(publishPhase = PublishPhase.IDLE, publishedTripId = null, publishError = null, publishErrorMessage = null)
 }
@@ -213,6 +227,8 @@ class HomeViewModel @Inject constructor(
                 routeOptions = d.routeOptions,
                 selectedRouteId = d.selectedRouteId,
                 routeOptionsLoading = d.routeOptionsLoading,
+                routeOptionsError = d.routeOptionsError,
+                routeOptionsErrorMessage = d.routeOptionsErrorMessage,
             )
         },
         combine(
@@ -319,6 +335,9 @@ class HomeViewModel @Inject constructor(
         _vehiclesLoading.value = false
     }
 
+    /** Create a saved TransitAddress from edited confirmation fields. */
+    suspend fun saveAddress(draft: AddressDraft): Result<Place> = locations.createAddress(draft)
+
     private var placeSearchJob: Job? = null
 
     /** API-backed place suggestions for the route picker (min. 2 chars). */
@@ -330,9 +349,12 @@ class HomeViewModel @Inject constructor(
             return
         }
         placeSearchJob = viewModelScope.launch {
+            delay(250)
             _allPlaces.value = locations.search(q)
         }
     }
+
+    private var routeJob: Job? = null
 
     fun setSource(place: Place) {
         draft.update { it.copy(source = place).clearedResult() }
@@ -351,41 +373,177 @@ class HomeViewModel @Inject constructor(
 
     fun selectRouteOption(id: String) {
         if (draft.value.routeOptions.any { it.id == id }) {
-            draft.update { it.copy(selectedRouteId = id) }
+            draft.update {
+                it.copy(
+                    selectedRouteId = id,
+                    publishPhase = if (it.publishPhase == PublishPhase.ERROR) PublishPhase.IDLE else it.publishPhase,
+                    publishError = null,
+                    publishErrorMessage = null,
+                )
+            }
         }
     }
 
-    private fun refreshRouteOptions() {
+    /** Re-request route suggestions after a failure/timeout or stale route. */
+    fun retryRouteSuggestions() = refreshRouteOptions()
+
+    /** Re-arm suggestions when returning to Home if a pending poll was cancelled. */
+    fun ensureRouteSuggestions() {
+        val d = draft.value
+        if (d.source == null || d.destination == null || d.source == d.destination) return
+        if (d.routeOptions.isNotEmpty() || d.routeOptionsLoading || d.selectedRouteId != null) return
+        if (d.routeOptionsError != null) return
+        refreshRouteOptions()
+    }
+
+    /** Stop any active route polling when leaving the Home screen. */
+    fun onHomeScreenExit() {
+        routeJob?.cancel()
+        routeJob = null
+        if (draft.value.routeOptionsLoading) {
+            draft.update {
+                it.copy(
+                    routeOptions = emptyList(),
+                    selectedRouteId = null,
+                    routeOptionsLoading = false,
+                )
+            }
+        }
+    }
+
+    private fun refreshRouteOptions(restartCount: Int = 0) {
+        routeJob?.cancel()
+        routeJob = null
         val origin = draft.value.source
         val destination = draft.value.destination
         if (origin == null || destination == null || origin == destination) {
-            draft.update { it.copy(routeOptions = emptyList(), selectedRouteId = null, routeOptionsLoading = false) }
+            draft.update {
+                it.copy(
+                    routeOptions = emptyList(),
+                    selectedRouteId = null,
+                    routeOptionsLoading = false,
+                    routeOptionsError = null,
+                    routeOptionsErrorMessage = null,
+                )
+            }
             return
         }
-        draft.update { it.copy(routeOptionsLoading = true) }
-        viewModelScope.launch {
-            trips.routeOptions(origin, destination)
-                .onSuccess { options ->
-                    if (draft.value.source == origin && draft.value.destination == destination) {
-                        val keep = draft.value.selectedRouteId
-                        draft.update {
-                            it.copy(
-                                routeOptions = options,
-                                selectedRouteId = options.firstOrNull { o -> o.id == keep }?.id
-                                    ?: options.firstOrNull { o -> o.isRecommended }?.id
-                                    ?: options.firstOrNull()?.id,
-                                routeOptionsLoading = false,
-                            )
-                        }
+        Log.d(TAG, "Requesting route suggestions: ${origin.label} -> ${destination.label}")
+        draft.update {
+            it.copy(
+                routeOptions = emptyList(),
+                selectedRouteId = null,
+                routeOptionsLoading = true,
+                routeOptionsError = null,
+                routeOptionsErrorMessage = null,
+            )
+        }
+        routeJob = viewModelScope.launch {
+            val result = trips.routeSuggestions(origin, destination)
+            if (!isCurrentRoute(origin, destination)) return@launch
+            result
+                .onSuccess { suggestion ->
+                    when (suggestion) {
+                        is RouteSuggestionResult.Ready -> applyRouteSuggestions(suggestion.routes)
+                        is RouteSuggestionResult.Pending ->
+                            pollRouteSuggestions(suggestion.jobId, origin, destination, restartCount)
+                        is RouteSuggestionResult.Failed -> applyRouteFailure(TripFailure.Server, suggestion.detail)
                     }
                 }
-                .onFailure {
-                    if (draft.value.source == origin && draft.value.destination == destination) {
-                        draft.update { it.copy(routeOptionsLoading = false) }
-                    }
+                .onFailure { e ->
+                    val ex = e as? TripException
+                    applyRouteFailure(ex?.failure ?: TripFailure.Server, ex?.backendMessage)
                 }
         }
     }
+
+    private fun isCurrentRoute(origin: Place, destination: Place): Boolean {
+        val d = draft.value
+        return d.source == origin && d.destination == destination
+    }
+
+    private suspend fun pollRouteSuggestions(
+        jobId: String,
+        origin: Place,
+        destination: Place,
+        restartCount: Int,
+    ) {
+        val deadline = System.currentTimeMillis() + ROUTE_POLL_TIMEOUT_MS
+        while (true) {
+            delay(ROUTE_POLL_INTERVAL_MS)
+            if (!isCurrentRoute(origin, destination)) return
+            if (System.currentTimeMillis() >= deadline) {
+                applyRouteFailure(TripFailure.Timeout, null)
+                return
+            }
+            val result = trips.routeSuggestionStatus(jobId)
+            if (!isCurrentRoute(origin, destination)) return
+            var finished = false
+            result
+                .onSuccess { status ->
+                    when (status) {
+                        is RouteSuggestionResult.Ready -> {
+                            applyRouteSuggestions(status.routes)
+                            finished = true
+                        }
+                        is RouteSuggestionResult.Pending -> Unit
+                        is RouteSuggestionResult.Failed -> {
+                            applyRouteFailure(TripFailure.Server, status.detail)
+                            finished = true
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    val ex = e as? TripException
+                    val failure = ex?.failure ?: TripFailure.Server
+                    when (failure) {
+                        // Job unknown/expired (404): re-request suggestions once.
+                        TripFailure.RouteExpired -> {
+                            if (restartCount < MAX_ROUTE_JOB_RESTARTS) {
+                                refreshRouteOptions(restartCount + 1)
+                            } else {
+                                applyRouteFailure(failure, ex?.backendMessage)
+                            }
+                            finished = true
+                        }
+                        TripFailure.Unauthorized, TripFailure.NotDriver, TripFailure.InvalidTrip -> {
+                            applyRouteFailure(failure, ex?.backendMessage)
+                            finished = true
+                        }
+                        else -> {
+                            applyRouteFailure(failure, ex?.backendMessage)
+                            finished = true
+                        }
+                    }
+                }
+            if (finished) return
+        }
+    }
+
+    private fun applyRouteSuggestions(routes: List<RouteOption>) {
+        draft.update {
+            it.copy(
+                routeOptions = routes,
+                selectedRouteId = null,
+                routeOptionsLoading = false,
+                routeOptionsError = null,
+                routeOptionsErrorMessage = null,
+            )
+        }
+    }
+
+    private fun applyRouteFailure(failure: TripFailure, message: String?) {
+        draft.update {
+            it.copy(
+                routeOptions = emptyList(),
+                selectedRouteId = null,
+                routeOptionsLoading = false,
+                routeOptionsError = failure,
+                routeOptionsErrorMessage = message?.takeIf { m -> m.isNotBlank() },
+            )
+        }
+    }
+
     fun setVehicle(id: String) = draft.update { it.copy(selectedVehicleId = id) }
     fun setRemainingLoadKg(value: String) = draft.update { it.copy(remainingLoadKg = value.filterDecimal()) }
     fun setPricePerKg(value: String) = draft.update { it.copy(pricePerKg = value.filterDecimal()) }
@@ -403,18 +561,28 @@ class HomeViewModel @Inject constructor(
     fun dismissPublishResult() = draft.update { it.clearedResult() }
 
     fun nextToSummary() {
-        if (state.value.canContinueRoute) draft.update { it.copy(rideStep = RideStep.SUMMARY) }
+        if (!state.value.canContinueRoute) return
+        draft.update { it.copy(rideStep = RideStep.SUMMARY) }
+        // Ensure suggestions are requested before/when entering Review Route.
+        // If the request already kicked off on destination pick and is still
+        // in flight or already loaded, keep it; otherwise request now.
+        val d = draft.value
+        if (d.routeOptions.isEmpty() && !d.routeOptionsLoading) {
+            refreshRouteOptions()
+        }
     }
 
     fun backToRoute() = draft.update { it.copy(rideStep = RideStep.ROUTE) }
 
     fun nextToDetails() {
-        if (state.value.canContinueRoute) draft.update { it.copy(rideStep = RideStep.DETAILS) }
+        if (state.value.canContinueToDetails) draft.update { it.copy(rideStep = RideStep.DETAILS) }
     }
 
     fun backToSummary() = draft.update { it.copy(rideStep = RideStep.SUMMARY) }
 
     fun startNewRide() {
+        routeJob?.cancel()
+        routeJob = null
         val vehicleId = draft.value.selectedVehicleId
         draft.value = RideDraft(selectedVehicleId = vehicleId)
     }
@@ -443,6 +611,8 @@ class HomeViewModel @Inject constructor(
     }
 
     fun cancelEditing() {
+        routeJob?.cancel()
+        routeJob = null
         val vehicleId = draft.value.selectedVehicleId
         draft.value = RideDraft(selectedVehicleId = vehicleId)
     }
@@ -482,6 +652,7 @@ class HomeViewModel @Inject constructor(
         val vehicle = s.selectedVehicle ?: return
         val origin = s.source ?: return
         val destination = s.destination ?: return
+        val routeId = s.selectedRouteId ?: return
         draft.update {
             it.copy(publishPhase = PublishPhase.PUBLISHING, publishedTripId = null, publishError = null, publishErrorMessage = null)
         }
@@ -491,6 +662,7 @@ class HomeViewModel @Inject constructor(
                     vehicleId = vehicle.id,
                     origin = origin,
                     destination = destination,
+                    routeId = routeId,
                     departureAt = s.departureAt,
                     etaAt = s.etaAt,
                     totalWeightKg = s.loadKg ?: 0.0,
@@ -531,15 +703,27 @@ class HomeViewModel @Inject constructor(
                 }
             }.onFailure { e ->
                 val ex = e as? TripException
+                val failure = ex?.failure ?: TripFailure.Server
+                val routeStale = failure == TripFailure.RouteExpired || failure == TripFailure.RouteMismatch
                 draft.update {
                     it.copy(
                         publishPhase = PublishPhase.ERROR,
-                        publishError = ex?.failure ?: TripFailure.Server,
+                        publishError = failure,
                         publishErrorMessage = ex?.backendMessage,
+                        rideStep = if (routeStale) RideStep.SUMMARY else it.rideStep,
                     )
+                }
+                // Stale/invalid selected route: drop it and re-fetch suggestions
+                // so the driver can pick a fresh route and publish again.
+                if (routeStale) {
+                    refreshRouteOptions()
                 }
             }
         }
+    }
+
+    private companion object {
+        const val TAG = "HomeViewModel"
     }
 
     private fun String.filterDecimal(): String {

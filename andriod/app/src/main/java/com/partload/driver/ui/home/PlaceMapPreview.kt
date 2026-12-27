@@ -106,6 +106,8 @@ fun PlaceMapPreview(
     showRouteLine: Boolean = true,
     draggable: Boolean = false,
     onMarkerDragEnd: ((isFocus: Boolean, latitude: Double, longitude: Double) -> Unit)? = null,
+    onMapTap: ((latitude: Double, longitude: Double) -> Unit)? = null,
+    tapPin: Pair<Double, Double>? = null,
 ) {
     val context = LocalContext.current
     val t = LocalStrings.current
@@ -116,12 +118,18 @@ fun PlaceMapPreview(
     var focusMarker by remember { mutableStateOf<Marker?>(null) }
     var otherMarker by remember { mutableStateOf<Marker?>(null) }
     val onDragEndState = rememberUpdatedState(onMarkerDragEnd)
+    val onMapTapState = rememberUpdatedState(onMapTap)
     var lastFramedKey by remember { mutableStateOf<String?>(null) }
     val markers = remember { mutableListOf<Marker>() }
     val focusIcon = remember(context) { pinIcon(context, COLOR_FOCUS) }
     val otherIcon = remember(context) { pinIcon(context, COLOR_OTHER) }
     val boundsPaddingPx = remember(density) { with(density) { 76.dp.roundToPx() } }
-    val placesKey = "${previewPlace?.label.orEmpty()}|${otherPlace?.label.orEmpty()}"
+    val placesKey = buildString {
+        append(previewPlace?.label.orEmpty()).append('|')
+        append(previewPlace?.latitude).append(',').append(previewPlace?.longitude).append('|')
+        append(otherPlace?.label.orEmpty()).append('|')
+        append(otherPlace?.latitude).append(',').append(otherPlace?.longitude)
+    }
 
     fun latLngOf(place: Place): LatLng {
         val geo = PlaceCoordinates.coordsFor(place)
@@ -142,18 +150,33 @@ fun PlaceMapPreview(
         MapView(context, options).apply {
             onCreate(Bundle.EMPTY)
             getMapAsync { readyMap ->
-                val gesturesEnabled = interactive
-                readyMap.uiSettings.apply {
-                    setCompassEnabled(interactive)
-                    setRotateGesturesEnabled(false)
-                    setTiltGesturesEnabled(false)
-                    setScrollGesturesEnabled(gesturesEnabled)
-                    setZoomGesturesEnabled(gesturesEnabled)
-                    setDoubleTapGesturesEnabled(gesturesEnabled)
-                    setQuickZoomGesturesEnabled(gesturesEnabled)
+                readyMap.addOnMapClickListener { latLng ->
+                    val callback = onMapTapState.value
+                    if (callback != null) {
+                        callback(latLng.latitude, latLng.longitude)
+                        true
+                    } else {
+                        false
+                    }
                 }
                 map = readyMap
             }
+        }
+    }
+
+    // Map stays locked (pan/zoom disabled) outside explicit selection mode,
+    // matching the web booking page's lockRouteMap/selectOnMap behaviour.
+    LaunchedEffect(map, interactive) {
+        val readyMap = map ?: return@LaunchedEffect
+        val gesturesEnabled = interactive
+        readyMap.uiSettings.apply {
+            setCompassEnabled(interactive)
+            setRotateGesturesEnabled(false)
+            setTiltGesturesEnabled(false)
+            setScrollGesturesEnabled(gesturesEnabled)
+            setZoomGesturesEnabled(gesturesEnabled)
+            setDoubleTapGesturesEnabled(gesturesEnabled)
+            setQuickZoomGesturesEnabled(gesturesEnabled)
         }
     }
 
@@ -168,7 +191,7 @@ fun PlaceMapPreview(
         }
     }
 
-    LaunchedEffect(map, styleGen, placesKey) {
+    LaunchedEffect(map, styleGen, placesKey, routeGeometry, tapPin) {
         val readyMap = map ?: return@LaunchedEffect
         if (styleGen == 0) return@LaunchedEffect
         val style = readyMap.style ?: return@LaunchedEffect
@@ -241,11 +264,20 @@ fun PlaceMapPreview(
             markers += marker
             focusMarker = marker
         }
+        tapPin?.let { (latitude, longitude) ->
+            val marker = readyMap.addMarker(
+                MarkerOptions()
+                    .position(LatLng(latitude, longitude))
+                    .icon(focusIcon),
+            )
+            markers += marker
+        }
 
-        // Camera: first frame just establishes position; later place
-        // changes fly there (single city zoom, or fit both pins + line).
-        val shouldAnimate = lastFramedKey != null && lastFramedKey != placesKey
-        lastFramedKey = placesKey
+        // Camera: first frame just establishes position; later place or
+        // route changes fly there (single city zoom, or fit pins + line).
+        val frameKey = "$placesKey|${routeGeometry.size}|${routeGeometry.hashCode()}"
+        val shouldAnimate = lastFramedKey != null && lastFramedKey != frameKey
+        lastFramedKey = frameKey
         when {
             focusLatLng != null && otherLatLng != null -> {
                 val bounds = LatLngBounds.Builder()

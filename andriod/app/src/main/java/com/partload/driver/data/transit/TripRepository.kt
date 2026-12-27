@@ -1,6 +1,9 @@
 package com.partload.driver.data.transit
 
 import android.util.Log
+import com.partload.driver.data.remote.CoordinateDto
+import com.partload.driver.data.remote.RouteSuggestByCoordinatesRequest
+import com.partload.driver.data.remote.RouteSuggestRequest
 import com.partload.driver.data.remote.TransitAddressCreateRequest
 import com.partload.driver.data.remote.TransitApi
 import com.partload.driver.data.remote.TripActionRequest
@@ -53,6 +56,7 @@ data class PublishTripRequest(
     val vehicleId: String,
     val origin: Place,
     val destination: Place,
+    val routeId: String,
     val departureAt: LocalDateTime,
     val etaAt: LocalDateTime,
     val totalWeightKg: Double,
@@ -63,6 +67,13 @@ data class PublishTripRequest(
 
 enum class TripFailure {
     Network, Unauthorized, NotDriver, VehicleMissing, AddressFailed, InvalidTrip, Server,
+    RouteUnavailable, RouteExpired, RouteMismatch, Timeout,
+}
+
+sealed interface RouteSuggestionResult {
+    data class Ready(val routes: List<RouteOption>) : RouteSuggestionResult
+    data class Pending(val jobId: String) : RouteSuggestionResult
+    data class Failed(val detail: String?) : RouteSuggestionResult
 }
 
 class TripException(
@@ -78,8 +89,27 @@ interface TripRepository {
 
     suspend fun cancel(tripId: String): Result<Unit>
 
-    /** Route alternatives for the Review step (time/cost/traffic/via cities). */
-    suspend fun routeOptions(origin: Place, destination: Place): Result<List<RouteOption>>
+    /**
+     * Request route suggestions for raw pin coordinates
+     * (`POST /routes/suggest-by-coordinates/`). Returns [RouteSuggestionResult.Ready]
+     * on a cache hit or [RouteSuggestionResult.Pending] when the backend queued a
+     * Celery job that must be polled via [routeSuggestionStatus].
+     */
+    suspend fun routeSuggestions(
+        origin: Place,
+        destination: Place,
+        limit: Int = 3,
+    ): Result<RouteSuggestionResult>
+
+    /** Route suggestions using already-created saved address IDs (`/routes/suggest/`). */
+    suspend fun routeSuggestionsByIds(
+        originId: String,
+        destinationId: String,
+        limit: Int = 3,
+    ): Result<RouteSuggestionResult>
+
+    /** One poll request for an async route-suggestion job. */
+    suspend fun routeSuggestionStatus(jobId: String): Result<RouteSuggestionResult>
 
     /**
      * One polling request: the driver's trips with each trip's orders
@@ -127,6 +157,7 @@ class RemoteTripRepository @Inject constructor(
                     vehicleId = request.vehicleId,
                     originId = originId,
                     destinationId = destinationId,
+                    routeId = request.routeId,
                     departureAt = formatDateTime(request.departureAt),
                     eta = formatDateTime(request.etaAt),
                     totalWeightKg = formatDecimal(request.totalWeightKg),
@@ -331,6 +362,9 @@ class RemoteTripRepository @Inject constructor(
     private fun JsonObject.doubleField(name: String): Double? =
         stringField(name)?.toDoubleOrNull()
 
+    private fun JsonObject.booleanField(name: String): Boolean? =
+        (this[name] as? JsonPrimitive)?.booleanOrNull
+
     private fun JsonObject.placeField(name: String): Place {
         val obj = this[name] as? JsonObject
         return Place(
@@ -346,40 +380,154 @@ class RemoteTripRepository @Inject constructor(
             .getOrDefault(LocalDateTime.MIN)
     }
 
-    override suspend fun routeOptions(origin: Place, destination: Place): Result<List<RouteOption>> =
-        withContext(Dispatchers.IO) {
-            try {
-                // TODO(backend): replace with the route-options endpoint
-                // returning per-alternative distance_km, duration_minutes,
-                // estimated_cost_inr, traffic_level, via_cities and
-                // geometry. Until then derive one straight-line estimate:
-                // road distance ~= 1.35x crow-flies, HGV average 45 km/h.
+    override suspend fun routeSuggestions(
+        origin: Place,
+        destination: Place,
+        limit: Int,
+    ): Result<RouteSuggestionResult> = withContext(Dispatchers.IO) {
+        try {
+            val savedIds = synchronized(addressCache) {
+                (origin.id?.takeIf { it.isNotBlank() } ?: addressCache[origin]) to
+                    (destination.id?.takeIf { it.isNotBlank() } ?: addressCache[destination])
+            }
+            val response = if (savedIds.first != null && savedIds.second != null) {
+                Log.d(TAG, "POST /routes/suggest/ origin_id=${savedIds.first} destination_id=${savedIds.second}")
+                api.suggestRoutes(
+                    RouteSuggestRequest(
+                        originId = savedIds.first!!,
+                        destinationId = savedIds.second!!,
+                        limit = limit,
+                    )
+                )
+            } else {
                 val o = PlaceCoordinates.coordsFor(origin)
                 val d = PlaceCoordinates.coordsFor(destination)
-                val straightKm = haversineKm(o.latitude, o.longitude, d.latitude, d.longitude)
-                val roadKm = straightKm * 1.35
-                val minutes = roadKm / 45.0 * 60.0
-                // Via cities come from the backend route service later.
-                val via = emptyList<String>()
-                Result.success(
-                    listOf(
-                        RouteOption(
-                            id = "straight",
-                            distanceKm = roadKm,
-                            durationMinutes = minutes,
-                            estimatedCostInr = roadKm * 16.0,
-                            viaCities = via,
-                            isRecommended = true,
-                        ),
-                    ),
+                Log.d(
+                    TAG,
+                    "POST /routes/suggest-by-coordinates/ origin=(${o.latitude},${o.longitude}) " +
+                        "destination=(${d.latitude},${d.longitude}) limit=$limit",
                 )
+                api.suggestRoutesByCoordinates(
+                    RouteSuggestByCoordinatesRequest(
+                        origin = CoordinateDto(latitude = o.latitude, longitude = o.longitude),
+                        destination = CoordinateDto(latitude = d.latitude, longitude = d.longitude),
+                        limit = limit,
+                    )
+                )
+            }
+            handleRouteSuggestionResponse(response)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.e(TAG, "route suggestions network error", e)
+            Result.failure(TripException(TripFailure.Network))
+        } catch (e: Exception) {
+            Log.e(TAG, "route suggestions failed", e)
+            Result.failure(TripException(TripFailure.Server))
+        }
+    }
+
+    override suspend fun routeSuggestionsByIds(
+        originId: String,
+        destinationId: String,
+        limit: Int,
+    ): Result<RouteSuggestionResult> = withContext(Dispatchers.IO) {
+        try {
+            handleRouteSuggestionResponse(
+                api.suggestRoutes(
+                    RouteSuggestRequest(originId = originId, destinationId = destinationId, limit = limit)
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.e(TAG, "route suggestions by id network error", e)
+            Result.failure(TripException(TripFailure.Network))
+        } catch (e: Exception) {
+            Log.e(TAG, "route suggestions by id failed", e)
+            Result.failure(TripException(TripFailure.Server))
+        }
+    }
+
+    override suspend fun routeSuggestionStatus(jobId: String): Result<RouteSuggestionResult> =
+        withContext(Dispatchers.IO) {
+            try {
+                handleRouteSuggestionResponse(api.routeSuggestionStatus(jobId))
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: IOException) {
+                Log.e(TAG, "route suggestion status network error", e)
+                Result.failure(TripException(TripFailure.Network))
             } catch (e: Exception) {
-                Log.e(TAG, "route options failed", e)
+                Log.e(TAG, "route suggestion status failed", e)
                 Result.failure(TripException(TripFailure.Server))
             }
         }
+
+    private fun handleRouteSuggestionResponse(
+        response: Response<okhttp3.ResponseBody>,
+    ): Result<RouteSuggestionResult> {
+        val text = response.rawBodyText()
+        val root = parseObject(text)
+        if (!response.isSuccessful) {
+            Log.e(TAG, "route suggestion failed: HTTP ${response.code()} $text")
+            return Result.failure(response.toRouteException(text, root))
+        }
+        val parsed = parseRouteSuggestion(root)
+        if (parsed == null) {
+            Log.e(TAG, "unexpected route suggestion payload: HTTP ${response.code()} $text")
+            return Result.failure(TripException(TripFailure.Server))
+        }
+        return Result.success(parsed)
+    }
+
+    private fun parseRouteSuggestion(root: JsonObject?): RouteSuggestionResult? {
+        val obj = root ?: return null
+        return when (obj.stringField("status")?.lowercase()) {
+            "pending" -> obj.stringField("job_id")
+                ?.takeIf { it.isNotBlank() }
+                ?.let(RouteSuggestionResult::Pending)
+            "failed" -> RouteSuggestionResult.Failed(
+                obj.stringField("detail")?.takeIf { it.isNotBlank() },
+            )
+            "ready" -> RouteSuggestionResult.Ready(
+                parseRouteOptions(obj["routes"] as? JsonArray),
+            )
+            else -> null
+        }
+    }
+
+    private fun parseRouteOptions(array: JsonArray?): List<RouteOption> {
+        if (array == null) return emptyList()
+        return array.mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val routeId = obj.stringField("route_id")?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            // Backend sends GeoJSON [longitude, latitude]; RouteOption geometry
+            // stores (latitude, longitude) pairs for MapLibre.
+            val path = obj["path"] as? JsonObject
+            val coordinates = path?.get("coordinates") as? JsonArray
+            val geometry = coordinates?.mapNotNull { point ->
+                val pair = point as? JsonArray ?: return@mapNotNull null
+                val lng = (pair.getOrNull(0) as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
+                    ?: return@mapNotNull null
+                val lat = (pair.getOrNull(1) as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
+                    ?: return@mapNotNull null
+                lat to lng
+            }.orEmpty()
+            RouteOption(
+                id = routeId,
+                distanceKm = (obj.doubleField("distance_m") ?: 0.0) / 1000.0,
+                durationMinutes = (obj.doubleField("duration_s") ?: 0.0) / 60.0,
+                estimatedCostInr = null,
+                geometry = geometry,
+                isSliced = obj.booleanField("is_sliced") ?: false,
+                source = obj.stringField("source")?.takeIf { it.isNotBlank() },
+                expiresOn = obj.stringField("expires_on")?.takeIf { it.isNotBlank() },
+                profile = obj.stringField("profile")?.takeIf { it.isNotBlank() },
+            )
+        }
+    }
 
     private fun haversineKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
         val dLat = Math.toRadians(lat2 - lat1)
@@ -391,15 +539,20 @@ class RemoteTripRepository @Inject constructor(
 
     private suspend fun resolveAddress(place: Place): String {
         synchronized(addressCache) { addressCache[place] }?.let { return it }
+        place.id?.takeIf { it.isNotBlank() }?.let { existingId ->
+            synchronized(addressCache) { addressCache[place] = existingId }
+            return existingId
+        }
         val geo = PlaceCoordinates.coordsFor(place)
         val response = api.createAddress(
             TransitAddressCreateRequest(
-                addressLine1 = "${place.city}, ${place.state}",
+                addressLine1 = place.addressLine.takeIf { it.isNotBlank() } ?: place.label,
                 city = place.city,
                 state = place.state,
-                postalCode = geo.postalCode,
+                postalCode = place.postalCode?.takeIf { it.isNotBlank() } ?: geo.postalCode,
                 latitude = geo.latitude,
                 longitude = geo.longitude,
+                geocoderPlaceId = place.geocoderPlaceId.orEmpty(),
             )
         )
         val dto = response.body()
@@ -464,16 +617,41 @@ class RemoteTripRepository @Inject constructor(
         val detail = parseDetail(parsed, bodyText)
         val failure = when (code()) {
             401 -> TripFailure.Unauthorized
-            403 -> if (detail?.contains("driver", ignoreCase = true) == true) {
-                TripFailure.NotDriver
+            403 -> TripFailure.NotDriver
+            404 -> if (isRouteFailure(parsed, detail)) {
+                TripFailure.RouteExpired
+            } else {
+                TripFailure.VehicleMissing
+            }
+            400, 409, 422 -> if (isRouteFailure(parsed, detail)) {
+                TripFailure.RouteMismatch
             } else {
                 TripFailure.InvalidTrip
             }
-            404 -> TripFailure.VehicleMissing
+            503 -> TripFailure.RouteUnavailable
+            else -> TripFailure.Server
+        }
+        return TripException(failure, detail)
+    }
+
+    private fun Response<*>.toRouteException(text: String, root: JsonObject?): TripException {
+        val detail = parseDetail(root, text)
+        val failure = when (code()) {
+            401 -> TripFailure.Unauthorized
+            403 -> TripFailure.NotDriver
+            404 -> TripFailure.RouteExpired
+            503 -> TripFailure.RouteUnavailable
             400, 409, 422 -> TripFailure.InvalidTrip
             else -> TripFailure.Server
         }
         return TripException(failure, detail)
+    }
+
+    /** Selected route expired/missing (404) or no longer covers origin -> destination (400). */
+    private fun isRouteFailure(root: JsonObject?, detail: String?): Boolean {
+        if (root?.containsKey("route_id") == true) return true
+        val message = detail ?: return false
+        return message.contains("route", ignoreCase = true)
     }
 
     private fun Response<*>.toTripException(failure: TripFailure): TripException {

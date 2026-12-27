@@ -31,9 +31,50 @@ data class Place(
     val state: String,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    /** POI/locality name from the geocoder (e.g. "Gateway of India"). */
+    val name: String? = null,
+    val postalCode: String? = null,
+    /** Saved TransitAddress UUID when this place came from (or was saved to) the API. */
+    val id: String? = null,
+    /** Editable first address line used for confirmation and saving. */
+    val addressLine1: String? = null,
+    /** Provider place identifier (e.g. OSM `node:123`) for confirmed suggestions. */
+    val geocoderPlaceId: String? = null,
 ) {
-    val label: String get() = "$city, $state"
+    val title: String get() = name?.trim()?.takeIf { it.isNotEmpty() } ?: city
+
+    /** True for saved TransitAddress rows; false for raw provider suggestions. */
+    val isSaved: Boolean get() = !id.isNullOrBlank()
+
+    /** First address line shown in the confirmation form. */
+    val addressLine: String
+        get() = addressLine1?.trim()?.takeIf { it.isNotEmpty() } ?: title
+
+    val subtitle: String
+        get() = listOfNotNull(
+            city.takeIf { it.isNotBlank() && !it.equals(title, ignoreCase = true) },
+            state.takeIf { it.isNotBlank() },
+            postalCode?.takeIf { it.isNotBlank() },
+        ).joinToString(", ")
+
+    val label: String
+        get() = listOf(title, city, state)
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+            .joinToString(", ")
 }
+
+/** Editable address fields captured before creating a TransitAddress. */
+data class AddressDraft(
+    val addressLine1: String,
+    val city: String,
+    val state: String,
+    val postalCode: String,
+    val latitude: Double,
+    val longitude: Double,
+    val geocoderPlaceId: String = "",
+    val name: String? = null,
+)
 
 interface ProfileRepository {
     val profile: StateFlow<DriverProfile?>
