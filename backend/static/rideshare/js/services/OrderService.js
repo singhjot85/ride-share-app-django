@@ -38,9 +38,13 @@
         return result;
     }
 
-    /** Fetch addresses matching a typed query. */
-    async function searchAddresses(query) {
-        var data = await base().request(urls.addressSearch, { data: { q: query } });
+    /** Fetch addresses matching a typed query (saved + backend Photon). */
+    async function searchAddresses(query, options) {
+        var localOnly = options && options.localOnly;
+        var data = await base().request(urls.addressSearch, {
+            data: localOnly ? { q: query, local_only: 1 } : { q: query },
+            signal: options && options.signal
+        });
         return base().extractCollection(data, "addresses");
     }
 

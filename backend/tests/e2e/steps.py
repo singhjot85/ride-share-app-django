@@ -37,7 +37,7 @@ def create_address(
 def search_addresses(client, *, query: str):
     """Search saved addresses through the booking API and return matching records."""
     url = reverse("transit-api:address-fuzzy-search")
-    response = client.get(url, {"q": query})
+    response = client.get(url, {"q": query, "local_only": "1"})
     assert response.status_code == 200, response.content
     return response.json()
 
@@ -107,7 +107,7 @@ def create_trip(
     total_weight_kg: str = "200.00",
     price_per_kg: str = "12.50",
 ):
-    """Publish a TransitTrip, assert 201, and return JSON payload."""
+    """Publish a TransitTrip against a cached route, assert 201, and return JSON payload."""
     now = timezone.now()
     url = reverse("transit-api:trip-list")
     response = client.post(

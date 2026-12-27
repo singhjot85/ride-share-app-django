@@ -1,59 +1,38 @@
-/** Saved tenant addresses with geocoder suggestions. */
+/** Saved tenant addresses with backend-proxied Photon suggestions. */
 (function (window) {
     "use strict";
 
-    /** Convert a Photon GeoJSON feature into a provider-neutral suggestion. */
-    function normalize(feature) {
-        var properties = feature.properties || {};
-        var coordinates = feature.geometry && feature.geometry.coordinates;
-        if (!coordinates || coordinates.length < 2 || String(properties.countrycode).toUpperCase() !== "IN") return null;
-        if (!Number.isFinite(Number(coordinates[0])) || !Number.isFinite(Number(coordinates[1]))) return null;
-        var line = [properties.housenumber, properties.street || properties.name].filter(Boolean).join(" ");
-        var city = properties.city || properties.locality || properties.county || "";
+    /** Convert a provider suggestion returned by the backend into a form draft. */
+    function toProviderSuggestion(item) {
+        var line = item.address_line_1 || item.name || "";
+        var city = item.city || "";
+        var state = item.state || "";
         return {
-            label: [line, city, properties.state, properties.postcode].filter(Boolean).join(", "),
+            label: [line, city, state].filter(Boolean).join(", "),
             address_line_1: line,
             city: city,
-            state: properties.state || "",
-            postal_code: properties.postcode || "",
-            country: "IN",
-            longitude: Number(coordinates[0]),
-            latitude: Number(coordinates[1]),
-            geocoder_place_id: [properties.osm_type, properties.osm_id].filter(Boolean).join(":")
+            state: state,
+            postal_code: item.postal_code || "",
+            country: item.country || "IN",
+            longitude: Number(item.longitude),
+            latitude: Number(item.latitude),
+            geocoder_place_id: item.geocoder_place_id || ""
         };
     }
 
-    /** Query Photon using only search text and coarse location bias. */
-    async function searchPhoton(query, photonUrl, bias, signal) {
-        var baseUrl = new URL(photonUrl, window.location.origin);
-        if (!baseUrl.pathname.endsWith("/")) baseUrl.pathname += "/";
-        var url = new URL("api", baseUrl);
-        url.searchParams.set("q", query);
-        url.searchParams.set("countrycode", "IN");
-        url.searchParams.set("limit", "5");
-        if (bias) {
-            url.searchParams.set("lat", String(bias[1]));
-            url.searchParams.set("lon", String(bias[0]));
-        }
-        var response = await fetch(url, { signal: signal, credentials: "omit" });
-        if (!response.ok) throw new Error("Photon search failed");
-        var payload = await response.json();
-        if (!Array.isArray(payload.features)) throw new Error("Invalid Photon response");
-        return payload.features.map(normalize).filter(Boolean);
-    }
-
-    /** Search local saved addresses first; provider failure preserves local results. */
+    /** Search saved addresses and provider places through the Transit API. */
     async function search(query, options) {
-        var saved = await window.OrderService.searchAddresses(query);
-        var result = { saved: saved, provider: [], providerError: false };
-        if (query.length < 3) return result;
-        try {
-            result.provider = await searchPhoton(query, options.photonUrl, options.bias, options.signal);
-        } catch (error) {
-            if (error.name === "AbortError") throw error;
-            result.providerError = true;
-        }
-        return result;
+        var signal = options && options.signal;
+        var results = await window.OrderService.searchAddresses(query, { signal: signal });
+        var saved = [];
+        var provider = [];
+        results.forEach(function (item) {
+            if (item && item.id) saved.push(item);
+            else if (item && Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude))) {
+                provider.push(toProviderSuggestion(item));
+            }
+        });
+        return { saved: saved, provider: provider, providerError: false };
     }
 
     window.AddressSearchService = { search: search };

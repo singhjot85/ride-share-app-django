@@ -9,6 +9,7 @@ from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 from core.apps.crm import get_customer_model
 from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
 from django.contrib.gis.geos import LineString, Point
@@ -199,7 +200,9 @@ class TestORSParserAndBackend:
             "apps.transit.services.routing_service.backends.http.requests.request",
             return_value=fake_response,
         ) as mock_req:
-            routes = backend.fetch_routes(POINT_A, POINT_D, profile="driving-hgv")
+            routes = backend.fetch_routes(
+                POINT_A, POINT_D, profile="driving-hgv", limit=1
+            )
 
         assert len(routes) == 1
         call_kwargs = mock_req.call_args.kwargs
@@ -207,6 +210,203 @@ class TestORSParserAndBackend:
         assert call_kwargs["headers"]["Authorization"] == "test-ors-key"
         assert call_kwargs["timeout"] == 7
         assert call_kwargs["url"].endswith("/v2/directions/driving-hgv/geojson")
+        assert "alternative_routes" not in call_kwargs["json"]
+
+    def test_backend_requests_alternative_routes_when_limit_exceeds_one(self):
+        """OpenRouteServiceBackend requests up to three alternatives via target_count."""
+        two_features = {
+            "type": "FeatureCollection",
+            "features": [
+                SAMPLE_ORS_RESPONSE["features"][0],
+                {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "LineString",
+                        "coordinates": [list(POINT_A.coords), list(POINT_D.coords)],
+                    },
+                    "properties": {
+                        "summary": {"distance": 31000.0, "duration": 2600.0}
+                    },
+                },
+            ],
+        }
+        fake_response = MagicMock()
+        fake_response.json.return_value = two_features
+        fake_response.raise_for_status.return_value = None
+
+        backend = OpenRouteServiceBackend(
+            base_url="https://api.heigit.org/openrouteservice",
+            api_key="test-ors-key",  # pragma: allowlist secret
+        )
+        with patch(
+            "apps.transit.services.routing_service.backends.http.requests.request",
+            return_value=fake_response,
+        ) as mock_req:
+            routes = backend.fetch_routes(
+                POINT_A, POINT_D, profile="driving-hgv", limit=5
+            )
+
+        assert len(routes) == 2
+        payload = mock_req.call_args.kwargs["json"]
+        assert payload["alternative_routes"] == {
+            "target_count": 3,
+            "weight_factor": 1.4,
+            "share_factor": 0.6,
+        }
+
+    def test_backend_falls_back_to_primary_route_on_long_route_error(self):
+        """ORS error 2004 retries without alternatives and returns the primary route."""
+        error_response = MagicMock()
+        error_response.status_code = 400
+        error_response.json.return_value = {
+            "error": {"code": 2004, "message": "too long"}
+        }
+        error_response.raise_for_status.side_effect = requests.HTTPError(
+            response=error_response
+        )
+        ok_response = MagicMock()
+        ok_response.json.return_value = SAMPLE_ORS_RESPONSE
+        ok_response.raise_for_status.return_value = None
+
+        backend = OpenRouteServiceBackend(
+            base_url="https://api.heigit.org/openrouteservice",
+            api_key="test-ors-key",  # pragma: allowlist secret
+        )
+        with patch(
+            "apps.transit.services.routing_service.backends.http.requests.request",
+            side_effect=[error_response, ok_response],
+        ) as mock_req:
+            routes = backend.fetch_routes(
+                POINT_A, POINT_D, profile="driving-hgv", limit=3
+            )
+
+        assert len(routes) == 1
+        assert mock_req.call_count == 2
+        first_payload = mock_req.call_args_list[0].kwargs["json"]
+        second_payload = mock_req.call_args_list[1].kwargs["json"]
+        assert "alternative_routes" in first_payload
+        assert "alternative_routes" not in second_payload
+
+    def test_backend_synthesizes_detour_alternatives_for_long_routes(self):
+        """Long-route fallback adds distinct routes via offset detour waypoints."""
+        error_response = MagicMock()
+        error_response.status_code = 400
+        error_response.json.return_value = {
+            "error": {"code": 2004, "message": "too long"}
+        }
+        error_response.raise_for_status.side_effect = requests.HTTPError(
+            response=error_response
+        )
+
+        def _response(midpoint: list[float], distance: float) -> MagicMock:
+            feature = {
+                "type": "Feature",
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": [
+                        [POINT_A.x, POINT_A.y],
+                        midpoint,
+                        [POINT_D.x, POINT_D.y],
+                    ],
+                },
+                "properties": {
+                    "summary": {"distance": distance, "duration": distance / 20}
+                },
+            }
+            resp = MagicMock()
+            resp.json.return_value = {
+                "type": "FeatureCollection",
+                "features": [feature],
+            }
+            resp.raise_for_status.return_value = None
+            return resp
+
+        primary = _response([76.0, 27.0], 250_000.0)
+        first_detour = _response([76.4, 27.6], 270_000.0)
+        second_detour = _response([75.6, 26.5], 280_000.0)
+
+        backend = OpenRouteServiceBackend(
+            base_url="https://api.heigit.org/openrouteservice",
+            api_key="test-ors-key",  # pragma: allowlist secret
+        )
+        with patch(
+            "apps.transit.services.routing_service.backends.http.requests.request",
+            side_effect=[error_response, primary, first_detour, second_detour],
+        ) as mock_req:
+            routes = backend.fetch_routes(
+                POINT_A, POINT_D, profile="driving-hgv", limit=3
+            )
+
+        assert len(routes) == 3
+        assert [route["distance_m"] for route in routes] == [
+            250_000,
+            270_000,
+            280_000,
+        ]
+        assert mock_req.call_count == 4
+        for detour_call in mock_req.call_args_list[2:]:
+            detour_payload = detour_call.kwargs["json"]
+            assert "alternative_routes" not in detour_payload
+            coordinates = detour_payload["coordinates"]
+            assert len(coordinates) == 3
+            assert coordinates[0] == [POINT_A.x, POINT_A.y]
+            assert coordinates[2] == [POINT_D.x, POINT_D.y]
+
+    def test_backend_keeps_primary_when_detour_candidates_fail(self):
+        """Failed detour candidates are skipped and the primary route is kept."""
+        error_response = MagicMock()
+        error_response.status_code = 400
+        error_response.json.return_value = {
+            "error": {"code": 2004, "message": "too long"}
+        }
+        error_response.raise_for_status.side_effect = requests.HTTPError(
+            response=error_response
+        )
+        detour_error = MagicMock()
+        detour_error.status_code = 404
+        detour_error.json.return_value = {
+            "error": {"code": 2010, "message": "unroutable"}
+        }
+        detour_error.raise_for_status.side_effect = requests.HTTPError(
+            response=detour_error
+        )
+        primary = MagicMock()
+        primary.json.return_value = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "LineString",
+                        "coordinates": [
+                            [POINT_A.x, POINT_A.y],
+                            [76.0, 27.0],
+                            [POINT_D.x, POINT_D.y],
+                        ],
+                    },
+                    "properties": {
+                        "summary": {"distance": 250_000.0, "duration": 12_000.0}
+                    },
+                }
+            ],
+        }
+        primary.raise_for_status.return_value = None
+
+        backend = OpenRouteServiceBackend(
+            base_url="https://api.heigit.org/openrouteservice",
+            api_key="test-ors-key",  # pragma: allowlist secret
+        )
+        with patch(
+            "apps.transit.services.routing_service.backends.http.requests.request",
+            side_effect=[error_response, primary] + [detour_error] * 6,
+        ) as mock_req:
+            routes = backend.fetch_routes(
+                POINT_A, POINT_D, profile="driving-hgv", limit=3
+            )
+
+        assert len(routes) == 1
+        assert routes[0]["distance_m"] == 250_000
+        assert mock_req.call_count == 8
 
 
 @pytest.mark.django_db
@@ -293,22 +493,30 @@ class TestRoutingServicePostGIS:
             }
         ]
 
-        suggestions = RoutingService().suggest_routes(
-            TransitRoute,
-            POINT_A,
-            POINT_D,
-            backend=fake_backend,
-            radius_m=500,
-            profile="driving-hgv",
-            expire_after_seconds=3600,
-            log_key="transit.route_provider_log",
-        )
+        with patch(
+            "apps.transit.services.routing_service.service.queue_service_log"
+        ) as mock_log:
+            suggestions = RoutingService().suggest_routes(
+                TransitRoute,
+                POINT_A,
+                POINT_D,
+                backend=fake_backend,
+                radius_m=500,
+                profile="driving-hgv",
+                expire_after_seconds=3600,
+                log_key="transit.route_provider_log",
+            )
 
         assert len(suggestions) == 1
         assert suggestions[0].source == "provider"
         assert TransitRoute.available_objects.filter(
             pk=suggestions[0].route_id
         ).exists()
+        fake_backend.fetch_routes.assert_called_once_with(
+            POINT_A, POINT_D, profile="driving-hgv", limit=3
+        )
+        log_input = mock_log.call_args.kwargs["input_data"]
+        assert log_input.request_payload["limit"] == 3
 
     def test_slice_route_for_trip_raises_for_missing_or_reversed(self):
         """slice_route_for_trip raises RouteNotFoundError and RouteMismatchError."""
@@ -508,6 +716,10 @@ class TestRoutingAPI:
         job_id = body["job_id"]
         assert len(job_id) == 24
         assert mock_queue.call_count == 1
+        # Route jobs must stay re-queueable once their pending cache entry
+        # expires or a previous job fails; the task-level idempotency guard
+        # would otherwise suppress retries for its full one-hour TTL.
+        assert mock_queue.call_args.kwargs["task_config"].short_term is False
 
         poll = driver_client.get(f"/api/transit/v1/routes/suggest/{job_id}/")
         assert poll.status_code == 200

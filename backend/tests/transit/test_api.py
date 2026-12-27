@@ -7,12 +7,13 @@ from __future__ import annotations
 import uuid
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import MagicMock, patch
 
 import pytest
 from core.apps.crm import get_customer_model
 from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
 from core.utils.admin import private_admin_site
-from django.contrib.gis.geos import LineString
+from django.contrib.gis.geos import LineString, Point
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory
 from django.utils import timezone
@@ -337,7 +338,13 @@ class TestVehicleAndAddressEndpoints:
         assert body["latitude"] == pytest.approx(26.9124)
         assert body["longitude"] == pytest.approx(75.7873)
 
-        fuzzy_res = client.get("/api/transit/v1/addresses/fuzzy-search/?q=Jaipur")
+        empty_photon = MagicMock()
+        empty_photon.json.return_value = {"type": "FeatureCollection", "features": []}
+        with patch(
+            "apps.transit.services.photon_geocoder.requests.request",
+            return_value=empty_photon,
+        ):
+            fuzzy_res = client.get("/api/transit/v1/addresses/fuzzy-search/?q=Jaipur")
         assert fuzzy_res.status_code == 200
         assert [item["id"] for item in fuzzy_res.json()] == [addr_id]
         assert client.get("/api/transit/v1/addresses/fuzzy-search/?q=J").json() == []
@@ -347,8 +354,14 @@ class TestVehicleAndAddressEndpoints:
         shipper, _ = _create_role_customer(is_shipper=True, suffix="311")
         client = APIClient()
         client.force_authenticate(user=shipper)
-        origin = TransitAddressFactory(address_line_1="Delhi pickup")
-        destination = TransitAddressFactory(address_line_1="Jaipur drop")
+        origin = TransitAddressFactory(
+            address_line_1="Delhi pickup",
+            point=Point(77.2090, 28.6139, srid=4326),
+        )
+        destination = TransitAddressFactory(
+            address_line_1="Jaipur drop",
+            point=Point(75.7873, 26.9124, srid=4326),
+        )
         category = CargoCategoryFactory(name="Electronics")
         CargoCategoryFactory(name="Inactive", is_active=False)
         path = LineString(
@@ -414,6 +427,40 @@ class TestVehicleAndAddressEndpoints:
             == 403
         )
 
+    def test_shipper_trip_search_matches_intermediate_corridor_points(self):
+        """Search matches pickup/drop anywhere along the trip path in travel order."""
+        shipper, _ = _create_role_customer(is_shipper=True, suffix="312")
+        client = APIClient()
+        client.force_authenticate(user=shipper)
+        origin = TransitAddressFactory(point=Point(77.2, 28.6, srid=4326))
+        destination = TransitAddressFactory(point=Point(77.6, 28.6, srid=4326))
+        path = LineString((77.2, 28.6), (77.35, 28.6), (77.6, 28.6), srid=4326)
+        trip = TransitTripFactory(
+            origin=origin,
+            destination=destination,
+            path=path,
+            remaining_weight_kg=Decimal("200.00"),
+        )
+        pickup = TransitAddressFactory(point=Point(77.35, 28.6, srid=4326))
+        drop = TransitAddressFactory(point=Point(77.5, 28.6, srid=4326))
+        off_corridor = TransitAddressFactory(point=Point(77.4, 29.2, srid=4326))
+
+        def search(origin_id, destination_id):
+            response = client.get(
+                "/api/transit/v1/trips/",
+                {
+                    "origin_id": str(origin_id),
+                    "destination_id": str(destination_id),
+                    "weight_kg": "10",
+                },
+            )
+            assert response.status_code == 200
+            return [item["id"] for item in response.json()["results"]]
+
+        assert search(pickup.pk, drop.pk) == [str(trip.pk)]
+        assert search(pickup.pk, off_corridor.pk) == []
+        assert search(drop.pk, pickup.pk) == []
+
     def test_trip_customer_history_for_driver_and_shipper(self):
         """GET trips/customer returns role-scoped history with nested orders."""
         _, driver = _create_role_customer(is_driver=True, suffix="315")
@@ -464,8 +511,9 @@ class TestVehicleAndAddressEndpoints:
         client.force_authenticate(user=shipper)
         origin = TransitAddressFactory()
         destination = TransitAddressFactory()
-        first = TransitTripFactory(origin=origin, destination=destination)
-        second = TransitTripFactory(origin=origin, destination=destination)
+        path = LineString(origin.point.coords, destination.point.coords, srid=4326)
+        first = TransitTripFactory(origin=origin, destination=destination, path=path)
+        second = TransitTripFactory(origin=origin, destination=destination, path=path)
 
         params = {
             "origin_id": str(origin.pk),

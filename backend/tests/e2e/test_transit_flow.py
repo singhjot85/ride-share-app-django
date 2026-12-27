@@ -34,6 +34,28 @@ def _setup_open_trip(driver_client, *, reg_no: str, key_suffix: str):
         destination=destination_point,
         path=LineString(origin_point.coords, destination_point.coords, srid=4326),
     )
+    route = TransitRouteFactory(
+        origin=Point(origin["longitude"], origin["latitude"], srid=4326),
+        destination=Point(destination["longitude"], destination["latitude"], srid=4326),
+        path=LineString(
+            (origin["longitude"], origin["latitude"]),
+            (destination["longitude"], destination["latitude"]),
+            srid=4326,
+        ),
+        distance_m=270000,
+        duration_s=14400,
+    )
+    route = TransitRouteFactory(
+        origin=Point(origin["longitude"], origin["latitude"], srid=4326),
+        destination=Point(destination["longitude"], destination["latitude"], srid=4326),
+        path=LineString(
+            (origin["longitude"], origin["latitude"]),
+            (destination["longitude"], destination["latitude"]),
+            srid=4326,
+        ),
+        distance_m=270000,
+        duration_s=14400,
+    )
     vehicle = steps.create_vehicle(driver_client, registration_number=reg_no)
     trip = steps.create_trip(
         driver_client,

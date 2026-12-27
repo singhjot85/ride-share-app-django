@@ -28,6 +28,7 @@ class BaseRoutingBackend(abc.ABC):
         destination: Point,
         *,
         profile: str | None = None,
+        limit: int | None = None,
     ) -> list[dict[str, Any]]:
         """
         Fetch one or more road-following routes between ``origin`` and ``destination``.
@@ -36,6 +37,7 @@ class BaseRoutingBackend(abc.ABC):
             origin (Point): Starting WGS84 coordinate.
             destination (Point): Ending WGS84 coordinate.
             profile (str, optional): Provider routing profile override.
+            limit (int, optional): Maximum number of route alternatives to request.
 
         Returns:
             list[dict[str, Any]]: Parsed route dicts with ``path``, ``distance_m``,

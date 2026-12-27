@@ -117,8 +117,6 @@
         searchControllers[kind] = controller;
         try {
             var matches = await window.AddressSearchService.search(query.trim(), {
-                photonUrl: page.dataset.photonUrl,
-                bias: currentLocationCoordinate,
                 signal: controller.signal
             });
             if (document.getElementById("book-" + kind).value !== query) return;

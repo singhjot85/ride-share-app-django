@@ -210,6 +210,7 @@
      * @param {Object|FormData|null} [options.data=null] - Body or query params for GET.
      * @param {boolean} [options.retryOn401=true] - Retry once after refreshing token on 401.
      * @param {Object} [options.headers] - Additional headers for the request.
+     * @param {AbortSignal} [options.signal] - Optional abort signal for the request.
      * @returns {Promise<*>} Parsed JSON response payload (or null for empty/non-JSON responses).
      */
     async function request(endpoint, options) {
@@ -239,6 +240,9 @@
             headers: Object.assign(getAuthHeaders(isFormData), opts.headers || {}),
             credentials: "same-origin"
         };
+        if (opts.signal) {
+            fetchOptions.signal = opts.signal;
+        }
 
         if (method !== "GET" && method !== "HEAD" && data !== null) {
             fetchOptions.body = isFormData ? data : JSON.stringify(data);

@@ -43,6 +43,12 @@ TEMPLATE_LABELS_FILES = {
         BASE_DIR, "labels", "users_template_label.json"
     ),
 }
+
+
+def temp_validator(request, user):
+    return True
+
+
 CORE_USERS_SETTINGS = {
     "ENABLE_PASSWORD_LOGIN": True,
     "ENABLE_OTP_LOGIN": True,

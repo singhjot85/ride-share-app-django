@@ -255,11 +255,14 @@ class BaseRoutingService(BaseService):
             request_payload={
                 "coordinates": [[origin.x, origin.y], [destination.x, destination.y]],
                 "profile": profile,
+                "limit": limit,
             },
         )
         log_output = RouteProviderLogOutput(status="failed")
         try:
-            raw_routes = backend.fetch_routes(origin, destination, profile=profile)
+            raw_routes = backend.fetch_routes(
+                origin, destination, profile=profile, limit=limit
+            )
             provider_routes = [ProviderRoute(**item) for item in raw_routes]
             log_output = RouteProviderLogOutput(
                 status="succeeded",

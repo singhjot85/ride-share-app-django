@@ -13,10 +13,13 @@ from typing import TYPE_CHECKING, Any
 from core.apps.integrations import get_integration_model
 from core.apps.scheduling.utils import queue_task
 from django.contrib.gis.db.models.functions import Distance
+from core.apps.scheduling.utils import TaskConfig, queue_task
+from django.contrib.gis.db.models import GeometryField
+from django.contrib.gis.db.models.functions import Cast
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
 from django.core.cache import cache
-from django.db.models import Q
+from django.db.models import F, Q, Value
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -60,7 +63,13 @@ from apps.transit.constants import (
     OrderEventRole,
     TripStatus,
 )
+from apps.transit.database.expressions import LineLocatePoint
 from apps.transit.services import OrderService, RoutingService, TripService
+from apps.transit.services.photon_geocoder import (
+    PHOTON_SEARCH_LIMIT,
+    merge_place_suggestions,
+    search_photon_places,
+)
 from apps.transit.services.routing_service import (
     RouteMismatchError,
     RouteNotFoundError,
@@ -68,6 +77,12 @@ from apps.transit.services.routing_service import (
 from apps.transit.tasks import fetch_route_suggestions_task
 from apps.transit.utils import build_route_job_id, route_job_cache_key
 from apps.users.permissions import IsAuthenticatedDriver, IsAuthenticatedShipper
+
+
+def _is_truthy_param(value: str | None) -> bool:
+    """Return True when a query parameter explicitly requests a boolean option."""
+    return (value or "").strip().lower() in {"1", "true", "yes"}
+
 
 if TYPE_CHECKING:
     from apps.transit.fsm.types import TransitionResult
@@ -168,22 +183,25 @@ class TransitTripViewSet(_BaseTransitViewSet, mixins.ListModelMixin):
             ).first()
             if origin is None or destination is None:
                 return trips.none()
+            radius_m = self.search_radius_km * 1000
+            geom_path = Cast("path", GeometryField(srid=4326))
+            pickup_frac = LineLocatePoint(
+                geom_path,
+                Value(origin.point, output_field=GeometryField(srid=4326)),
+            )
+            drop_frac = LineLocatePoint(
+                geom_path,
+                Value(destination.point, output_field=GeometryField(srid=4326)),
+            )
             trips = (
                 trips.filter(
                     remaining_weight_kg__gte=data["weight_kg"],
+                    path__isnull=False,
                 )
-                .annotate(
-                    pickup_distance=Distance(
-                        "origin__point", origin.point, spheroid=True
-                    ),
-                    drop_distance=Distance(
-                        "destination__point", destination.point, spheroid=True
-                    ),
-                )
-                .filter(
-                    pickup_distance__lte=D(km=self.search_radius_km),
-                    drop_distance__lte=D(km=self.search_radius_km),
-                )
+                .filter(path__dwithin=(origin.point, D(m=radius_m)))
+                .filter(path__dwithin=(destination.point, D(m=radius_m)))
+                .annotate(pickup_frac=pickup_frac, drop_frac=drop_frac)
+                .filter(pickup_frac__lt=F("drop_frac"))
             )
             if data["is_hazardous"]:
                 trips = trips.filter(allows_hazardous=True)
@@ -643,21 +661,31 @@ class TransitAddressViewSet(_BaseTransitViewSet, mixins.RetrieveModelMixin):
 
     @action(detail=False, methods=["get"], url_path="fuzzy-search")
     def fuzzy_search(self, request):
-        """Find up to 20 addresses by city or line for the POC.
+        """Search saved addresses and Photon place suggestions.
 
-        TODO: Replace the substring query with the generic search adapter.
-        Keep tenant scoping, a minimum query length, result ranking, and a
-        bounded response in the shared implementation.
+        ``local_only=1`` keeps the booking page's saved-address lookup from
+        making a provider call; other callers receive saved addresses followed
+        by up to eight backend-normalized Photon results.
         """
         query = request.query_params.get("q", "").strip()
         if len(query) < 2:
             return Response([])
-        addresses = self.get_queryset().filter(
-            Q(address_line_1__icontains=query)
-            | Q(address_line_2__icontains=query)
-            | Q(city__icontains=query)
-        )[:20]
-        return Response(TransitAddressSerializer(addresses, many=True).data)
+
+        saved_addresses = list(
+            self.get_queryset().filter(
+                Q(address_line_1__icontains=query)
+                | Q(address_line_2__icontains=query)
+                | Q(city__icontains=query)
+            )[:20]
+        )
+        saved_results = list(TransitAddressSerializer(saved_addresses, many=True).data)
+        if _is_truthy_param(request.query_params.get("local_only")):
+            return Response(saved_results)
+
+        provider_results = search_photon_places(query, limit=PHOTON_SEARCH_LIMIT)
+        return Response(
+            merge_place_suggestions(saved_results, provider_results, limit=20)
+        )
 
 
 class CargoCategoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -754,8 +782,15 @@ class TransitRouteViewSet(_BaseTransitViewSet):
                 destination.x,
                 profile,
                 limit,
-                idempotency_key=f"route_suggest:{job_id}",
-                on_commit=True,
+                # The pending job cache entry already coalesces concurrent
+                # requests. Disable the task-level idempotency guard: its
+                # deterministic job_id key would otherwise block retries for
+                # an hour after a job fails or its pending entry expires.
+                task_config=TaskConfig(
+                    short_term=False,
+                    on_commit=True,
+                    ignore_results=True,
+                ),
             )
 
         return Response(pending_payload, status=status.HTTP_202_ACCEPTED)

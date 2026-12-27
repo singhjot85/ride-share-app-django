@@ -121,8 +121,9 @@ flowchart LR
 | Endpoint | `POST /api/transit/v1/routes/suggest-by-coordinates/` | `IsAuthenticatedDriver`; raw `origin` / `destination` lat/lng pairs (`200` hit, `202` async miss) |
 | Endpoint | `GET /api/transit/v1/routes/suggest/{job_id}/` | `IsAuthenticatedDriver`; polls async route-suggestion job (`pending` / `ready` / `failed`) |
 | Endpoint | `POST /api/transit/v1/trips/` | `IsAuthenticatedDriver`; required `route_id` populates sliced `TransitTrip.path` |
-| Endpoint | `GET /api/transit/v1/trips/` & `GET trips/{id}/route/` | `IsAuthenticatedShipper`; trip discovery (10 km radius) and GeoJSON route |
+| Endpoint | `GET /api/transit/v1/trips/` & `GET trips/{id}/route/` | `IsAuthenticatedShipper`; trip discovery matches pickup/destination within 10 km of the trip path corridor in route order, and returns GeoJSON route |
 | Endpoint | `/api/transit/v1/orders/`, `/vehicles/`, `/addresses/`, `/cargo-categories/` | Existing ViewSets; mutating trip/order endpoints require `Idempotency-Key` |
+| Endpoint | `GET /api/transit/v1/addresses/fuzzy-search/` | `IsAuthenticated`; saved-address matches plus server-side Photon suggestions (`local_only=1` skips Photon) |
 | Tasks | `sweep_payment_timeouts_task`, `sweep_request_timeouts_task`, `sweep_payment_overdue_task`, `fetch_route_suggestions_task` | Redis-locked sweeps via `TenantDatabaseScheduler` and async ORS fetch task |
 
 ## Settings
@@ -140,6 +141,8 @@ flowchart LR
 | `ROUTING_INTEGRATION_KEY` | `Settings` | `str` | `"openrouteservice"` | Integration key used to resolve active routing credentials |
 | `ENABLE_PUBLIC_PHOTON` | `Constance` | `bool` | `False` | Use public Photon endpoint for address suggestions |
 | `PUBLIC_PHOTON_URL` | `Constance` | `str` | `"https://photon.komoot.io"` | Public Photon base URL |
+| `LOCAL_PHOTON_URL` | Django setting/env | `str` | `"/photon/"` | Browser-facing local Photon proxy path |
+| `LOCAL_PHOTON_SERVER_URL` | Django setting/env | `str` | `""` | Server-side local Photon base URL (defaults to `http://photon:2322`) |
 | `MAX_OTP_ATTEMPTS` | `Constance` | `int` | `5` | Max failed pickup/delivery OTP attempts per order |
 | `OTP_ATTEMPT_WINDOW_SECONDS` | `Constance` | `int` | `86400` | Redis TTL for OTP failed-attempt counters |
 | `DEFAULT_PAYMENT_TIMING` | `Constance` | `str` | `"pay_after_accept"` | Default order payment collection timing |

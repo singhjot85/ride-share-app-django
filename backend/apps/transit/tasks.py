@@ -203,6 +203,12 @@ def fetch_route_suggestions_task(
         writes ``ready`` or ``failed`` job payload to ``cache`` with TTL
         ``app_settings.ROUTE_JOB_TTL_SECONDS``.
     """
+    LOGGER.info(
+        "Fetching route suggestions job_id=%s profile=%s limit=%s",
+        job_id,
+        profile,
+        limit,
+    )
     origin = Point(origin_lng, origin_lat, srid=4326)
     destination = Point(dest_lng, dest_lat, srid=4326)
     cache_key = route_job_cache_key(job_id)

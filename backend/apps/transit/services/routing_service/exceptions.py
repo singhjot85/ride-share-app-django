@@ -20,6 +20,17 @@ class RoutingProviderError(RoutingError):
     Raised when the configured routing provider fails, times out, or returns invalid data.
     """
 
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        status_code: int | None = None,
+        error_code: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.error_code = error_code
+
 
 class RouteNotFoundError(RoutingError):
     """
