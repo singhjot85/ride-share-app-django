@@ -51,6 +51,9 @@ CORE_USERS_SETTINGS = {
     # drivers in apps.users.api.template_views.RideShareAuthDispatchMixin.
     "AUTH_REDIRECT_RESOLVER": "apps.users.utils.resolve_auth_redirect_url",
 }
+CORE_BILLING_SETTINGS = {
+    "TEMPLATES_DIR": str(BASE_DIR / "fixtures_templates" / "billing_templates"),
+}
 
 # Resolve installed, shared, and tenant apps using the core app resolver
 RESOLVED_APPS = resolve_apps(
@@ -76,6 +79,7 @@ MIGRATION_MODULES = {
     "scheduling": f"{PROJECT_MIGRATION_PATH}.scheduling",
     "security": f"{PROJECT_MIGRATION_PATH}.security",
     "crm": f"{PROJECT_MIGRATION_PATH}.crm",
+    "billing": f"{PROJECT_MIGRATION_PATH}.billing",
     "integrations": f"{PROJECT_MIGRATION_PATH}.integrations",
     "communications": f"{PROJECT_MIGRATION_PATH}.communications",
     "tenants": f"{PROJECT_MIGRATION_PATH}.tenants",
