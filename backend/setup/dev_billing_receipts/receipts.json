@@ -1,0 +1,57 @@
+[
+  {
+    "series": { "$ref": { "doc_type": "receipt", "prefix": "REC-LS-2026-" } },
+    "template": { "$ref": { "interface_type": "receipt", "name": "default", "version": "1.0.0" } },
+    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "recipient": { "$ref": { "name": "Vikram Hardware" } },
+    "currency": "INR",
+    "amount_paid": "14750.0000",
+    "payment_ref": "DEMO-UPI-2026-0001",
+    "payment_method": "UPI",
+    "paid_at": "2026-12-29T14:15:00Z",
+    "issued_at": "2026-12-29T14:15:00Z",
+    "payload": {
+      "schema_version": 1,
+      "number": "REC-LS-2026-0001",
+      "issued_at": "2026-12-29T14:15:00Z",
+      "currency": "INR",
+      "locale": "en_IN",
+      "amount_paid": "14750.00",
+      "payment_ref": "DEMO-UPI-2026-0001",
+      "payment_method": "UPI",
+      "paid_at": "2026-12-29T14:15:00Z",
+      "issuer": {
+        "name": "LoadShare Freight",
+        "legal_name": "LoadShare Logistics Pvt. Ltd.",
+        "email": "billing@example.com",
+        "phone": "+919800000100",
+        "address": {
+          "line1": "Plot 42, VKI Industrial Area, Road 14",
+          "city": "Jaipur",
+          "region": "RJ",
+          "postal_code": "302013",
+          "country": "IN"
+        }
+      },
+      "recipient": {
+        "name": "Vikram Hardware",
+        "legal_name": "Vikram Hardware Supplies",
+        "email": "vikram.billing@example.com",
+        "phone": "+919876543212",
+        "address": {
+          "line1": "7 Basni Industrial Area Phase II",
+          "city": "Jodhpur",
+          "region": "RJ",
+          "postal_code": "342005",
+          "country": "IN"
+        }
+      },
+      "invoice_ref": {
+        "number": "INV-LS-2026-0002",
+        "grand_total": "14750.00"
+      },
+      "lines": [],
+      "notes": "Thank you for your payment against invoice INV-LS-2026-0002."
+    }
+  }
+]

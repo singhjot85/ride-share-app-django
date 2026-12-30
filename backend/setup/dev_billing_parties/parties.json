@@ -1,0 +1,44 @@
+[
+  {
+    "party_type": "issuer",
+    "name": "LoadShare Freight",
+    "legal_name": "LoadShare Logistics Pvt. Ltd.",
+    "email": "billing@example.com",
+    "phone": "+919800000100",
+    "address": {
+      "line1": "Plot 42, VKI Industrial Area, Road 14",
+      "city": "Jaipur",
+      "region": "RJ",
+      "postal_code": "302013",
+      "country": "IN"
+    }
+  },
+  {
+    "party_type": "recipient",
+    "name": "Priya Traders",
+    "legal_name": "Priya Traders LLP",
+    "email": "priya.accounts@example.com",
+    "phone": "+919876543211",
+    "address": {
+      "line1": "18 Okhla Industrial Estate Phase III",
+      "city": "New Delhi",
+      "region": "DL",
+      "postal_code": "110020",
+      "country": "IN"
+    }
+  },
+  {
+    "party_type": "recipient",
+    "name": "Vikram Hardware",
+    "legal_name": "Vikram Hardware Supplies",
+    "email": "vikram.billing@example.com",
+    "phone": "+919876543212",
+    "address": {
+      "line1": "7 Basni Industrial Area Phase II",
+      "city": "Jodhpur",
+      "region": "RJ",
+      "postal_code": "342005",
+      "country": "IN"
+    }
+  }
+]

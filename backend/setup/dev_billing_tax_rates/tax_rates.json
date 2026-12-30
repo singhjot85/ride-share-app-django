@@ -1,0 +1,26 @@
+[
+  {
+    "name": "IGST 18%",
+    "tax_type": "IGST",
+    "rate": "18.0000",
+    "country": "IN",
+    "valid_from": "2026-01-01",
+    "is_active": true
+  },
+  {
+    "name": "CGST 9%",
+    "tax_type": "CGST",
+    "rate": "9.0000",
+    "country": "IN",
+    "valid_from": "2026-01-01",
+    "is_active": true
+  },
+  {
+    "name": "SGST 9%",
+    "tax_type": "SGST",
+    "rate": "9.0000",
+    "country": "IN",
+    "valid_from": "2026-01-01",
+    "is_active": true
+  }
+]
