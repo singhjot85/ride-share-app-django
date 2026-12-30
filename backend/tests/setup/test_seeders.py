@@ -6,6 +6,13 @@ import json
 from pathlib import Path
 
 import pytest
+from core.apps.billing import (
+    get_document_series_model,
+    get_invoice_model,
+    get_party_model,
+    get_receipt_model,
+    get_tax_rate_model,
+)
 from core.apps.crm import (
     get_customer_address_model,
     get_customer_email_model,
@@ -141,6 +148,21 @@ class TestHostSeederExecution:
         assert Vehicle.available_objects.filter(
             owner=customer, registration_number="RJ14GB4821"
         ).exists()
+
+        BillingParty = get_party_model()
+        BillingTaxRate = get_tax_rate_model()
+        BillingDocumentSeries = get_document_series_model()
+        BillingInvoice = get_invoice_model()
+        BillingReceipt = get_receipt_model()
+        assert BillingParty.objects.filter(name="LoadShare Freight").exists()
+        assert (
+            BillingTaxRate.objects.filter(tax_type__in=["IGST", "CGST", "SGST"]).count()
+            >= 3
+        )
+        assert BillingDocumentSeries.objects.filter(prefix="INV-LS-2026-").exists()
+        assert BillingInvoice.objects.filter(status="issued").count() >= 2
+        assert BillingInvoice.objects.filter(status="draft").exists()
+        assert BillingReceipt.objects.filter(payment_ref="DEMO-UPI-2026-0001").exists()
 
     def test_customer_preferences_seeded(self):
         """Verify language and theme preferences are seeded for customers."""

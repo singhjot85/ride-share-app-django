@@ -1,0 +1,16 @@
+[
+  {
+    "doc_type": "invoice",
+    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "prefix": "INV-LS-2026-",
+    "suffix": "",
+    "next_value": 4
+  },
+  {
+    "doc_type": "receipt",
+    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "prefix": "REC-LS-2026-",
+    "suffix": "",
+    "next_value": 2
+  }
+]

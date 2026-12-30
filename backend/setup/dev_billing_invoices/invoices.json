@@ -1,0 +1,272 @@
+[
+  {
+    "series": { "$ref": { "doc_type": "invoice", "prefix": "INV-LS-2026-" } },
+    "template": { "$ref": { "interface_type": "invoice", "name": "default", "version": "1.0.0" } },
+    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "recipient": { "$ref": { "name": "Priya Traders" } },
+    "currency": "INR",
+    "status": "issued",
+    "due_date": "2027-01-15",
+    "grand_total": "28320.0000",
+    "issued_at": "2026-12-28T09:00:00Z",
+    "payload": {
+      "schema_version": 1,
+      "number": "INV-LS-2026-0001",
+      "issued_at": "2026-12-28T09:00:00Z",
+      "due_date": "2027-01-15",
+      "currency": "INR",
+      "locale": "en_IN",
+      "issuer": {
+        "name": "LoadShare Freight",
+        "legal_name": "LoadShare Logistics Pvt. Ltd.",
+        "email": "billing@example.com",
+        "phone": "+919800000100",
+        "tax_ids": [{ "scheme": "GSTIN", "value": "08ABCDE1234F1Z5" }],
+        "address": {
+          "line1": "Plot 42, VKI Industrial Area, Road 14",
+          "city": "Jaipur",
+          "region": "RJ",
+          "postal_code": "302013",
+          "country": "IN"
+        }
+      },
+      "recipient": {
+        "name": "Priya Traders",
+        "legal_name": "Priya Traders LLP",
+        "email": "priya.accounts@example.com",
+        "phone": "+919876543211",
+        "tax_ids": [{ "scheme": "GSTIN", "value": "07FGHIJ5678K1Z2" }],
+        "address": {
+          "line1": "18 Okhla Industrial Estate Phase III",
+          "city": "New Delhi",
+          "region": "DL",
+          "postal_code": "110020",
+          "country": "IN"
+        }
+      },
+      "lines": [
+        {
+          "description": "Inter-state freight: Jaipur (RJ) to New Delhi (DL) — 12 MT textile bales",
+          "hsn_code": "996511",
+          "quantity": "1",
+          "unit_price": "24000.00",
+          "taxes": [
+            {
+              "name": "IGST",
+              "tax_type": "IGST",
+              "rate": "18",
+              "taxable_amount": "24000.00",
+              "amount": "4320.00"
+            }
+          ]
+        }
+      ],
+      "taxes": [
+        {
+          "name": "IGST",
+          "tax_type": "IGST",
+          "rate": "18",
+          "taxable_amount": "24000.00",
+          "amount": "4320.00"
+        }
+      ],
+      "totals": {
+        "subtotal": "24000.00",
+        "tax_total": "4320.00",
+        "round_off": "0.00",
+        "grand_total": "28320.00"
+      },
+      "notes": "Please quote invoice number INV-LS-2026-0001 on payment reference."
+    }
+  },
+  {
+    "series": { "$ref": { "doc_type": "invoice", "prefix": "INV-LS-2026-" } },
+    "template": { "$ref": { "interface_type": "invoice", "name": "default", "version": "1.0.0" } },
+    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "recipient": { "$ref": { "name": "Vikram Hardware" } },
+    "currency": "INR",
+    "status": "issued",
+    "due_date": "2027-01-20",
+    "grand_total": "14750.0000",
+    "issued_at": "2026-12-29T10:30:00Z",
+    "payload": {
+      "schema_version": 1,
+      "number": "INV-LS-2026-0002",
+      "issued_at": "2026-12-29T10:30:00Z",
+      "due_date": "2027-01-20",
+      "currency": "INR",
+      "locale": "en_IN",
+      "issuer": {
+        "name": "LoadShare Freight",
+        "legal_name": "LoadShare Logistics Pvt. Ltd.",
+        "email": "billing@example.com",
+        "phone": "+919800000100",
+        "tax_ids": [{ "scheme": "GSTIN", "value": "08ABCDE1234F1Z5" }],
+        "address": {
+          "line1": "Plot 42, VKI Industrial Area, Road 14",
+          "city": "Jaipur",
+          "region": "RJ",
+          "postal_code": "302013",
+          "country": "IN"
+        }
+      },
+      "recipient": {
+        "name": "Vikram Hardware",
+        "legal_name": "Vikram Hardware Supplies",
+        "email": "vikram.billing@example.com",
+        "phone": "+919876543212",
+        "tax_ids": [{ "scheme": "GSTIN", "value": "08KLMNO9012P1Z8" }],
+        "address": {
+          "line1": "7 Basni Industrial Area Phase II",
+          "city": "Jodhpur",
+          "region": "RJ",
+          "postal_code": "342005",
+          "country": "IN"
+        }
+      },
+      "shipping_address": {
+        "line1": "Warehouse 4, Mandore Road",
+        "city": "Jodhpur",
+        "region": "RJ",
+        "postal_code": "342007",
+        "country": "IN"
+      },
+      "lines": [
+        {
+          "description": "Intra-state freight: Jaipur (RJ) to Jodhpur (RJ) — hardware pallets",
+          "hsn_code": "996511",
+          "quantity": "1",
+          "unit_price": "12500.00",
+          "taxes": [
+            {
+              "name": "CGST",
+              "tax_type": "CGST",
+              "rate": "9",
+              "taxable_amount": "12500.00",
+              "amount": "1125.00"
+            },
+            {
+              "name": "SGST",
+              "tax_type": "SGST",
+              "rate": "9",
+              "taxable_amount": "12500.00",
+              "amount": "1125.00"
+            }
+          ]
+        }
+      ],
+      "taxes": [
+        {
+          "name": "CGST",
+          "tax_type": "CGST",
+          "rate": "9",
+          "taxable_amount": "12500.00",
+          "amount": "1125.00"
+        },
+        {
+          "name": "SGST",
+          "tax_type": "SGST",
+          "rate": "9",
+          "taxable_amount": "12500.00",
+          "amount": "1125.00"
+        }
+      ],
+      "totals": {
+        "subtotal": "12500.00",
+        "tax_total": "2250.00",
+        "round_off": "0.00",
+        "grand_total": "14750.00"
+      },
+      "notes": "Paid via UPI on delivery. See receipt REC-LS-2026-0001."
+    }
+  },
+  {
+    "series": { "$ref": { "doc_type": "invoice", "prefix": "INV-LS-2026-" } },
+    "template": { "$ref": { "interface_type": "invoice", "name": "default", "version": "1.0.0" } },
+    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "recipient": { "$ref": { "name": "Priya Traders" } },
+    "currency": "INR",
+    "status": "draft",
+    "due_date": null,
+    "grand_total": "9912.0000",
+    "issued_at": null,
+    "payload": {
+      "schema_version": 1,
+      "number": "INV-LS-2026-0003",
+      "currency": "INR",
+      "locale": "en_IN",
+      "issuer": {
+        "name": "LoadShare Freight",
+        "legal_name": "LoadShare Logistics Pvt. Ltd.",
+        "email": "billing@example.com",
+        "phone": "+919800000100",
+        "address": {
+          "line1": "Plot 42, VKI Industrial Area, Road 14",
+          "city": "Jaipur",
+          "region": "RJ",
+          "postal_code": "302013",
+          "country": "IN"
+        }
+      },
+      "recipient": {
+        "name": "Priya Traders",
+        "email": "priya.accounts@example.com",
+        "address": {
+          "line1": "18 Okhla Industrial Estate Phase III",
+          "city": "New Delhi",
+          "region": "DL",
+          "postal_code": "110020",
+          "country": "IN"
+        }
+      },
+      "lines": [
+        {
+          "description": "Consolidated parcel haulage — 3 pallets",
+          "hsn_code": "996511",
+          "quantity": "3",
+          "unit_price": "2400.00",
+          "taxes": [
+            {
+              "name": "IGST",
+              "tax_type": "IGST",
+              "rate": "18",
+              "taxable_amount": "7200.00",
+              "amount": "1296.00"
+            }
+          ]
+        },
+        {
+          "description": "Loading & unloading handling fee",
+          "hsn_code": "996719",
+          "quantity": "1",
+          "unit_price": "1200.00",
+          "taxes": [
+            {
+              "name": "IGST",
+              "tax_type": "IGST",
+              "rate": "18",
+              "taxable_amount": "1200.00",
+              "amount": "216.00"
+            }
+          ]
+        }
+      ],
+      "taxes": [
+        {
+          "name": "IGST",
+          "tax_type": "IGST",
+          "rate": "18",
+          "taxable_amount": "8400.00",
+          "amount": "1512.00"
+        }
+      ],
+      "totals": {
+        "subtotal": "8400.00",
+        "tax_total": "1512.00",
+        "round_off": "0.00",
+        "grand_total": "9912.00"
+      },
+      "notes": "Draft invoice pending final proof-of-delivery confirmation."
+    }
+  }
+]
