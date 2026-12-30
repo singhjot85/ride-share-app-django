@@ -15,6 +15,7 @@ from core.apps.crm import (
     get_customer_preference_type_model,
 )
 from core.apps.crm.fixtures.seeder import CustomerPreferenceTypeSeeder
+from core.apps.security.fixtures.seeder import SecurityKeyFixtureSeeder
 from core.apps.users import get_user_model
 from core.libraries.seeder import BaseSeeder, FileBasedLoader, GetorCreateObject
 from django.conf import settings
@@ -167,6 +168,7 @@ class DevCustomerSeeder(BaseSeeder):
 
     label = "dev_customer_seeder"
     depends_on = [
+        SecurityKeyFixtureSeeder,
         CustomerPreferenceTypeSeeder,
         DevCustomerPreferenceTypeSeeder,
         DevUserSeeder,
