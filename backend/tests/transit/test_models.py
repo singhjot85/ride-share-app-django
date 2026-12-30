@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 from core.apps.crm.factories import CustomerFactory
-from core.utils.admin import private_admin_site
+from core.libraries.admin_settings.sites import private_admin_site
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction

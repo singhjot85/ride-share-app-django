@@ -11,7 +11,7 @@ from decimal import Decimal
 import pytest
 from core.apps.crm import get_customer_model
 from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
-from core.utils.admin import private_admin_site
+from core.libraries.admin_settings.sites import private_admin_site
 from django.contrib.gis.geos import LineString
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory

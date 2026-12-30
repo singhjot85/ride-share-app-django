@@ -4,7 +4,7 @@ Django admin configuration for the host Users application.
 
 from core.apps.users import get_user_model
 from core.apps.users.admin import UserAdmin as CoreUserAdmin
-from core.utils.admin import private_admin_site, public_admin_site
+from core.libraries.admin_settings.sites import private_admin_site, public_admin_site
 from django.utils.translation import gettext_lazy as _
 
 User = get_user_model()
