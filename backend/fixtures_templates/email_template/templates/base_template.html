@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+{% set html_lang = locale | default("en") %}
+<html lang="{{ html_lang }}" xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="description" content="Transactional email notification" />
+        <meta name="keywords" content="email, notification, logistics" />
+        <title>
+            {% block title %}
+                {{ brand_name | default("LoadShare") }}
+            {% endblock title %}
+        </title>
+        <style>
+            body,
+            table,
+            td,
+            a {
+                -webkit-text-size-adjust: 100%;
+                -ms-text-size-adjust: 100%;
+            }
+
+            table,
+            td {
+                border-collapse: collapse;
+                mso-table-lspace: 0pt;
+                mso-table-rspace: 0pt;
+            }
+
+            body {
+                margin: 0;
+                padding: 0;
+                background-color: #f8fafc;
+                color: #0f172a;
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                -webkit-font-smoothing: antialiased;
+            }
+
+            a {
+                color: #0f2942;
+                text-decoration: none;
+            }
+
+            a:hover {
+                text-decoration: underline;
+            }
+        </style>
+    </head>
+    <body style="margin:0; padding:0; background-color:#f8fafc;">
+        <table role="presentation"
+               width="100%"
+               cellpadding="0"
+               cellspacing="0"
+               border="0"
+               style="background-color:#f8fafc; width:100%;">
+            <tr>
+                <td align="center" style="padding:24px 16px;">
+                    <table role="presentation"
+                           width="600"
+                           cellpadding="0"
+                           cellspacing="0"
+                           border="0"
+                           style="width:100%;
+                                  max-width:600px;
+                                  background-color:#ffffff;
+                                  border:1px solid #e2e8f0;
+                                  border-radius:12px;
+                                  overflow:hidden;">
+                        <tr>
+                            <td style="height:4px; background-color:#ab3600; font-size:0; line-height:0;">&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td style="background-color:#0f2942; padding:20px 28px;">
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td align="left" valign="middle">
+                                            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                                                <tr>
+                                                    <td valign="middle" style="padding-right:10px;">
+                                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                                             viewBox="0 0 512 512"
+                                                             width="30"
+                                                             height="30"
+                                                             fill="none"
+                                                             style="display:block;">
+                                                            <g transform="translate(8, 8)">
+                                                                <path d="M146 178 L244 233 C200 250 162 270 146 284 Z" fill="#ffffff" />
+                                                                <path d="M214 324 L248 344 L248 252 C233 272 221 298 214 324 Z" fill="#ffffff" />
+                                                                <path d="M58 388 C102 320 164 266 244 238 C184 276 138 326 112 388 Z" fill="#ffffff" />
+                                                                <path d="M128 388 C156 322 194 274 246 242 C214 282 190 330 178 388 Z" fill="#ffffff" />
+                                                                <path d="M146 178 L206 144 L310 204 L252 238 Z" fill="#ff6e38" />
+                                                                <path d="M224 134 L252 118 L358 178 L330 194 Z" fill="#ff6e38" />
+                                                                <path d="M252 292 L358 232 L358 182 L446 260 L358 344 L358 296 L252 346 Z" fill="#ff6e38" />
+                                                                <path d="M308 205 L332 192 L332 236 L308 250 Z" fill="#ff6e38" />
+                                                                <path d="M262 346 L296 388 L336 388 L286 335 Z" fill="#ff6e38" />
+                                                                <path d="M300 328 L378 388 L416 388 L318 318 Z" fill="#ff6e38" />
+                                                            </g>
+                                                        </svg>
+                                                    </td>
+                                                    <td valign="middle">
+                                                        <span style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                                                                     font-size:17px;
+                                                                     font-weight:700;
+                                                                     letter-spacing:0.06em;
+                                                                     color:#ffffff;
+                                                                     text-transform:uppercase">{{ brand_name | default("LoadShare") }}</span>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td align="right" valign="middle">
+                                            {% block header_meta %}
+                                            {% endblock header_meta %}
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:32px 28px; background-color:#ffffff;">
+                                {% block content %}
+                                {% endblock content %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="background-color:#f8fafc; border-top:1px solid #e2e8f0; padding:20px 28px;">
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    {% if support_email | default("") or support_phone | default("") %}
+                                        <tr>
+                                            <td align="left" valign="top" style="padding-bottom:12px;">
+                                                <p style="margin:0; font-size:12px; color:#475569; line-height:1.5;">
+                                                    {% if support_phone | default("") %}
+                                                        Helpline: {{ support_phone }}
+                                                    {% endif %}
+                                                    {% if support_phone | default("") and support_email | default("") %}
+                                                        &nbsp;&middot;&nbsp;
+                                                    {% endif %}
+                                                    {% if support_email | default("") %}
+                                                        {{ support_email }}
+                                                    {% endif %}
+                                                </p>
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                    <tr>
+                                        <td style="{% if support_email | default('') or support_phone | default('') %}border-top:1px solid #e2e8f0; padding-top:12px;{% endif %}">
+                                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                                <tr>
+                                                    <td align="left" valign="middle" style="font-size:11px; color:#475569;">
+                                                        &copy; {{ year | default(2026) }} {{ brand_name | default("LoadShare") }}.
+                                                    </td>
+                                                    <td align="right" valign="middle" style="font-size:11px; color:#475569;">
+                                                        {% block footer_links %}
+                                                            {% if preferences_url | default("") %}
+                                                                <a href="{{ preferences_url }}" style="color:#0f2942; text-decoration:none; font-weight:500;">Preferences</a>
+                                                                {% if unsubscribe_url | default("") or privacy_url | default("") %}
+                                                                    <span style="color:#cbd5e1; padding:0 6px;">&middot;</span>
+                                                                {% endif %}
+                                                            {% endif %}
+                                                            {% if unsubscribe_url | default("") %}
+                                                                <a href="{{ unsubscribe_url }}" style="color:#475569; text-decoration:underline;">Unsubscribe</a>
+                                                                {% if privacy_url | default("") %}
+                                                                    <span style="color:#cbd5e1; padding:0 6px;">&middot;</span>
+                                                                {% endif %}
+                                                            {% endif %}
+                                                            {% if privacy_url | default("") %}
+                                                                <a href="{{ privacy_url }}" style="color:#0f2942; text-decoration:none; font-weight:500;">Privacy</a>
+                                                            {% endif %}
+                                                        {% endblock footer_links %}
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>
