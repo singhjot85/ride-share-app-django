@@ -8,6 +8,9 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
+from core.apps.security import get_security_key_model
+from core.apps.security.constants import KeyStatus
+from core.apps.security.factories import SecurityKeyFactory
 from django.db import connection, connections
 from django_tenants.utils import schema_context
 
@@ -24,6 +27,15 @@ TransitOrder = get_transit_order_model()
 TransitTrip = get_transit_trip_model()
 
 
+def _ensure_active_security_key() -> None:
+    """Create an active primary SecurityKey in the current schema if absent."""
+    SecurityKey = get_security_key_model()
+    if not SecurityKey.objects.filter(
+        status=KeyStatus.ACTIVE, is_primary=True
+    ).exists():
+        SecurityKeyFactory()
+
+
 class TestTransitConcurrency:
     """
     Exercise real PostgreSQL row locks across concurrent worker threads.
@@ -33,6 +45,7 @@ class TestTransitConcurrency:
         """Two concurrent OrderService.accept calls for 60kg on a 100kg trip allow only one."""
         with django_db_blocker.unblock():
             with schema_context("test_schema"):
+                _ensure_active_security_key()
                 vehicle = VehicleFactory(
                     registration_number=f"CONC{uuid.uuid4().hex[:8].upper()}"
                 )
@@ -86,6 +99,7 @@ class TestTransitConcurrency:
         """Concurrent TripService.depart and OrderService.accept maintain consistent invariants."""
         with django_db_blocker.unblock():
             with schema_context("test_schema"):
+                _ensure_active_security_key()
                 vehicle = VehicleFactory(
                     registration_number=f"CONC{uuid.uuid4().hex[:8].upper()}"
                 )

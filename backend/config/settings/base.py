@@ -78,7 +78,6 @@ MIGRATION_MODULES = {
     "crm": f"{PROJECT_MIGRATION_PATH}.crm",
     "integrations": f"{PROJECT_MIGRATION_PATH}.integrations",
     "communications": f"{PROJECT_MIGRATION_PATH}.communications",
-    "invoices": f"{PROJECT_MIGRATION_PATH}.invoices",
     "tenants": f"{PROJECT_MIGRATION_PATH}.tenants",
     "transit": f"{PROJECT_MIGRATION_PATH}.transit",
     "users": f"{PROJECT_MIGRATION_PATH}.users",

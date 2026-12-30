@@ -2,6 +2,9 @@ import os
 import shutil
 
 import pytest
+from core.apps.security import get_security_key_model
+from core.apps.security.constants import KeyStatus
+from core.apps.security.factories import SecurityKeyFactory
 from core.tests.conftest import (  # noqa: F401
     auth,
     other_tenant_client,
@@ -60,6 +63,25 @@ def provision_test_tenant(django_db_setup, django_db_blocker):
                 defaults={"tenant": tenant, "is_primary": False},
             )
             tenant.create_schema(check_if_exists=True, sync_schema=True, verbosity=0)
+
+
+@pytest.fixture(autouse=True)
+def active_security_key(request, tenant_schema):  # noqa: F811
+    """Ensure an active primary SecurityKey exists in the test tenant schema."""
+    if "django_db" not in request.keywords and "db" not in request.fixturenames:
+        return None
+    path_parts = request.path.parts
+    if "security" in path_parts or request.path.name == "test_security_lifecycle.py":
+        return None
+    # shortcut: ensure db fixture is active before querying when db comes transitively
+    request.getfixturevalue("db")
+    SecurityKey = get_security_key_model()
+    existing = SecurityKey.objects.filter(
+        status=KeyStatus.ACTIVE, is_primary=True
+    ).first()
+    if existing is not None:
+        return existing
+    return SecurityKeyFactory()
 
 
 @pytest.fixture

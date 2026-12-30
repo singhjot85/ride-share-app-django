@@ -15,7 +15,7 @@ from core.apps.crm import (
     get_customer_preference_type_model,
 )
 from core.apps.crm.fixtures.seeder import CustomerPreferenceTypeSeeder
-from core.apps.invoices import get_billing_organization_model
+from core.apps.security.fixtures.seeder import SecurityKeyFixtureSeeder
 from core.apps.users import get_user_model
 from core.libraries.seeder import BaseSeeder, FileBasedLoader, GetorCreateObject
 from django.conf import settings
@@ -29,7 +29,6 @@ CustomerEmail = get_customer_email_model()
 CustomerAddress = get_customer_address_model()
 CustomerPreferenceType = get_customer_preference_type_model()
 CustomerPreference = get_customer_preference_model()
-BillingOrg = get_billing_organization_model()
 TransitAddress = get_transit_address_model()
 Vehicle = get_vehicle_model()
 
@@ -169,6 +168,7 @@ class DevCustomerSeeder(BaseSeeder):
 
     label = "dev_customer_seeder"
     depends_on = [
+        SecurityKeyFixtureSeeder,
         CustomerPreferenceTypeSeeder,
         DevCustomerPreferenceTypeSeeder,
         DevUserSeeder,
@@ -198,20 +198,6 @@ class DevCustomerSeeder(BaseSeeder):
             "addresses",
             "preferences",
         ],
-    )
-
-
-class DevBillingOrganizationSeeder(BaseSeeder):
-    """Dev seeder for mock billing organizations."""
-
-    loader = FileBasedLoader(
-        dir_name="dev_billing_organization",
-        load_method=FileBasedLoader.LOAD_COMPILED,
-    )
-    method = GetorCreateObject(
-        model=BillingOrg,
-        lookup_fields=["organization_name"],
-        default_fields=["billing_suffix", "billing_start_sequence"],
     )
 
 

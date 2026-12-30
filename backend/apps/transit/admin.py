@@ -8,7 +8,8 @@ with fieldsets and inlines; operational/catalog models (CargoCategory,
 OrderReview, Vehicle stub, unreferenced TransitAddress) remain writeable.
 """
 
-from core.utils.admin import ReadOnlyAdmin, private_admin_site
+from core.libraries.admin_settings.deprecated.readonly import ReadOnlyAdmin
+from core.libraries.admin_settings.sites import private_admin_site
 from django.contrib import admin, messages
 from django.contrib.gis import admin as gis_admin, forms as gis_forms
 from django.utils.safestring import mark_safe

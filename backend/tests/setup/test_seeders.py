@@ -14,7 +14,6 @@ from core.apps.crm import (
     get_customer_preference_model,
     get_customer_preference_type_model,
 )
-from core.apps.invoices import get_billing_organization_model
 from core.libraries.seeder.management.commands.seed_development_data import (
     auto_discover_seeders,
 )
@@ -93,16 +92,6 @@ class TestHostSetupJSONFiles:
         assert data["data_type"] == "choices"
         assert "dark" in data["values"]
 
-    def test_invoices_billing_organization_valid(self):
-        """Verify billing organization JSON fixture defines suffix and sequence."""
-        path = SETUP_DIR / "dev_billing_organization" / "organizations.json"
-        assert path.exists()
-        data = load_json(path)
-        assert isinstance(data, list)
-        assert len(data) >= 1
-        assert data[0]["billing_suffix"] == "LS"
-        assert data[0]["billing_start_sequence"] == 1001
-
 
 @pytest.mark.django_db
 class TestHostSeederExecution:
@@ -124,7 +113,6 @@ class TestHostSeederExecution:
         CustomerPhone = get_customer_phone_model()
         CustomerEmail = get_customer_email_model()
         CustomerAddress = get_customer_address_model()
-        BillingOrg = get_billing_organization_model()
 
         driver = User.objects.get(username="driver_rajesh")
         assert driver.is_driver is True
@@ -144,7 +132,6 @@ class TestHostSeederExecution:
             customer=customer, email="rajesh@example.com"
         ).exists()
         assert CustomerAddress.objects.filter(customer=customer, city="Jaipur").exists()
-        assert BillingOrg.objects.filter(billing_suffix="LS").exists()
 
         TransitAddress = get_transit_address_model()
         Vehicle = get_vehicle_model()
