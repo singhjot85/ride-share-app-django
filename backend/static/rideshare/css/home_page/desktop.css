@@ -50,45 +50,50 @@
 
 .hp-road-step {
   position: absolute;
-  width: 15.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transform: translateX(-50%);
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
 }
 
-.hp-road-step--above {
-  flex-direction: column;
+.hp-road-step .hp-road-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
 }
 
-.hp-road-step--below {
-  flex-direction: column-reverse;
-}
-
-.hp-road-step--1 {
-  left: 12.5%;
-  bottom: 50%;
-}
-
-.hp-road-step--2 {
-  left: 37.5%;
-  top: 48%;
-}
-
-.hp-road-step--3 {
-  left: 62.5%;
-  bottom: 50%;
-}
-
-.hp-road-step--4 {
-  left: 87.5%;
-  top: 48%;
-}
-
-.hp-road-stem {
+.hp-road-step .hp-road-stem {
+  position: absolute;
+  left: 0;
   width: 2px;
   height: 2rem;
   background-color: var(--hp-stem-color);
+  transform: translateX(-50%);
+}
+
+.hp-road-step .hp-road-card {
+  position: absolute;
+  left: 0;
+  width: 14.5rem;
+  transform: translateX(-50%);
+}
+
+.hp-road-step--above .hp-road-stem {
+  bottom: 1.5rem;
+}
+
+.hp-road-step--above .hp-road-card {
+  bottom: calc(1.5rem + 2rem);
+}
+
+.hp-road-step--below .hp-road-stem {
+  top: 1.5rem;
+}
+
+.hp-road-step--below .hp-road-card {
+  top: calc(1.5rem + 2rem);
 }
 
 .hp-pillars {
