@@ -2,7 +2,7 @@
   {
     "series": { "$ref": { "doc_type": "invoice", "prefix": "INV-LS-2026-" } },
     "template": { "$ref": { "interface_type": "invoice", "name": "default", "version": "1.0.0" } },
-    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "issuer": { "$ref": { "name": "RideShare Freight" } },
     "recipient": { "$ref": { "name": "Priya Traders" } },
     "currency": "INR",
     "status": "issued",
@@ -17,8 +17,8 @@
       "currency": "INR",
       "locale": "en_IN",
       "issuer": {
-        "name": "LoadShare Freight",
-        "legal_name": "LoadShare Logistics Pvt. Ltd.",
+        "name": "RideShare Freight",
+        "legal_name": "RideShare Logistics Pvt. Ltd.",
         "email": "billing@example.com",
         "phone": "+919800000100",
         "tax_ids": [{ "scheme": "GSTIN", "value": "08ABCDE1234F1Z5" }],
@@ -82,7 +82,7 @@
   {
     "series": { "$ref": { "doc_type": "invoice", "prefix": "INV-LS-2026-" } },
     "template": { "$ref": { "interface_type": "invoice", "name": "default", "version": "1.0.0" } },
-    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "issuer": { "$ref": { "name": "RideShare Freight" } },
     "recipient": { "$ref": { "name": "Vikram Hardware" } },
     "currency": "INR",
     "status": "issued",
@@ -97,8 +97,8 @@
       "currency": "INR",
       "locale": "en_IN",
       "issuer": {
-        "name": "LoadShare Freight",
-        "legal_name": "LoadShare Logistics Pvt. Ltd.",
+        "name": "RideShare Freight",
+        "legal_name": "RideShare Logistics Pvt. Ltd.",
         "email": "billing@example.com",
         "phone": "+919800000100",
         "tax_ids": [{ "scheme": "GSTIN", "value": "08ABCDE1234F1Z5" }],
@@ -183,7 +183,7 @@
   {
     "series": { "$ref": { "doc_type": "invoice", "prefix": "INV-LS-2026-" } },
     "template": { "$ref": { "interface_type": "invoice", "name": "default", "version": "1.0.0" } },
-    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "issuer": { "$ref": { "name": "RideShare Freight" } },
     "recipient": { "$ref": { "name": "Priya Traders" } },
     "currency": "INR",
     "status": "draft",
@@ -196,8 +196,8 @@
       "currency": "INR",
       "locale": "en_IN",
       "issuer": {
-        "name": "LoadShare Freight",
-        "legal_name": "LoadShare Logistics Pvt. Ltd.",
+        "name": "RideShare Freight",
+        "legal_name": "RideShare Logistics Pvt. Ltd.",
         "email": "billing@example.com",
         "phone": "+919800000100",
         "address": {

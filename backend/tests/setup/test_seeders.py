@@ -154,7 +154,7 @@ class TestHostSeederExecution:
         BillingDocumentSeries = get_document_series_model()
         BillingInvoice = get_invoice_model()
         BillingReceipt = get_receipt_model()
-        assert BillingParty.objects.filter(name="LoadShare Freight").exists()
+        assert BillingParty.objects.filter(name="RideShare Freight").exists()
         assert (
             BillingTaxRate.objects.filter(tax_type__in=["IGST", "CGST", "SGST"]).count()
             >= 3

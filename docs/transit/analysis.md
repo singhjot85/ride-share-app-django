@@ -9,7 +9,7 @@
 
 ## 1. Feature Goals & Scope
 
-Design and implement the core transit data layer for LoadShare:
+Design and implement the core transit data layer for RideShare:
 - **Models:** `TransitAddress`, `CargoCategory`, `TransitTrip`, `TransitOrder`, `TransitCargo`, `CargoDocument`, `OrderStatusEvent`, plus a minimal `Vehicle` stub model to unblock migrations.
 - **Abstract Architecture:** Follow core/host convention with all fields, constraints, methods in `apps.transit.models_abstract.py` and concrete swappable classes in `apps.transit.models.py`.
 - **Configurable Customer:** All customer ForeignKeys reference `settings.CRM_CUSTOMER_MODEL` (resolved dynamically via `core.apps.crm.get_customer_model`), with zero hardcoded imports.

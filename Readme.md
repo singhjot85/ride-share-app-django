@@ -1,8 +1,8 @@
-# LoadShare
+# RideShare
 
 Route-based logistics with heavy freight capacity sharing.
 
-LoadShare connects heavy-vehicle drivers who already run fixed routes across India with senders who need parcels moved along those routes. Drivers publish the routes they are going to drive, senders request delivery, and the system matches parcels to routes with spare capacity.
+RideShare connects heavy-vehicle drivers who already run fixed routes across India with senders who need parcels moved along those routes. Drivers publish the routes they are going to drive, senders request delivery, and the system matches parcels to routes with spare capacity.
 
 > **Status:** Proof of Concept (POC). The scope, stack and limits below describe the POC only.
 
@@ -17,7 +17,7 @@ LoadShare connects heavy-vehicle drivers who already run fixed routes across Ind
 ## Repository Structure
 
 ```
-loadshare/
+rideshare/
 |- backend/      # Django + DRF API, Celery workers, Django admin (see backend/README.md)
 |- frontend/     # React + TypeScript sender web app (see frontend/README.md)
 |- android/      # Native Android (Kotlin) driver app
@@ -53,7 +53,7 @@ Prerequisites: Docker and Docker Compose.
 
 ```bash
 git clone <repository-url>
-cd loadshare
+cd rideshare
 cp .env.example .env        # fill in the required values
 docker compose up --build
 ```

@@ -32,7 +32,7 @@ ROOT_URL_PATH = "apps.users.api.template_views.LandingPageView"
 TEMPLATE_URLS = "config.template_urls"
 API_TENANT_PATH = "config.api_urls"
 API_PROTECTED_TENANT_PATH = "config.api_protected"
-LANGUAGE_COOKIE_NAME = "loadshare_lang"
+LANGUAGE_COOKIE_NAME = "rideshare_lang"
 SUPPORTED_LANGUAGES = [
     ("en", "English"),
     ("hi", "हिन्दी"),

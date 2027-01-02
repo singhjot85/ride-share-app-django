@@ -2,7 +2,7 @@
   {
     "series": { "$ref": { "doc_type": "receipt", "prefix": "REC-LS-2026-" } },
     "template": { "$ref": { "interface_type": "receipt", "name": "default", "version": "1.0.0" } },
-    "issuer": { "$ref": { "name": "LoadShare Freight" } },
+    "issuer": { "$ref": { "name": "RideShare Freight" } },
     "recipient": { "$ref": { "name": "Vikram Hardware" } },
     "currency": "INR",
     "amount_paid": "14750.0000",
@@ -21,8 +21,8 @@
       "payment_method": "UPI",
       "paid_at": "2026-12-29T14:15:00Z",
       "issuer": {
-        "name": "LoadShare Freight",
-        "legal_name": "LoadShare Logistics Pvt. Ltd.",
+        "name": "RideShare Freight",
+        "legal_name": "RideShare Logistics Pvt. Ltd.",
         "email": "billing@example.com",
         "phone": "+919800000100",
         "address": {

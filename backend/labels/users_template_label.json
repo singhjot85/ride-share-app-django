@@ -166,7 +166,7 @@
     "hi": "फिर से साइन इन करें"
   },
   "brand_name": {
-    "en": "LOADSHARE",
+    "en": "RIDESHARE",
     "hi": "लोडशेयर"
   },
   "brand_tagline": {
@@ -418,7 +418,7 @@
     "hi": "कमर्शियल ड्राइवर्स एंड्रॉइड ऐप (APK)"
   },
   "footer_copyright": {
-    "en": "© 2025 LoadShare. All rights reserved.",
+    "en": "© 2025 RideShare. All rights reserved.",
     "hi": "© 2025 लोडशेयर। सर्वाधिकार सुरक्षित।"
   },
   "footer_legal": {
@@ -582,7 +582,7 @@
     "hi": "साइन आउट"
   },
   "profile_sign_out_confirm": {
-    "en": "Are you sure you want to sign out of LoadShare?",
+    "en": "Are you sure you want to sign out of RideShare?",
     "hi": "क्या आप वाकई लोडशेयर से साइन आउट करना चाहते हैं?"
   },
   "profile_legal_notice": {

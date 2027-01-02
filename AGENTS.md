@@ -1,17 +1,17 @@
-# AGENTS.md — LoadShare Project Guide
+# AGENTS.md — RideShare Project Guide
 
-Host-specific context and rules for AI agents and developers working on LoadShare.
+Host-specific context and rules for AI agents and developers working on RideShare.
 
-> **Project:** LoadShare — route-based logistics connecting heavy-vehicle drivers with parcel senders across India.
+> **Project:** RideShare — route-based logistics connecting heavy-vehicle drivers with parcel senders across India.
 > **Status:** POC. Keep scope tight; do not build for scale not yet needed.
-> **Core framework rules:** Generic Django, DRF, Celery, tenancy, testing, and template rules live in [`backend/core-common-django-apps/AGENTS.md`](backend/core-common-django-apps/AGENTS.md) and apply here by reference. This file adds only LoadShare-specific layout, overrides, and boundaries.
+> **Core framework rules:** Generic Django, DRF, Celery, tenancy, testing, and template rules live in [`backend/core-common-django-apps/AGENTS.md`](backend/core-common-django-apps/AGENTS.md) and apply here by reference. This file adds only RideShare-specific layout, overrides, and boundaries.
 
 ---
 
 ## 1. Repository Layout
 
 ```
-loadshare/
+rideshare/
 ├── backend/                     # Django + DRF API, Celery workers
 │   ├── apps/
 │   │   ├── transit/             # PostGIS routes, orders, cargo, FSMs, services, tasks
@@ -50,7 +50,7 @@ In addition to all 17 rules in [`backend/core-common-django-apps/AGENTS.md`](bac
 | Database / Geo | PostgreSQL + PostGIS (`django.contrib.gis.db.backends.postgis`) |
 | Maps / Routing | Leaflet / MapLibre + OpenRouteService (HGV), CartoDB admin map tiles |
 | Push / SMS / Payments | FCM / MSG91 / Razorpay (test mode) |
-| i18n | Bilingual English (`en`) and Hindi (`hi`) via `loadshare_lang` cookie |
+| i18n | Bilingual English (`en`) and Hindi (`hi`) via `rideshare_lang` cookie |
 
 ---
 

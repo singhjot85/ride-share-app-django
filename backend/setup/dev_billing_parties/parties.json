@@ -1,8 +1,8 @@
 [
   {
     "party_type": "issuer",
-    "name": "LoadShare Freight",
-    "legal_name": "LoadShare Logistics Pvt. Ltd.",
+    "name": "RideShare Freight",
+    "legal_name": "RideShare Logistics Pvt. Ltd.",
     "email": "billing@example.com",
     "phone": "+919800000100",
     "address": {

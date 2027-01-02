@@ -64,7 +64,7 @@
         if (!isMultipart) {
             headers["Content-Type"] = "application/json";
         }
-        var token = getCookie("access_token") || getCookie("loadshare_jwt");
+        var token = getCookie("access_token") || getCookie("rideshare_jwt");
         if (token) {
             headers["Authorization"] = "Bearer " + token;
         }

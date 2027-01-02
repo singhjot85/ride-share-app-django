@@ -1,12 +1,12 @@
 /**
- * theme_toggle.js: Dark/Light appearance theme switcher & FOUC prevention for LoadShare.
+ * theme_toggle.js: Dark/Light appearance theme switcher & FOUC prevention for RideShare.
  *
  * Sourced in <head> to execute synchronously before <body> paints, preventing
  * Flash of Unstyled Content (FOUC).
  *
  * Implements:
  * - Immediate theme resolution (cookie -> localStorage -> sessionStorage -> OS preference).
- * - Multi-layer persistence (cookie, localStorage, sessionStorage) for loadshare_ and core_theme.
+ * - Multi-layer persistence (cookie, localStorage, sessionStorage) for rideshare_ and core_theme.
  * - Synchronizes with core framework theme state to prevent CSS variable leakage.
  * - Icon synchronization and 250ms debounce guard.
  */
@@ -22,13 +22,13 @@
      */
     function getStoredTheme() {
         try {
-            var cookieMatch = document.cookie.match(/(^|;\s*)loadshare_theme=([^;]*)/);
+            var cookieMatch = document.cookie.match(/(^|;\s*)rideshare_theme=([^;]*)/);
             if (cookieMatch) {
                 return decodeURIComponent(cookieMatch[2]);
             }
-            var storageTheme = localStorage.getItem("loadshare_theme") ||
+            var storageTheme = localStorage.getItem("rideshare_theme") ||
                                localStorage.getItem("core_theme") ||
-                               sessionStorage.getItem("loadshare_theme");
+                               sessionStorage.getItem("rideshare_theme");
             if (storageTheme) {
                 return storageTheme;
             }
@@ -91,15 +91,15 @@
         }
 
         try {
-            localStorage.setItem("loadshare_theme", theme);
+            localStorage.setItem("rideshare_theme", theme);
             localStorage.setItem("core_theme", theme);
-            sessionStorage.setItem("loadshare_theme", theme);
+            sessionStorage.setItem("rideshare_theme", theme);
         } catch (e) {
             console.debug("Theme storage write error:", e);
         }
 
         // Set 1-year persistent cookie for SSR and devtools inspection
-        document.cookie = "loadshare_theme=" + encodeURIComponent(theme) + "; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = "rideshare_theme=" + encodeURIComponent(theme) + "; path=/; max-age=31536000; SameSite=Lax";
 
         syncColorSchemeMeta(theme);
         updateThemeIcon(theme);

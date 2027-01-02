@@ -1,4 +1,4 @@
-# LoadShare Frontend
+# RideShare Frontend
 
 React + TypeScript web app for senders (and later, an admin UI). Built with Vite, available in Hindi and English.
 
