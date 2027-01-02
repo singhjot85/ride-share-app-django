@@ -2,7 +2,7 @@
 
 ## 1. Goal & Scope
 
-Align the LoadShare host repository (`ride-share-app-django`) with the conventions, agent instructions, testing standards, and template architecture of `backend/core-common-django-apps` (`AGENTS.md`, `backend-pytest`, `core/templates/Readme.md`).
+Align the RideShare host repository (`ride-share-app-django`) with the conventions, agent instructions, testing standards, and template architecture of `backend/core-common-django-apps` (`AGENTS.md`, `backend-pytest`, `core/templates/Readme.md`).
 
 - **Input / Output:** No new runtime APIs or DB schema changes. Changes are confined to agent instructions/skills, test suite structure/factories, and Jinja2/static UI templates.
 - **Reuse vs New:** Reuse core's `AGENTS.md`, `core/templates/core/views/auth_view.jinja`, `core/static/core/css/variables.css`, and `factory_boy` patterns.
@@ -21,7 +21,7 @@ Align the LoadShare host repository (`ride-share-app-django`) with the conventio
   - Remove `## 9. Ponytail (lazy senior dev mode)` and redundant boilerplate.
   - Defer generic framework rules (rules 1–15, workflow skill routing) to `backend/core-common-django-apps/AGENTS.md` so host and core never drift.
   - Fix Make variables (`TEST_DIR=<path>`, `make setup`, `make link-skills`) and clarify `poetry run pre-commit run --all-files` runs on host.
-  - Retain LoadShare-specific context (POC scope, PostGIS, `apps/transit`, `apps/users`, `overrides/`, `core-boundary`).
+  - Retain RideShare-specific context (POC scope, PostGIS, `apps/transit`, `apps/users`, `overrides/`, `core-boundary`).
 
 ### Phase 2 — Backend Tests Alignment
 - **Add `backend/apps/users/factories.py`:** `UserFactory` using `get_user_model()`.
@@ -32,7 +32,7 @@ Align the LoadShare host repository (`ride-share-app-django`) with the conventio
 
 ### Phase 3 — UI & Templates Cleanup
 - **Retire `core@9da4319` shims:** Remove temporary `backend/templates/core/` and `backend/static/core/` shims added in `75639ee`, plus legacy `backend/templates/views/otp_login_template.jinja`.
-- **Adopt core `auth_view.jinja`:** Route unauthenticated login/signup through core's `LoginView` / `auth_view.jinja` (`auth_mode="otp_only"`, LoadShare branding & `en`/`hi` labels).
+- **Adopt core `auth_view.jinja`:** Route unauthenticated login/signup through core's `LoginView` / `auth_view.jinja` (`auth_mode="otp_only"`, RideShare branding & `en`/`hi` labels).
 - **Decide authenticated UI scope (at Phase 3 gate):**
   - *Option A (Recommended):* Rebuild a minimal authenticated dashboard using core's `variables.css` + `micros/` components with zero inline JS/`onclick`, retiring `user_landing_page.jinja` and `static/{css,js}/` sprawl.
   - *Option B:* Keep SSR to `auth_view.jinja` + Django Admin (`admin_settings`), deferring sender/driver UI to `frontend/` / Android.

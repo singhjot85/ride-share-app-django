@@ -4,7 +4,7 @@
     "hi": "होम"
   },
   "brand_name": {
-    "en": "LoadShare",
+    "en": "RideShare",
     "hi": "लोडशेयर"
   },
   "hero_image_alt": {
@@ -20,7 +20,7 @@
     "hi": "किफ़ायती और भरोसेमंद डिस्पैच के लिए निर्मित।"
   },
   "hero_description": {
-    "en": "LoadShare connects industrial shippers with verified highway fleet operators across national corridors — delivering predictable schedules, transparent per-kilogram capacity, and GST-ready documentation on every run.",
+    "en": "RideShare connects industrial shippers with verified highway fleet operators across national corridors — delivering predictable schedules, transparent per-kilogram capacity, and GST-ready documentation on every run.",
     "hi": "लोडशेयर औद्योगिक शिपर्स को राष्ट्रीय कॉरिडोर पर सत्यापित हाईवे फ़्लीट ऑपरेटर्स से जोड़ता है — हर यात्रा पर तय समय-सारणी, पारदर्शी प्रति-किलोग्राम क्षमता और GST-तैयार दस्तावेज़ों के साथ।"
   },
   "hero_metrics_aria": {
@@ -140,7 +140,7 @@
     "hi": "डिलीवरी बुक करें"
   },
   "faq_q1": {
-    "en": "How does LoadShare match my cargo with an active truck?",
+    "en": "How does RideShare match my cargo with an active truck?",
     "hi": "लोडशेयर मेरे माल को सक्रिय ट्रक से कैसे जोड़ता है?"
   },
   "faq_a1": {

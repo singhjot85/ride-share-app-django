@@ -1,7 +1,7 @@
 # Analysis & Implementation Plan: Remove Dummy Data & Customer API Integration
 
 ## 1. Executive Summary & Goals
-The goal of this task is to eliminate mock/dummy data across the LoadShare UI and integrate file-based label configuration with the existing CRM Customer API:
+The goal of this task is to eliminate mock/dummy data across the RideShare UI and integrate file-based label configuration with the existing CRM Customer API:
 1. **File-Based Labels Configuration**:
    - Avoid keeping labels in the database altogether.
    - Maintain all bilingual UI copy and text labels (209 total keys including 32 core auth keys and 183 landing page labels) in dedicated JSON files under `backend/labels/`:
@@ -48,7 +48,7 @@ The goal of this task is to eliminate mock/dummy data across the LoadShare UI an
   }
   ```
 - **Language Preference Application**:
-  If derived preference value is `"hi"` or `"en"`, calls `window.setLanguage(lang)`, which updates DOM text nodes immediately, sets `loadshare_lang` and `django_language` cookies, and syncs `/set-language/`.
+  If derived preference value is `"hi"` or `"en"`, calls `window.setLanguage(lang)`, which updates DOM text nodes immediately, sets `rideshare_lang` and `django_language` cookies, and syncs `/set-language/`.
 
 ### Caching Needs
 - In-memory `lru_cache` for label JSON file reads. No database cache key management needed for labels.

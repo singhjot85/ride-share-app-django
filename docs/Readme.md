@@ -1,4 +1,4 @@
-# LoadShare Agent Context & Knowledge Base (`docs/`)
+# RideShare Agent Context & Knowledge Base (`docs/`)
 
 > [!IMPORTANT]
 > **Agent Context Only**: The files in `docs/` are structured specifically for **AI agent context**, historical memory, feature design decisions, and technical specifications.

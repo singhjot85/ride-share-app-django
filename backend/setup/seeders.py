@@ -1,5 +1,5 @@
 """
-Consolidated development mock seeders for LoadShare.
+Consolidated development mock seeders for RideShare.
 """
 
 from __future__ import annotations
@@ -260,7 +260,7 @@ class DevVehicleSeeder(BaseSeeder):
 
 
 class DevBillingPartySeeder(BaseSeeder):
-    """Dev seeder for reusable LoadShare billing issuer and recipient parties."""
+    """Dev seeder for reusable RideShare billing issuer and recipient parties."""
 
     schemas = [getattr(settings, "TENANT_TYPE_ORGANIZATION", "organization")]
     execution_order: int = 3
@@ -292,7 +292,7 @@ class DevBillingTaxRateSeeder(BaseSeeder):
 
 
 class DevBillingDocumentSeriesSeeder(BaseSeeder):
-    """Dev seeder for LoadShare invoice and receipt numbering series."""
+    """Dev seeder for RideShare invoice and receipt numbering series."""
 
     schemas = [getattr(settings, "TENANT_TYPE_ORGANIZATION", "organization")]
     depends_on = [DevBillingPartySeeder]

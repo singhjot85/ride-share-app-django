@@ -1,5 +1,5 @@
 """
-Production settings for the LoadShare host application.
+Production settings for the RideShare host application.
 
 Inherits base host settings and overrides storage with Cloudflare R2
 from core.config.settings.production.

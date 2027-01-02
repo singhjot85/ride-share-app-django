@@ -34,7 +34,7 @@
             return null;
         }
         var id = String(customerId);
-        window.LOADSHARE_CUSTOMER_ID = id;
+        window.RIDESHARE_CUSTOMER_ID = id;
         try { localStorage.setItem("customer_id", id); } catch (e) {}
         try { sessionStorage.setItem("customer_id", id); } catch (e) {}
         base().setCookie("customer_id", id, 31536000);
@@ -58,8 +58,8 @@
         if (cookieVal) {
             return cookieVal;
         }
-        if (window.LOADSHARE_CUSTOMER_ID) {
-            return String(window.LOADSHARE_CUSTOMER_ID);
+        if (window.RIDESHARE_CUSTOMER_ID) {
+            return String(window.RIDESHARE_CUSTOMER_ID);
         }
         var profileView = document.getElementById("view-profile");
         if (profileView && profileView.dataset.customerId) {

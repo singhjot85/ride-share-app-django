@@ -4,7 +4,7 @@
         "password": "qwerty123",
         "email": "admin@rideshare.localhost",
         "phone_number": "+919876543200",
-        "first_name": "LoadShare",
+        "first_name": "RideShare",
         "last_name": "Admin",
         "create_superuser": true,
         "is_shipper": true,

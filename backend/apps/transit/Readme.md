@@ -6,7 +6,7 @@ verified-against: 066c8e1 2026-12-24
 # Transit Application (`apps.transit`)
 
 ## Purpose
-Domain data models, Order & Trip finite-state machines, transactional services, Redis-backed OTP validation, PostGIS route caching (`TransitRoute` / `RoutingService`), DRF ViewSets, Celery timeout sweeps, fixture seeders, and Django Admin configuration for LoadShare's route-based parcel logistics. All models live in the tenant schema (`DJANGO_TENANT_PRIVATE_APPS`). It deliberately excludes turn-by-turn navigation, escrow/payouts, and cross-tenant route sharing.
+Domain data models, Order & Trip finite-state machines, transactional services, Redis-backed OTP validation, PostGIS route caching (`TransitRoute` / `RoutingService`), DRF ViewSets, Celery timeout sweeps, fixture seeders, and Django Admin configuration for RideShare's route-based parcel logistics. All models live in the tenant schema (`DJANGO_TENANT_PRIVATE_APPS`). It deliberately excludes turn-by-turn navigation, escrow/payouts, and cross-tenant route sharing.
 
 ## Data Model (ER)
 All concrete models subclass abstract bases under `apps/transit/models_abstract/` and inherit `core.utils.models.BaseModel` (UUID `id`, `created`, `modified`, `is_removed`, `removed_by`). Access them only via getters exported from `apps.transit`.

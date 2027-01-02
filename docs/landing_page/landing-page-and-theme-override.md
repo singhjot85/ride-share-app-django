@@ -1,4 +1,4 @@
-# Phase 1 Analysis: LoadShare Landing Page, Design System Theme Override & Bilingual (EN/HI) UI Architecture
+# Phase 1 Analysis: RideShare Landing Page, Design System Theme Override & Bilingual (EN/HI) UI Architecture
 
 > **Feature Slug:** `landing-page-and-theme-override`
 > **Status:** Pending User Approval (Phase 1)
@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary & Goals
 
-This feature adapts the visual design, interactive states, and theme tokens from `local_data/design/user-facing/landing_page.html` to establish the production landing page for LoadShare.
+This feature adapts the visual design, interactive states, and theme tokens from `local_data/design/user-facing/landing_page.html` to establish the production landing page for RideShare.
 
 ### Key Deliverables:
 1. **Design System & Theme Token Override:**
@@ -68,7 +68,7 @@ backend/
 
 ### A. Token Mapping
 
-| Token Property | Core Default | LoadShare Override | Purpose |
+| Token Property | Core Default | RideShare Override | Purpose |
 |---|---|---|---|
 | `--color-primary` | `#0284c7` (Sky Blue) | `#001428` (Deep Navy) | Main brand elements, headings, primary buttons |
 | `--color-primary-hover` | `#0369a1` | `#0f2942` | Primary hover states |
@@ -112,7 +112,7 @@ backend/
                        ┌───────────────────────┴───────────────────────┐
                        ▼                                               ▼
           [Layer 1: Client-Side Instant]                [Layer 2: State Persistence]
-         - Reads `data-en` / `data-hi` attributes       - Sets cookie: `loadshare_lang=hi`
+         - Reads `data-en` / `data-hi` attributes       - Sets cookie: `rideshare_lang=hi`
          - Swaps `.lang-text` innerText immediately     - Next HTTP GET passes cookie
          - Toggles active pill styling in header        - Django SSR renders target language
 ```
@@ -132,8 +132,8 @@ backend/
    </span>
    ```
 3. **Session & Cookie Handler:**
-   - Small lightweight client script in `theme_override.js` / inline script manages cookie `loadshare_lang` and executes the text node swap.
-   - On initial request, `LandingPageView` checks `request.COOKIES.get("loadshare_lang", "en")` and initializes `language`.
+   - Small lightweight client script in `theme_override.js` / inline script manages cookie `rideshare_lang` and executes the text node swap.
+   - On initial request, `LandingPageView` checks `request.COOKIES.get("rideshare_lang", "en")` and initializes `language`.
 
 ---
 

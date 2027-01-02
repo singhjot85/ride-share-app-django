@@ -34,7 +34,7 @@ The landing page has been refactored from a monolithic 835-line template (`backe
      - `states/navigation_state.js`: Client-side tab routing (5 destinations) and desktop chip scroll spy.
      - Zero inline `<script>` tags in `user_landing_page.jinja` or any landing templates.
 5. **Strict Project Flag Isolation:**
-   - Every project handles and sets only project-level flags (e.g., `loadshare_theme`, `loadshare_lang`).
+   - Every project handles and sets only project-level flags (e.g., `rideshare_theme`, `rideshare_lang`).
    - Never read or write core framework internal flags (no mention of `core_*`).
 
 ---
@@ -53,7 +53,7 @@ The landing page has been refactored from a monolithic 835-line template (`backe
 | **Desktop Active Tab** | Highlight active tab on desktop chip with secondary color (orange). | Set `.chip-nav-item.active` background to `var(--color-secondary)` and text to `var(--color-on-secondary)` matching mobile bottom nav. |
 | **Dark Theme Fix** | Dark theme toggle not working; nothing saved in localStorage, sessionStorage, or cookies. | Traced end-to-end: identified Jinja block mismatch (`extra_js` instead of `extra_scripts`), missing multi-layer persistence (`sessionStorage` and `document.cookie`), and FOUC script falling back to OS preference without checking cookies. Fixed all 4 layers. |
 | **Hard Rule: variables.css** | Create `variables.css` and use variables across component CSS exclusively. | Extracted all design tokens into `variables.css`. Refactored `landing_layout.css`, `floating_chip.css`, `bottom_navbar.css`, and `theme_override.css` to use `var(--color-...)` tokens exclusively. |
-| **Strict Project Flag Isolation** | Remove instances like `localStorage.setItem("core_theme", theme)`; every project handles and sets only project-level flags; no mention of core. | Updated `navigation_state.js` and `user_landing_page.jinja` to exclusively read and write project-scoped flags (`loadshare_theme`, `loadshare_lang`). Eliminated all mentions/writes of core internal flags. |
+| **Strict Project Flag Isolation** | Remove instances like `localStorage.setItem("core_theme", theme)`; every project handles and sets only project-level flags; no mention of core. | Updated `navigation_state.js` and `user_landing_page.jinja` to exclusively read and write project-scoped flags (`rideshare_theme`, `rideshare_lang`). Eliminated all mentions/writes of core internal flags. |
 
 ---
 
@@ -72,7 +72,7 @@ Clicking `#theme-toggle-btn` in the browser did not change the visual theme and 
      ```
    - In `user_landing_page.jinja`, scripts were placed inside `{% block extra_js %}`.
    - Because `extra_js` does not exist in any parent template, Jinja silently omitted the entire block from the rendered HTML.
-   - Consequence: `<script src="/static/js/states/navigation_state.js"></script>` was never loaded in the browser. When the user clicked the toggle button (`onclick="LoadShareNav.toggleTheme()"`), the browser threw `ReferenceError: LoadShareNav is not defined`. No JavaScript executed, and zero storage writes occurred.
+   - Consequence: `<script src="/static/js/states/navigation_state.js"></script>` was never loaded in the browser. When the user clicked the toggle button (`onclick="RideShareNav.toggleTheme()"`), the browser threw `ReferenceError: RideShareNav is not defined`. No JavaScript executed, and zero storage writes occurred.
 
 2. **Double Event Invocation (Instant Cancellation):**
    - Having both an inline `onclick="toggleTheme()"` and a DOM `themeBtn.addEventListener("click", ...)` attached to `#theme-toggle-btn` caused a double trigger on every click:
@@ -81,12 +81,12 @@ Clicking `#theme-toggle-btn` in the browser did not change the visual theme and 
    - Consequence: The theme switched and immediately canceled itself out in 0 milliseconds, appearing to the human eye as if the button did nothing.
 
 3. **Incomplete Multi-Layer Storage Persistence:**
-   - In `navigation_state.js`, `applyTheme(theme)` previously only called `localStorage.setItem("loadshare_theme", theme)`.
+   - In `navigation_state.js`, `applyTheme(theme)` previously only called `localStorage.setItem("rideshare_theme", theme)`.
    - It did not write to `sessionStorage` and did not set `document.cookie`.
    - Consequence: If an inspector checked DevTools under `Session Storage` or `Cookies`, no theme entry existed.
 
 4. **FOUC Prevention Script Cookie Detection:**
-   - The inline FOUC prevention script in `extra_head` only read `localStorage.getItem("loadshare_theme")`.
+   - The inline FOUC prevention script in `extra_head` only read `localStorage.getItem("rideshare_theme")`.
    - Consequence: In cookie-first contexts or after clearing local storage, the page defaulted to OS preference (`prefers-color-scheme`).
 
 5. **Click Target Event Shielding:**
@@ -105,11 +105,11 @@ Clicking `#theme-toggle-btn` in the browser did not change the visual theme and 
 4. **Child Pointer Event Passthrough:**
    - Added `.theme-toggle-btn * { pointer-events: none; }` in `landing_layout.css` to guarantee clean, un-intercepted button click events.
 5. **Tri-Layer Storage Persistence in `navigation_state.js`:**
-   `applyTheme(theme)` now persists across all 3 client storage layers using project-scoped flag `loadshare_theme`:
+   `applyTheme(theme)` now persists across all 3 client storage layers using project-scoped flag `rideshare_theme`:
    ```javascript
-   localStorage.setItem("loadshare_theme", theme);
-   sessionStorage.setItem("loadshare_theme", theme);
-   document.cookie = "loadshare_theme=" + encodeURIComponent(theme) + "; path=/; max-age=31536000; SameSite=Lax";
+   localStorage.setItem("rideshare_theme", theme);
+   sessionStorage.setItem("rideshare_theme", theme);
+   document.cookie = "rideshare_theme=" + encodeURIComponent(theme) + "; path=/; max-age=31536000; SameSite=Lax";
    ```
 6. **DOM & CSS Variable Propagation:**
    `applyTheme(theme)` applies:
@@ -120,7 +120,7 @@ Clicking `#theme-toggle-btn` in the browser did not change the visual theme and 
    - Updates icon between `dark_mode` and `light_mode`.
    - In `variables.css`, `:root, [data-theme="light"]` and `[data-theme="dark"], html.dark, body.dark, .dark` swap the design tokens (`--color-bg`, `--color-surface`, `--color-text`, `--color-border`), which immediately re-colors the entire layout.
 7. **Regression Test Added:**
-   `backend/tests/test_views.py` now explicitly verifies `navigation_state.js`, `theme-toggle-btn`, and `loadshare_theme` in the rendered output.
+   `backend/tests/test_views.py` now explicitly verifies `navigation_state.js`, `theme-toggle-btn`, and `rideshare_theme` in the rendered output.
 
 ---
 

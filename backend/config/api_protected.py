@@ -1,5 +1,5 @@
 """
-Protected API URL configuration for LoadShare.
+Protected API URL configuration for RideShare.
 """
 # NOTE: Building same urls, create's chaose in swagger
 # from core.config.urls.api.api_path_mapping import core_tenant_url_mapping

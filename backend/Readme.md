@@ -1,6 +1,6 @@
-# LoadShare Backend
+# RideShare Backend
 
-Django + Django REST Framework API that powers LoadShare: routes, parcel requests, matching, live tracking, notifications and payments.
+Django + Django REST Framework API that powers RideShare: routes, parcel requests, matching, live tracking, notifications and payments.
 
 ## Tech Stack
 

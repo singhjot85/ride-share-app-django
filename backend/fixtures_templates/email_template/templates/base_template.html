@@ -9,7 +9,7 @@
         <meta name="keywords" content="email, notification, logistics" />
         <title>
             {% block title %}
-                {{ brand_name | default("LoadShare") }}
+                {{ brand_name | default("RideShare") }}
             {% endblock title %}
         </title>
         <style>
@@ -104,7 +104,7 @@
                                                                      font-weight:700;
                                                                      letter-spacing:0.06em;
                                                                      color:#ffffff;
-                                                                     text-transform:uppercase">{{ brand_name | default("LoadShare") }}</span>
+                                                                     text-transform:uppercase">{{ brand_name | default("RideShare") }}</span>
                                                     </td>
                                                 </tr>
                                             </table>
@@ -148,7 +148,7 @@
                                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                                 <tr>
                                                     <td align="left" valign="middle" style="font-size:11px; color:#475569;">
-                                                        &copy; {{ year | default(2026) }} {{ brand_name | default("LoadShare") }}.
+                                                        &copy; {{ year | default(2026) }} {{ brand_name | default("RideShare") }}.
                                                     </td>
                                                     <td align="right" valign="middle" style="font-size:11px; color:#475569;">
                                                         {% block footer_links %}

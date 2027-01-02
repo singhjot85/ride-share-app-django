@@ -1,5 +1,5 @@
 """
-Tenant API URL configuration for LoadShare.
+Tenant API URL configuration for RideShare.
 """
 
 from core.config.health import HealthCheckView
