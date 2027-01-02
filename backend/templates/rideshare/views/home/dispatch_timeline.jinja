@@ -66,11 +66,14 @@
                 <article class="hp-road-step hp-road-step--{{ step.position }}"
                          data-road-stop
                          data-stop-percent="{{ step.percent }}">
-                    <div class="hp-road-node hp-road-node--{{ step.tone }}" aria-hidden="true">
-                        <span class="material-symbols-outlined">{{ step.icon }}</span>
-                    </div>
+                    <button type="button"
+                            class="hp-road-node hp-road-node--{{ step.tone }}"
+                            aria-label="{{ step.tag }}"
+                            aria-describedby="hp-road-card-{{ loop.index }}">
+                        <span class="material-symbols-outlined" aria-hidden="true">{{ step.icon }}</span>
+                    </button>
                     <span class="hp-road-stem" aria-hidden="true"></span>
-                    <div class="hp-road-card">
+                    <div id="hp-road-card-{{ loop.index }}" class="hp-road-card">
                         <span class="hp-road-tag">{{ step.tag }}</span>
                         <p class="hp-road-desc">{{ step.desc }}</p>
                     </div>

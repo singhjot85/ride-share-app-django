@@ -54,14 +54,33 @@
   left: 0;
   width: 0;
   height: 0;
+  z-index: 2;
   will-change: transform;
+}
+
+.hp-road-step:hover,
+.hp-road-step:focus-within {
+  z-index: 5;
 }
 
 .hp-road-step .hp-road-node {
   position: absolute;
   top: 0;
   left: 0;
+  padding: 0;
+  cursor: pointer;
   transform: translate(-50%, -50%);
+}
+
+.hp-road-step .hp-road-node:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring), var(--shadow-md);
+}
+
+.hp-road-step:hover .hp-road-node,
+.hp-road-step:focus-within .hp-road-node {
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: var(--focus-ring), var(--shadow-md);
 }
 
 .hp-road-step .hp-road-stem {
@@ -94,6 +113,31 @@
 
 .hp-road-step--below .hp-road-card {
   top: calc(1.5rem + 2rem);
+}
+
+.hp-road-step:hover .hp-road-stem,
+.hp-road-step:focus-within .hp-road-stem {
+  background-color: var(--color-secondary);
+}
+
+.hp-road-step:hover .hp-road-card,
+.hp-road-step:focus-within .hp-road-card {
+  box-shadow: var(--hp-card-hover-shadow);
+  border-color: var(--color-secondary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hp-road-step .hp-road-node {
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .hp-road-step .hp-road-stem {
+    transition: background-color var(--transition-fast);
+  }
+
+  .hp-road-step .hp-road-card {
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+  }
 }
 
 .hp-pillars {
