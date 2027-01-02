@@ -1,5 +1,5 @@
-{% set hero_light = home_hero_light_url|default("/defaults/home_hero_light.jpg", true) %}
-{% set hero_dark = home_hero_dark_url|default("/defaults/home_hero_dark.jpg", true) %}
+{% set hero_light = home_hero_light_url|default("/defaults/home_hero_light.jpeg", true) %}
+{% set hero_dark = home_hero_dark_url|default("/defaults/home_hero_dark.jpeg", true) %}
 <section class="hp-hero" aria-labelledby="hp-hero-title">
     <div class="hp-container hp-hero-grid">
         <div class="hp-hero-media">
@@ -9,14 +9,16 @@
                  height="750"
                  class="hp-hero-img hp-hero-img--light"
                  data-home-hero-img
+                 fetchpriority="high"
                  loading="eager"
                  decoding="async">
             <img src="{{ hero_dark }}"
-                 alt="{{ labels.hero_image_alt }}"
+                 alt=""
                  width="1200"
                  height="750"
                  class="hp-hero-img hp-hero-img--dark"
                  data-home-hero-img
+                 fetchpriority="low"
                  loading="eager"
                  decoding="async">
             <span class="hp-hero-ring" aria-hidden="true"></span>

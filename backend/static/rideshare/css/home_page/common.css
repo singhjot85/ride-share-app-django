@@ -46,14 +46,17 @@
 
 .hp-hero-media {
   position: relative;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: var(--radius-2xl);
+  border-radius: 20px;
   border: 1px solid var(--hp-hero-frame-border);
   background-color: var(--hp-hero-frame-bg);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--hp-hero-shadow);
 }
 
 .hp-hero-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -90,8 +93,8 @@ body.dark .hp-hero-img--dark[hidden] {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-2xl);
-  box-shadow: inset 0 0 0 1px var(--hp-hero-frame-border);
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--hp-hero-ring-color);
 }
 
 .hp-hero-copy {
@@ -158,6 +161,7 @@ body.dark .hp-hero-img--dark[hidden] {
  * 2. Dispatch Timeline
  * -------------------------------------------------------------------------- */
 .hp-timeline {
+  box-sizing: border-box;
   position: relative;
   width: 100%;
   overflow: hidden;
