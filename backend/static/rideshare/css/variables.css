@@ -208,6 +208,8 @@ body[data-theme="light"] {
   --hp-hero-glow: radial-gradient(ellipse 75% 85% at 18% 45%, rgba(243, 198, 168, 0.22) 0%, rgba(253, 247, 242, 0.75) 48%, rgba(255, 255, 255, 0) 100%);
   --hp-hero-frame-bg: #fdf7f2;
   --hp-hero-frame-border: rgba(200, 90, 40, 0.14);
+  --hp-hero-ring-color: rgba(200, 90, 40, 0.12);
+  --hp-hero-shadow: 0 20px 50px -15px rgba(200, 90, 40, 0.16), 0 8px 20px -8px rgba(22, 42, 58, 0.08);
   --hp-timeline-glow: radial-gradient(ellipse 90% 80% at 50% 48%, #fdf7f2 0%, rgba(248, 231, 216, 0.55) 45%, rgba(255, 255, 255, 0) 100%);
   --hp-faq-glow: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(253, 247, 242, 0.65) 45%, #fdf7f2 100%);
   --hp-topo-stroke: rgba(200, 90, 40, 0.32);
@@ -395,7 +397,9 @@ body.dark {
   /* Home Page Section Tokens */
   --hp-hero-glow: radial-gradient(ellipse 75% 85% at 18% 45%, rgba(212, 107, 56, 0.12) 0%, rgba(19, 34, 46, 0.75) 48%, rgba(13, 24, 33, 0) 100%);
   --hp-hero-frame-bg: #13222e;
-  --hp-hero-frame-border: rgba(240, 138, 82, 0.22);
+  --hp-hero-frame-border: rgba(255, 255, 255, 0.08);
+  --hp-hero-ring-color: rgba(240, 138, 82, 0.14);
+  --hp-hero-shadow: 0 24px 60px -15px rgba(4, 10, 16, 0.75), 0 8px 24px -8px rgba(4, 10, 16, 0.65);
   --hp-timeline-glow: radial-gradient(ellipse 90% 80% at 50% 48%, rgba(20, 36, 48, 0.85) 0%, rgba(13, 24, 33, 0.72) 55%, rgba(13, 24, 33, 0) 100%);
   --hp-faq-glow: linear-gradient(180deg, rgba(13, 24, 33, 0) 0%, rgba(20, 36, 48, 0.45) 45%, #0a131a 100%);
   --hp-topo-stroke: rgba(240, 138, 82, 0.2);

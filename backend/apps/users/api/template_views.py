@@ -107,8 +107,8 @@ class HomeView(RideShareAuthenticatedPageView):
     branding_asset_fallbacks = {
         "brand_logo": "/defaults/app_icon_logo_light.svg",
         "favicon": "/defaults/app_favicon.svg",
-        "home_hero_light": "/defaults/home_hero_light.jpg",
-        "home_hero_dark": "/defaults/home_hero_dark.jpg",
+        "home_hero_light": "/defaults/home_hero_light.jpeg",
+        "home_hero_dark": "/defaults/home_hero_dark.jpeg",
     }
 
     def get_context_data(self, **kwargs: object) -> dict[str, object]:
