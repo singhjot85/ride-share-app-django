@@ -1,0 +1,42 @@
+{% set hero_light = home_hero_light_url|default("/defaults/home_hero_light.jpg", true) %}
+{% set hero_dark = home_hero_dark_url|default("/defaults/home_hero_dark.jpg", true) %}
+<section class="hp-hero" aria-labelledby="hp-hero-title">
+    <div class="hp-container hp-hero-grid">
+        <div class="hp-hero-media">
+            <img src="{{ hero_light }}"
+                 alt="{{ labels.hero_image_alt }}"
+                 width="1200"
+                 height="750"
+                 class="hp-hero-img hp-hero-img--light"
+                 data-home-hero-img
+                 loading="eager"
+                 decoding="async">
+            <img src="{{ hero_dark }}"
+                 alt="{{ labels.hero_image_alt }}"
+                 width="1200"
+                 height="750"
+                 class="hp-hero-img hp-hero-img--dark"
+                 data-home-hero-img
+                 loading="eager"
+                 decoding="async">
+            <span class="hp-hero-ring" aria-hidden="true"></span>
+        </div>
+        <div class="hp-hero-copy">
+            <h1 id="hp-hero-title" class="hp-hero-title">{{ labels.hero_headline }}</h1>
+            <p class="hp-hero-subtitle">{{ labels.hero_subheadline }}</p>
+            <p class="hp-hero-desc">{{ labels.hero_description }}</p>
+            {% if home_stats %}
+                <div class="hp-hero-metrics"
+                     aria-label="{{ labels.hero_metrics_aria }}"
+                     data-home-metrics>
+                    {% for stat in home_stats %}
+                        <div class="hp-metric">
+                            <span class="hp-metric-value">{{ stat.value }}</span>
+                            <span class="hp-metric-label">{{ stat.label }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>

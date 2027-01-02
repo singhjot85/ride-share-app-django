@@ -1,0 +1,182 @@
+{
+  "home_page_title": {
+    "en": "Home",
+    "hi": "होम"
+  },
+  "brand_name": {
+    "en": "LoadShare",
+    "hi": "लोडशेयर"
+  },
+  "hero_image_alt": {
+    "en": "Highway freight corridor operations",
+    "hi": "हाईवे फ्रेट कॉरिडोर संचालन"
+  },
+  "hero_headline": {
+    "en": "Structured Corridor Freight",
+    "hi": "व्यवस्थित कॉरिडोर फ्रेट"
+  },
+  "hero_subheadline": {
+    "en": "Built for affordable and dependable dispatch.",
+    "hi": "किफ़ायती और भरोसेमंद डिस्पैच के लिए निर्मित।"
+  },
+  "hero_description": {
+    "en": "LoadShare connects industrial shippers with verified highway fleet operators across national corridors — delivering predictable schedules, transparent per-kilogram capacity, and GST-ready documentation on every run.",
+    "hi": "लोडशेयर औद्योगिक शिपर्स को राष्ट्रीय कॉरिडोर पर सत्यापित हाईवे फ़्लीट ऑपरेटर्स से जोड़ता है — हर यात्रा पर तय समय-सारणी, पारदर्शी प्रति-किलोग्राम क्षमता और GST-तैयार दस्तावेज़ों के साथ।"
+  },
+  "hero_metrics_aria": {
+    "en": "Corridor dispatch highlights",
+    "hi": "कॉरिडोर डिस्पैच मुख्य बिंदु"
+  },
+  "timeline_title": {
+    "en": "Four-Step Dispatch",
+    "hi": "चार-चरणीय डिस्पैच"
+  },
+  "timeline_step_1_tag": {
+    "en": "01 · Trip Start",
+    "hi": "01 · ट्रिप शुरू"
+  },
+  "timeline_step_1_title": {
+    "en": "Trip Start",
+    "hi": "ट्रिप शुरू"
+  },
+  "timeline_step_1_desc": {
+    "en": "Verified vehicle departs the origin hub on a published corridor schedule.",
+    "hi": "सत्यापित वाहन निर्धारित कॉरिडोर समय-सारणी के अनुसार प्रारंभिक हब से रवाना होता है।"
+  },
+  "timeline_step_2_tag": {
+    "en": "02 · Freight Pickup",
+    "hi": "02 · माल पिकअप"
+  },
+  "timeline_step_2_title": {
+    "en": "Freight Pickup",
+    "hi": "माल पिकअप"
+  },
+  "timeline_step_2_desc": {
+    "en": "Consignment is weighed, sealed, and digitally documented at your pickup stop.",
+    "hi": "आपके पिकअप स्टॉप पर खेप का वज़न, सीलिंग और डिजिटल दस्तावेज़ीकरण किया जाता है।"
+  },
+  "timeline_step_3_tag": {
+    "en": "03 · Freight Drop",
+    "hi": "03 · माल ड्रॉप"
+  },
+  "timeline_step_3_title": {
+    "en": "Freight Drop",
+    "hi": "माल ड्रॉप"
+  },
+  "timeline_step_3_desc": {
+    "en": "Cargo is handed over at the destination stop with OTP verification and digital POD.",
+    "hi": "OTP सत्यापन और डिजिटल POD के साथ गंतव्य स्टॉप पर माल सौंप दिया जाता है।"
+  },
+  "timeline_step_4_tag": {
+    "en": "04 · Trip End",
+    "hi": "04 · ट्रिप समाप्त"
+  },
+  "timeline_step_4_title": {
+    "en": "Trip End",
+    "hi": "ट्रिप समाप्त"
+  },
+  "timeline_step_4_desc": {
+    "en": "Vehicle completes the corridor run, GST invoice is issued, and the trip is closed.",
+    "hi": "वाहन कॉरिडोर यात्रा पूरी करता है, GST चालान जारी होता है और ट्रिप बंद हो जाती है।"
+  },
+  "pillars_aria": {
+    "en": "Service pillars",
+    "hi": "सेवा स्तंभ"
+  },
+  "pillar_1_title": {
+    "en": "Verified Fleet Partners",
+    "hi": "सत्यापित फ़्लीट पार्टनर्स"
+  },
+  "pillar_1_desc": {
+    "en": "Every driver and heavy vehicle undergoes KYC, fitness, and corridor compliance checks prior to trip publication.",
+    "hi": "ट्रिप प्रकाशित होने से पहले हर ड्राइवर और भारी वाहन की KYC, फ़िटनेस और कॉरिडोर अनुपालन जाँच की जाती है।"
+  },
+  "pillar_2_title": {
+    "en": "Standardized GST Billing",
+    "hi": "मानकीकृत GST बिलिंग"
+  },
+  "pillar_2_desc": {
+    "en": "Automated SAC-coded tax invoices, Lorry Receipts, and digital PODs built for business accounting teams.",
+    "hi": "व्यावसायिक लेखा टीमों के लिए स्वचालित SAC-कोडेड कर चालान, लॉरी रसीद और डिजिटल POD।"
+  },
+  "pillar_3_title": {
+    "en": "Dedicated Corridor Desk",
+    "hi": "समर्पित कॉरिडोर डेस्क"
+  },
+  "pillar_3_desc": {
+    "en": "Highway operations desk on 1800-419-7688 supporting shippers and drivers at every hub.",
+    "hi": "हर हब पर शिपर्स और ड्राइवरों की सहायता के लिए 1800-419-7688 पर हाईवे संचालन डेस्क।"
+  },
+  "faq_eyebrow": {
+    "en": "Frequently Asked Questions",
+    "hi": "अक्सर पूछे जाने वाले प्रश्न"
+  },
+  "faq_title": {
+    "en": "Questions & Answers",
+    "hi": "प्रश्न और उत्तर"
+  },
+  "faq_subtitle": {
+    "en": "Everything shippers and fleet partners need to know about corridor operations.",
+    "hi": "कॉरिडोर संचालन के बारे में शिपर्स और फ़्लीट पार्टनर्स के लिए सभी ज़रूरी जानकारी।"
+  },
+  "faq_support_title": {
+    "en": "Still have questions?",
+    "hi": "अभी भी कोई प्रश्न है?"
+  },
+  "faq_support_desc": {
+    "en": "Reach our highway corridor desk for live dispatch or GST billing help.",
+    "hi": "लाइव डिस्पैच या GST बिलिंग सहायता के लिए हमारे हाईवे कॉरिडोर डेस्क से संपर्क करें।"
+  },
+  "faq_support_phone": {
+    "en": "1800-419-7688",
+    "hi": "1800-419-7688"
+  },
+  "faq_support_phone_href": {
+    "en": "tel:18004197688",
+    "hi": "tel:18004197688"
+  },
+  "faq_support_book_cta": {
+    "en": "Book delivery",
+    "hi": "डिलीवरी बुक करें"
+  },
+  "faq_q1": {
+    "en": "How does LoadShare match my cargo with an active truck?",
+    "hi": "लोडशेयर मेरे माल को सक्रिय ट्रक से कैसे जोड़ता है?"
+  },
+  "faq_a1": {
+    "en": "Enter your pickup and drop locations along with cargo type and weight. Our corridor matcher finds published heavy-vehicle trips passing within range with enough remaining capacity.",
+    "hi": "अपना पिकअप और ड्रॉप स्थान, कार्गो का प्रकार और वज़न दर्ज करें। हमारा कॉरिडोर मैचर पर्याप्त क्षमता वाले पास के सक्रिय भारी-वाहन ट्रिप्स खोजता है।"
+  },
+  "faq_q2": {
+    "en": "What documents are required to book a consignment?",
+    "hi": "खेप बुक करने के लिए किन दस्तावेज़ों की आवश्यकता होती है?"
+  },
+  "faq_a2": {
+    "en": "Keep your basic cargo details ready along with a valid e-Way Bill or tax invoice when required by GST rules. Digital Lorry Receipts and POD records are attached to your booking.",
+    "hi": "अपने माल का विवरण तैयार रखें और GST नियमों के अनुसार आवश्यक होने पर वैध e-Way बिल या कर चालान साथ रखें। डिजिटल लॉरी रसीद और POD आपकी बुकिंग में जोड़े जाते हैं।"
+  },
+  "faq_q3": {
+    "en": "How are freight charges and GST invoices handled?",
+    "hi": "मालभाड़ा शुल्क और GST चालान कैसे तैयार किए जाते हैं?"
+  },
+  "faq_a3": {
+    "en": "Charges are calculated transparently based on corridor distance and chargeable weight. GST-ready invoices are generated once the order is finalized.",
+    "hi": "शुल्क कॉरिडोर दूरी और चार्ज योग्य वज़न के आधार पर पारदर्शी रूप से तय होते हैं। ऑर्डर पूरा होने पर GST-तैयार चालान जारी किया जाता है।"
+  },
+  "faq_q4": {
+    "en": "Can I ship perishable or hazardous materials?",
+    "hi": "क्या मैं खराब होने वाली या खतरनाक सामग्री भेज सकता हूँ?"
+  },
+  "faq_a4": {
+    "en": "Prohibited and hazardous materials are not accepted on standard corridor runs. Select only approved cargo categories during booking.",
+    "hi": "सामान्य कॉरिडोर यात्राओं पर प्रतिबंधित और खतरनाक सामग्री स्वीकार नहीं की जाती है। बुकिंग के समय केवल स्वीकृत कार्गो श्रेणियाँ चुनें।"
+  },
+  "faq_q5": {
+    "en": "How do I track a trip from pickup to trip end?",
+    "hi": "मैं पिकअप से ट्रिप समाप्त होने तक यात्रा को कैसे ट्रैक करूँ?"
+  },
+  "faq_a5": {
+    "en": "Every consignment tracks milestone transitions from assignment and pickup verification through drop-off OTP and final trip closure.",
+    "hi": "हर खेप असाइनमेंट और पिकअप सत्यापन से लेकर ड्रॉप-ऑफ़ OTP और अंतिम ट्रिप क्लोज़र तक हर चरण को ट्रैक करती है।"
+  }
+}

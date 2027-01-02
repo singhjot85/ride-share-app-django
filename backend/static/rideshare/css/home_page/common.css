@@ -1,0 +1,514 @@
+/**
+ * home_page/common.css: Shared styles for /home/ sections.
+ *
+ * Uses design tokens from variables.css exclusively (no hardcoded colors).
+ */
+
+.hp-root {
+  background-color: var(--home-bg);
+  color: var(--color-text-primary);
+}
+
+.hp-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.hp-section-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-3xl);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-primary);
+  text-wrap: balance;
+}
+
+.hp-eyebrow {
+  display: inline-block;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+/* --------------------------------------------------------------------------
+ * 1. Hero Section
+ * -------------------------------------------------------------------------- */
+.hp-hero {
+  position: relative;
+  background: var(--hp-hero-glow);
+}
+
+.hp-hero-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--hp-hero-frame-border);
+  background-color: var(--hp-hero-frame-bg);
+  box-shadow: var(--shadow-lg);
+}
+
+.hp-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hp-hero-img[hidden] {
+  display: none;
+}
+
+.hp-hero-img--dark {
+  display: none;
+}
+
+html.dark .hp-hero-img--light,
+[data-theme="dark"] .hp-hero-img--light,
+body.dark .hp-hero-img--light {
+  display: none;
+}
+
+html.dark .hp-hero-img--dark,
+[data-theme="dark"] .hp-hero-img--dark,
+body.dark .hp-hero-img--dark {
+  display: block;
+}
+
+html.dark .hp-hero-img--dark[hidden],
+[data-theme="dark"] .hp-hero-img--dark[hidden],
+body.dark .hp-hero-img--dark[hidden] {
+  display: none;
+}
+
+.hp-hero-ring {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-2xl);
+  box-shadow: inset 0 0 0 1px var(--hp-hero-frame-border);
+}
+
+.hp-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.hp-hero-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--color-primary);
+  text-wrap: balance;
+}
+
+.hp-hero-subtitle {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+
+.hp-hero-desc {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  max-width: 42rem;
+}
+
+.hp-hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--hp-metric-divider);
+}
+
+.hp-metric {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.hp-metric-value {
+  font-size: var(--font-size-2xl);
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-metric-label {
+  font-size: var(--font-size-md);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Dispatch Timeline
+ * -------------------------------------------------------------------------- */
+.hp-timeline {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--hp-timeline-glow);
+}
+
+.hp-timeline-topo {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.35;
+}
+
+.hp-timeline-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.hp-timeline-heading {
+  text-align: center;
+}
+
+.hp-road-node {
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  border: 4px solid var(--hp-node-ring);
+  color: var(--hp-node-fg);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.hp-road-node--primary {
+  background-color: var(--hp-node-primary-bg);
+}
+
+.hp-road-node--secondary {
+  background-color: var(--hp-node-secondary-bg);
+}
+
+.hp-road-node .material-symbols-outlined {
+  font-size: 20px;
+}
+
+.hp-road-card {
+  background-color: var(--hp-card-surface);
+  border: 1px solid var(--hp-card-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.hp-road-tag {
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-road-desc {
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Brand Pillars
+ * -------------------------------------------------------------------------- */
+.hp-pillars {
+  position: relative;
+  z-index: 2;
+}
+
+.hp-pillars-grid {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.hp-pillar-card {
+  background-color: var(--hp-card-tint);
+  border: 1px solid var(--hp-card-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.hp-pillar-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--hp-card-hover-shadow);
+}
+
+.hp-pillar-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--hp-card-surface);
+  border: 1px solid var(--hp-card-border);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hp-pillar-icon--primary {
+  color: var(--color-primary);
+}
+
+.hp-pillar-icon--secondary {
+  color: var(--color-secondary);
+}
+
+.hp-pillar-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.hp-pillar-desc {
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+ * 4. FAQ Section
+ * -------------------------------------------------------------------------- */
+.hp-faq {
+  background: var(--hp-faq-glow);
+}
+
+.hp-faq-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.hp-faq-subtitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.hp-support-card {
+  max-width: 28rem;
+  background-color: var(--hp-card-tint);
+  border: 1px solid var(--hp-card-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.hp-support-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.hp-support-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-lg);
+  background-color: var(--hp-support-icon-bg);
+  color: var(--hp-support-icon-fg);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hp-support-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.hp-support-desc {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.hp-support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.hp-btn-primary,
+.hp-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  height: 2.5rem;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.hp-btn-primary {
+  background-color: var(--color-secondary);
+  color: var(--home-on-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.hp-btn-primary:hover {
+  background-color: var(--color-secondary-hover);
+}
+
+.hp-btn-primary .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.hp-btn-outline {
+  background-color: var(--hp-card-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-divider);
+}
+
+.hp-btn-outline:hover {
+  background-color: var(--hp-card-tint);
+  border-color: var(--hp-card-border);
+}
+
+.hp-faq-list {
+  background-color: var(--hp-card-surface);
+  border: 1px solid var(--hp-card-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+
+.hp-faq-item {
+  position: relative;
+  border-bottom: 1px solid var(--hp-faq-divider);
+  transition: background-color var(--transition-fast);
+}
+
+.hp-faq-item:last-child {
+  border-bottom: 0;
+}
+
+.hp-faq-item[open] {
+  background-color: var(--hp-faq-open-bg);
+}
+
+.hp-faq-item[open]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--hp-faq-accent);
+}
+
+.hp-faq-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 20px var(--space-lg);
+  cursor: pointer;
+  color: var(--color-primary);
+  font-size: var(--font-size-base);
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.hp-faq-summary::-webkit-details-marker {
+  display: none;
+}
+
+.hp-faq-summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.hp-faq-chevron {
+  flex-shrink: 0;
+  font-size: 20px;
+  color: var(--color-text-muted);
+  rotate: -90deg;
+}
+
+.hp-faq-item[open] > .hp-faq-summary .hp-faq-chevron {
+  rotate: 0deg;
+  color: var(--hp-faq-accent);
+}
+
+.hp-faq-answer {
+  padding: 0 var(--space-lg) 20px 52px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+  line-height: 1.6;
+}
+
+.hp-faq-answer p {
+  margin: 0;
+}
+
+/* Progressive enhancement for smooth <details> animation */
+.hp-faq-item::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.hp-faq-item:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hp-faq-chevron {
+    transition: rotate 220ms var(--ease-spring), color var(--transition-fast);
+  }
+
+  .hp-faq-item::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 260ms;
+    transition-timing-function: var(--ease-spring);
+    transition-behavior: allow-discrete;
+  }
+}

@@ -42,12 +42,24 @@
     }
 
     /**
+     * Keep <meta name="color-scheme"> aligned with the active theme.
+     *
+     * @param {'light' | 'dark'} theme
+     */
+    function syncColorSchemeMeta(theme) {
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) {
+            meta.setAttribute("content", theme);
+        }
+    }
+
+    /**
      * Update toggle button icon in the top header.
      *
      * @param {'light' | 'dark'} theme
      */
     function updateThemeIcon(theme) {
-        var icons = document.querySelectorAll(".theme-toggle-icon, #theme-toggle-btn .material-symbols-outlined");
+        var icons = document.querySelectorAll(".theme-toggle-icon, [data-theme-toggle] .material-symbols-outlined, #theme-toggle-btn .material-symbols-outlined");
         icons.forEach(function (iconEl) {
             iconEl.textContent = (theme === "dark") ? "light_mode" : "dark_mode";
         });
@@ -89,6 +101,7 @@
         // Set 1-year persistent cookie for SSR and devtools inspection
         document.cookie = "loadshare_theme=" + encodeURIComponent(theme) + "; path=/; max-age=31536000; SameSite=Lax";
 
+        syncColorSchemeMeta(theme);
         updateThemeIcon(theme);
     }
 
@@ -117,8 +130,9 @@
         document.documentElement.classList.remove("dark");
         document.documentElement.setAttribute("data-theme", "light");
     }
+    syncColorSchemeMeta(initialTheme);
 
-    // 2. Synchronize body and toggle button icon when DOM is ready
+    // 2. Synchronize body, toggle buttons, and icon when DOM is ready
     function onDomReady() {
         if (document.body) {
             if (initialTheme === "dark") {
@@ -130,6 +144,10 @@
             }
         }
         updateThemeIcon(initialTheme);
+
+        document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+            btn.addEventListener("click", toggleTheme);
+        });
     }
 
     if (document.readyState === "loading") {

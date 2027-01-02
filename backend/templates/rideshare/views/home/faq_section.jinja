@@ -1,0 +1,49 @@
+{% set faqs = [
+    {"q": labels.faq_q1, "a": labels.faq_a1, "open": true},
+    {"q": labels.faq_q2, "a": labels.faq_a2, "open": false},
+    {"q": labels.faq_q3, "a": labels.faq_a3, "open": false},
+    {"q": labels.faq_q4, "a": labels.faq_a4, "open": false},
+    {"q": labels.faq_q5, "a": labels.faq_a5, "open": false},
+] %}
+<section class="hp-faq" aria-labelledby="hp-faq-title">
+    <div class="hp-container hp-faq-grid">
+        <div class="hp-faq-aside">
+            <span class="hp-eyebrow">{{ labels.faq_eyebrow }}</span>
+            <h2 id="hp-faq-title" class="hp-section-title">{{ labels.faq_title }}</h2>
+            <p class="hp-faq-subtitle">{{ labels.faq_subtitle }}</p>
+            <div class="hp-support-card">
+                <div class="hp-support-head">
+                    <div class="hp-support-icon" aria-hidden="true">
+                        <span class="material-symbols-outlined">support_agent</span>
+                    </div>
+                    <div>
+                        <h3 class="hp-support-title">{{ labels.faq_support_title }}</h3>
+                        <p class="hp-support-desc">{{ labels.faq_support_desc }}</p>
+                    </div>
+                </div>
+                <div class="hp-support-actions">
+                    <a href="{{ labels.faq_support_phone_href }}" class="hp-btn-primary">
+                        <span class="material-symbols-outlined" aria-hidden="true">call</span>
+                        <span>{{ labels.faq_support_phone }}</span>
+                    </a>
+                    <a href="{{ url('ui-book') }}" class="hp-btn-outline">
+                        <span>{{ labels.faq_support_book_cta }}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="hp-faq-list" data-home-faq>
+            {% for item in faqs %}
+                <details class="hp-faq-item"{% if item.open %} open{% endif %}>
+                    <summary class="hp-faq-summary">
+                        <span class="material-symbols-outlined hp-faq-chevron" aria-hidden="true">expand_more</span>
+                        <span class="hp-faq-question">{{ item.q }}</span>
+                    </summary>
+                    <div class="hp-faq-answer">
+                        <p>{{ item.a }}</p>
+                    </div>
+                </details>
+            {% endfor %}
+        </div>
+    </div>
+</section>

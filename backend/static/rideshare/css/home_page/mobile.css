@@ -1,0 +1,96 @@
+/**
+ * home_page/mobile.css: Mobile viewport (< 1024px) layout for /home/.
+ */
+
+.hp-hero {
+  padding: var(--space-lg) var(--space-md) var(--space-xl);
+}
+
+.hp-hero-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.hp-hero-media {
+  aspect-ratio: 16 / 10;
+  width: 100%;
+}
+
+.hp-hero-title {
+  font-size: var(--font-size-4xl);
+  line-height: 1.2;
+}
+
+.hp-hero-subtitle {
+  font-size: var(--font-size-lg);
+}
+
+.hp-hero-metrics {
+  grid-template-columns: 1fr;
+  gap: var(--space-sm);
+}
+
+.hp-timeline {
+  padding: var(--space-xl) var(--space-md) 3rem;
+}
+
+.hp-timeline-heading {
+  font-size: var(--font-size-2xl);
+  margin-bottom: var(--space-lg);
+}
+
+.hp-road-desktop {
+  display: none;
+}
+
+.hp-road-mobile {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-lg);
+  border-left: 4px solid var(--hp-road-ribbon);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.hp-road-mobile-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.hp-road-mobile-item .hp-road-node {
+  margin-left: calc(-1 * var(--space-lg) - 1.625rem);
+}
+
+.hp-road-mobile-item .hp-road-card {
+  flex: 1 1 0%;
+}
+
+.hp-pillars {
+  margin-top: calc(-1 * var(--space-md));
+  padding: 0 var(--space-md) var(--space-xl);
+}
+
+.hp-pillars-grid {
+  grid-template-columns: 1fr;
+}
+
+.hp-faq {
+  padding: var(--space-xl) var(--space-md) 3rem;
+}
+
+.hp-faq-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.hp-faq-summary {
+  padding: var(--space-md);
+}
+
+.hp-faq-answer {
+  padding: 0 var(--space-md) var(--space-md) 44px;
+}

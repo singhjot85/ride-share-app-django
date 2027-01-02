@@ -24,7 +24,7 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.users import get_user_model
-from apps.users.api.template_views import LandingPageView
+from apps.users.api.template_views import HomeView, LandingPageView
 from apps.users.factories import UserFactory
 
 
@@ -377,3 +377,36 @@ class TestFileBasedLabelResolution:
         assert hi_labels["book_title"] == "डिलीवरी बुक करें"
         assert en_labels["searching_trips"] == "Searching available trips…"
         assert hi_labels["searching_trips"] == "उपलब्ध यात्राएँ खोजी जा रही हैं…"
+
+    def test_home_labels_resolve_for_both_languages(self):
+        """
+        Resolve home page copy for both English and Hindi from its label file.
+        """
+        assert Path(settings.TEMPLATE_LABELS_FILES["home_template_label"]).is_file()
+        en_labels = resolve_labels("home_template_label", language="en")
+        hi_labels = resolve_labels("home_template_label", language="hi")
+        assert en_labels["home_page_title"] == "Home"
+        assert hi_labels["home_page_title"] == "होम"
+        assert en_labels["brand_name"] == "LoadShare"
+        assert hi_labels["brand_name"] == "लोडशेयर"
+
+
+@pytest.mark.django_db
+class TestHomeView:
+    """
+    Smoke tests for the authenticated shipper home page view.
+    """
+
+    def test_home_view_renders_with_empty_stats(self, rf: RequestFactory, user):
+        """
+        Render /home/ with home labels and omit the metrics row when home_stats is empty.
+        """
+        request = rf.get("/home/")
+        request.user = user
+
+        response = HomeView.as_view()(request)
+        assert response.status_code == 200
+        assert response.template_name == ["rideshare/views/home/home_view.jinja"]
+        assert response.context_data["home_stats"] == []
+        rendered = response.render().content.decode("utf-8")
+        assert "data-home-metrics" not in rendered

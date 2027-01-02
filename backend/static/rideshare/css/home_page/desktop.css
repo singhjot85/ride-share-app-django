@@ -1,0 +1,117 @@
+/**
+ * home_page/desktop.css: Desktop viewport (>= 1024px) layout for /home/.
+ */
+
+.hp-hero {
+  padding: 4rem var(--space-xl);
+}
+
+.hp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 3rem;
+}
+
+.hp-hero-media {
+  height: 24rem;
+}
+
+.hp-hero-title {
+  font-size: var(--font-size-5xl);
+  line-height: 1.15;
+}
+
+.hp-timeline {
+  padding: 3rem var(--space-xl) 5rem;
+}
+
+.hp-timeline-heading {
+  margin-bottom: var(--space-lg);
+}
+
+.hp-road-mobile {
+  display: none;
+}
+
+.hp-road-desktop {
+  position: relative;
+  height: 23.75rem;
+  width: 100%;
+}
+
+.hp-road-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hp-road-step {
+  position: absolute;
+  width: 15.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+
+.hp-road-step--above {
+  flex-direction: column;
+}
+
+.hp-road-step--below {
+  flex-direction: column-reverse;
+}
+
+.hp-road-step--1 {
+  left: 12.5%;
+  bottom: 50%;
+}
+
+.hp-road-step--2 {
+  left: 37.5%;
+  top: 48%;
+}
+
+.hp-road-step--3 {
+  left: 62.5%;
+  bottom: 50%;
+}
+
+.hp-road-step--4 {
+  left: 87.5%;
+  top: 48%;
+}
+
+.hp-road-stem {
+  width: 2px;
+  height: 2rem;
+  background-color: var(--hp-stem-color);
+}
+
+.hp-pillars {
+  margin-top: calc(-1 * var(--space-xl));
+  padding: 0 var(--space-xl) 3rem;
+}
+
+.hp-pillars-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hp-faq {
+  padding: 4rem var(--space-xl) 5rem;
+}
+
+.hp-faq-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 3rem;
+}
+
+.hp-faq-aside {
+  position: sticky;
+  top: 6rem;
+}

@@ -1,0 +1,94 @@
+{% set steps = [
+    {
+        "slot": "1",
+        "position": "above",
+        "tone": "primary",
+        "icon": "local_shipping",
+        "tag": labels.timeline_step_1_tag,
+        "title": labels.timeline_step_1_title,
+        "desc": labels.timeline_step_1_desc,
+    },
+    {
+        "slot": "2",
+        "position": "below",
+        "tone": "secondary",
+        "icon": "package_2",
+        "tag": labels.timeline_step_2_tag,
+        "title": labels.timeline_step_2_title,
+        "desc": labels.timeline_step_2_desc,
+    },
+    {
+        "slot": "3",
+        "position": "above",
+        "tone": "secondary",
+        "icon": "inventory_2",
+        "tag": labels.timeline_step_3_tag,
+        "title": labels.timeline_step_3_title,
+        "desc": labels.timeline_step_3_desc,
+    },
+    {
+        "slot": "4",
+        "position": "below",
+        "tone": "primary",
+        "icon": "task_alt",
+        "tag": labels.timeline_step_4_tag,
+        "title": labels.timeline_step_4_title,
+        "desc": labels.timeline_step_4_desc,
+    }
+] %}
+<section class="hp-timeline" aria-labelledby="hp-timeline-title">
+    <svg class="hp-timeline-topo"
+         viewBox="0 0 1440 460"
+         fill="none"
+         preserveAspectRatio="xMidYMid slice"
+         aria-hidden="true">
+        <path d="M-80 120C220 40 480 210 760 130C1040 50 1260 180 1520 110" stroke="var(--hp-topo-stroke)" stroke-width="1.2" />
+        <path d="M-80 175C220 95 480 265 760 185C1040 105 1260 235 1520 165" stroke="var(--hp-topo-stroke)" stroke-width="1.2" />
+        <path d="M-80 230C220 150 480 320 760 240C1040 160 1260 290 1520 220" stroke="var(--hp-topo-stroke)" stroke-width="1.2" />
+        <path d="M-80 285C220 205 480 375 760 295C1040 215 1260 345 1520 275" stroke="var(--hp-topo-stroke)" stroke-width="1.2" />
+        <path d="M-80 340C220 260 480 430 760 350C1040 270 1260 400 1520 330" stroke="var(--hp-topo-stroke)" stroke-width="1.2" />
+    </svg>
+    <div class="hp-container hp-timeline-inner">
+        <h2 id="hp-timeline-title" class="hp-section-title hp-timeline-heading">{{ labels.timeline_title }}</h2>
+        <div class="hp-road-desktop" aria-label="{{ labels.timeline_title }}">
+            <svg class="hp-road-svg"
+                 viewBox="0 0 1200 380"
+                 fill="none"
+                 preserveAspectRatio="none"
+                 aria-hidden="true">
+                <path d="M0 198C150 198 180 126 300 126C420 126 480 270 600 270C720 270 780 126 900 126C1020 126 1050 198 1200 198" stroke="var(--hp-road-shadow)" stroke-width="34" stroke-linecap="round" />
+                <path d="M0 190C150 190 180 118 300 118C420 118 480 262 600 262C720 262 780 118 900 118C1020 118 1050 190 1200 190" stroke="var(--hp-road-ribbon)" stroke-width="26" stroke-linecap="round" />
+                <path d="M0 190C150 190 180 118 300 118C420 118 480 262 600 262C720 262 780 118 900 118C1020 118 1050 190 1200 190" stroke="var(--hp-road-centerline)" stroke-width="2" stroke-dasharray="10 10" stroke-linecap="round" />
+                <circle cx="150" cy="176" r="5" fill="var(--hp-road-dot)" />
+                <circle cx="450" cy="190" r="5" fill="var(--hp-road-dot)" />
+                <circle cx="750" cy="190" r="5" fill="var(--hp-road-dot)" />
+                <circle cx="1050" cy="176" r="5" fill="var(--hp-road-dot)" />
+            </svg>
+            {% for step in steps %}
+                <article class="hp-road-step hp-road-step--{{ step.slot }} hp-road-step--{{ step.position }}">
+                    <div class="hp-road-card">
+                        <span class="hp-road-tag">{{ step.tag }}</span>
+                        <p class="hp-road-desc">{{ step.desc }}</p>
+                    </div>
+                    <span class="hp-road-stem" aria-hidden="true"></span>
+                    <div class="hp-road-node hp-road-node--{{ step.tone }}" aria-hidden="true">
+                        <span class="material-symbols-outlined">{{ step.icon }}</span>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+        <ol class="hp-road-mobile">
+            {% for step in steps %}
+                <li class="hp-road-mobile-item">
+                    <div class="hp-road-node hp-road-node--{{ step.tone }}" aria-hidden="true">
+                        <span class="material-symbols-outlined">{{ step.icon }}</span>
+                    </div>
+                    <div class="hp-road-card">
+                        <span class="hp-road-tag">{{ step.tag }}</span>
+                        <p class="hp-road-desc">{{ step.desc }}</p>
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>

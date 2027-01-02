@@ -1,0 +1,34 @@
+{% set pillars = [
+    {
+        "icon": "verified_user",
+        "tone": "primary",
+        "title": labels.pillar_1_title,
+        "desc": labels.pillar_1_desc,
+    },
+    {
+        "icon": "receipt_long",
+        "tone": "secondary",
+        "title": labels.pillar_2_title,
+        "desc": labels.pillar_2_desc,
+    },
+    {
+        "icon": "support_agent",
+        "tone": "primary",
+        "title": labels.pillar_3_title,
+        "desc": labels.pillar_3_desc,
+    },
+] %}
+<section class="hp-pillars" aria-label="{{ labels.pillars_aria }}">
+    <div class="hp-container hp-pillars-grid">
+        {% for pillar in pillars %}
+            <article class="hp-pillar-card">
+                <div class="hp-pillar-icon hp-pillar-icon--{{ pillar.tone }}"
+                     aria-hidden="true">
+                    <span class="material-symbols-outlined">{{ pillar.icon }}</span>
+                </div>
+                <h3 class="hp-pillar-title">{{ pillar.title }}</h3>
+                <p class="hp-pillar-desc">{{ pillar.desc }}</p>
+            </article>
+        {% endfor %}
+    </div>
+</section>
