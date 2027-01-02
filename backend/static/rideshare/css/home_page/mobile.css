@@ -46,8 +46,8 @@
 
 .hp-road-mobile {
   list-style: none;
-  margin: 0;
-  padding: 0 0 0 var(--space-lg);
+  margin: 0 0 0 1.5rem;
+  padding: 0 0 0 2rem;
   border-left: 4px solid var(--hp-road-ribbon);
   display: flex;
   flex-direction: column;
@@ -61,7 +61,7 @@
 }
 
 .hp-road-mobile-item .hp-road-node {
-  margin-left: calc(-1 * var(--space-lg) - 1.625rem);
+  margin-left: calc(-2rem - 1.625rem);
 }
 
 .hp-road-mobile-item .hp-road-card {

@@ -161,6 +161,7 @@ body.dark .hp-hero-img--dark[hidden] {
  * 2. Dispatch Timeline
  * -------------------------------------------------------------------------- */
 .hp-timeline {
+  box-sizing: border-box;
   position: relative;
   width: 100%;
   overflow: hidden;
