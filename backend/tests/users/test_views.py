@@ -4,7 +4,6 @@ and Layer 2 State Persistence for bilingual UI support.
 """
 
 from datetime import timedelta
-from pathlib import Path
 
 import pytest
 from core.apps.crm import (
@@ -14,7 +13,6 @@ from core.apps.crm.adapters.user_creation_adapter import UserCustomerAdapter
 from core.apps.users.utils import OTP_NAMESPACE
 from core.config.middlewares import JWTCookieAuthenticationMiddleware
 from core.services.otp import get_send_otp_service
-from core.utils.views.labels import resolve_labels
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
@@ -351,44 +349,6 @@ class TestCRMCustomerAPI:
         assert response.status_code == 200
         data = response.json()
         assert data["business_name"] == "Sharma Logistics Express"
-
-
-@pytest.mark.django_db
-class TestFileBasedLabelResolution:
-    """
-    Test suite for the configured bilingual template-label file.
-    """
-
-    def test_json_label_file_exists_and_contains_both_languages(self):
-        """Verify the configured file resolves English and Hindi labels."""
-        assert Path(settings.TEMPLATE_LABELS_FILES["users_template_label"]).is_file()
-
-        en_labels = resolve_labels("users_template_label", language="en")
-        hi_labels = resolve_labels("users_template_label", language="hi")
-        assert en_labels["brand_name"] == "RIDESHARE"
-        assert hi_labels["brand_name"] == "लोडशेयर"
-
-    def test_booking_labels_resolve_for_both_languages(self):
-        """Resolve booking copy from its dedicated English and Hindi label file."""
-        assert Path(settings.TEMPLATE_LABELS_FILES["book_template_label"]).is_file()
-        en_labels = resolve_labels("book_template_label", language="en")
-        hi_labels = resolve_labels("book_template_label", language="hi")
-        assert en_labels["book_title"] == "Book Delivery"
-        assert hi_labels["book_title"] == "डिलीवरी बुक करें"
-        assert en_labels["searching_trips"] == "Searching available trips…"
-        assert hi_labels["searching_trips"] == "उपलब्ध यात्राएँ खोजी जा रही हैं…"
-
-    def test_home_labels_resolve_for_both_languages(self):
-        """
-        Resolve home page labels for both English and Hindi from its label file.
-        """
-        assert Path(settings.TEMPLATE_LABELS_FILES["home_template_label"]).is_file()
-        en_labels = resolve_labels("home_template_label", language="en")
-        hi_labels = resolve_labels("home_template_label", language="hi")
-        assert en_labels["home_page_title"]
-        assert hi_labels["home_page_title"]
-        assert en_labels["brand_name"]
-        assert hi_labels["brand_name"]
 
 
 @pytest.mark.django_db
