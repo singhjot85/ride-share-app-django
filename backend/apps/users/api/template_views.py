@@ -96,9 +96,36 @@ class RideShareAuthenticatedPageView(RideShareAuthDispatchMixin, CoreTemplateVie
 class HomeView(RideShareAuthenticatedPageView):
     """
     Authenticated shipper landing page served on ``/home/``.
+
+    Loads bilingual home copy from ``home_template_label`` and exposes
+    optional hero branding assets and backend-provided highlight metrics.
     """
 
     template_name = "rideshare/views/home/home_view.jinja"
+    template_label_interface_type = "home_template_label"
+    branding_assets = ("brand_logo", "favicon", "home_hero_light", "home_hero_dark")
+    branding_asset_fallbacks = {
+        "brand_logo": "/defaults/app_icon_logo_light.svg",
+        "favicon": "/defaults/app_favicon.svg",
+        "home_hero_light": "/defaults/home_hero_light.jpg",
+        "home_hero_dark": "/defaults/home_hero_dark.jpg",
+    }
+
+    def get_context_data(self, **kwargs: object) -> dict[str, object]:
+        """
+        Provide optional home page highlight stats to the template.
+
+        Returns:
+            dict[str, object]: Template context including ``home_stats``
+                (list of ``{"value": str, "label": str}`` dicts). Empty
+                until backed by live corridor metrics.
+        """
+        context: dict[str, object] = super().get_context_data(**kwargs)
+        # TODO: Replace with live corridor/dispatch stats from backend service
+        # once metrics API is available. Expected shape:
+        # [{"value": "14+", "label": "Active corridors"}, ...]
+        context["home_stats"] = []
+        return context
 
 
 class CorridorView(RideShareAuthenticatedPageView):

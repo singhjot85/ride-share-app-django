@@ -11,6 +11,7 @@
         {% block meta %}
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <meta name="color-scheme" content="light dark">
             <meta name="description"
                   content="{{ PROJECT_LABEL|default('LoadShare', true) }} — route-based logistics.">
             <meta name="keywords" content="loadshare, rideshare, shipper, logistics">
@@ -104,7 +105,7 @@
                                 <div class="home-header-actions">
                                     <button type="button"
                                             id="theme-toggle-btn"
-                                            onclick="toggleTheme()"
+                                            data-theme-toggle
                                             aria-label="Toggle color theme"
                                             class="home-icon-btn">
                                         <span class="material-symbols-outlined theme-toggle-icon">dark_mode</span>
@@ -150,7 +151,7 @@
                             {% block mobile_header_actions %}
                                 <button type="button"
                                         id="mobile-theme-toggle-btn"
-                                        onclick="toggleTheme()"
+                                        data-theme-toggle
                                         aria-label="Toggle color theme"
                                         class="home-icon-btn">
                                     <span class="material-symbols-outlined theme-toggle-icon">dark_mode</span>

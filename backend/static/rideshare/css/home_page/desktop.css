@@ -1,0 +1,166 @@
+/**
+ * home_page/desktop.css: Desktop viewport (>= 1024px) layout for /home/.
+ */
+
+.hp-hero {
+  padding: 4rem var(--space-xl);
+}
+
+.hp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 3rem;
+}
+
+.hp-hero-media {
+  height: 24rem;
+}
+
+.hp-hero-title {
+  font-size: var(--font-size-5xl);
+  line-height: 1.15;
+}
+
+.hp-timeline {
+  padding: 3rem var(--space-xl) 5rem;
+}
+
+.hp-timeline-heading {
+  margin-bottom: var(--space-lg);
+}
+
+.hp-road-mobile {
+  display: none;
+}
+
+.hp-road-desktop {
+  position: relative;
+  height: 23.75rem;
+  width: 100%;
+}
+
+.hp-road-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hp-road-step {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  will-change: transform;
+}
+
+.hp-road-step:hover,
+.hp-road-step:focus-within {
+  z-index: 5;
+}
+
+.hp-road-step .hp-road-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.hp-road-step .hp-road-node:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring), var(--shadow-md);
+}
+
+.hp-road-step:hover .hp-road-node,
+.hp-road-step:focus-within .hp-road-node {
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: var(--focus-ring), var(--shadow-md);
+}
+
+.hp-road-step .hp-road-stem {
+  position: absolute;
+  left: 0;
+  width: 2px;
+  height: 2rem;
+  background-color: var(--hp-stem-color);
+  transform: translateX(-50%);
+}
+
+.hp-road-step .hp-road-card {
+  position: absolute;
+  left: 0;
+  width: 14.5rem;
+  transform: translateX(-50%);
+}
+
+.hp-road-step--above .hp-road-stem {
+  bottom: 1.5rem;
+}
+
+.hp-road-step--above .hp-road-card {
+  bottom: calc(1.5rem + 2rem);
+}
+
+.hp-road-step--below .hp-road-stem {
+  top: 1.5rem;
+}
+
+.hp-road-step--below .hp-road-card {
+  top: calc(1.5rem + 2rem);
+}
+
+.hp-road-step:hover .hp-road-stem,
+.hp-road-step:focus-within .hp-road-stem {
+  background-color: var(--color-secondary);
+}
+
+.hp-road-step:hover .hp-road-card,
+.hp-road-step:focus-within .hp-road-card {
+  box-shadow: var(--hp-card-hover-shadow);
+  border-color: var(--color-secondary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hp-road-step .hp-road-node {
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .hp-road-step .hp-road-stem {
+    transition: background-color var(--transition-fast);
+  }
+
+  .hp-road-step .hp-road-card {
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+  }
+}
+
+.hp-pillars {
+  margin-top: calc(-1 * var(--space-xl));
+  padding: 0 var(--space-xl) 3rem;
+}
+
+.hp-pillars-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hp-faq {
+  padding: 4rem var(--space-xl) 5rem;
+}
+
+.hp-faq-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 3rem;
+}
+
+.hp-faq-aside {
+  position: sticky;
+  top: 6rem;
+}

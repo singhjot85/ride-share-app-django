@@ -2,7 +2,27 @@
 
 {% set active_nav = "home" %}
 {% block title %}
-    <title>{{ brand_label }} — Home</title>
+    <title>{{ labels.brand_name }} — {{ labels.home_page_title }}</title>
 {% endblock title %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{{ static('rideshare/css/home_page/common.css') }}">
+    <link rel="stylesheet"
+          href="{{ static('rideshare/css/home_page/mobile.css') }}"
+          media="(max-width: 1023px)">
+    <link rel="stylesheet"
+          href="{{ static('rideshare/css/home_page/desktop.css') }}"
+          media="(min-width: 1024px)">
+{% endblock extra_head %}
 {% block content %}
+    <div class="hp-root" data-home-page>
+        {% include "rideshare/views/home/hero_section.jinja" %}
+        {% include "rideshare/views/home/dispatch_timeline.jinja" %}
+        {% include "rideshare/views/home/brand_pillars.jinja" %}
+        {% include "rideshare/views/home/faq_section.jinja" %}
+
+    </div>
 {% endblock content %}
+{% block body_scripts %}
+    <script src="{{ static('rideshare/js/home.js') }}" defer></script>
+{% endblock body_scripts %}

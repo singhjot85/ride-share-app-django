@@ -39,6 +39,7 @@ SUPPORTED_LANGUAGES = [
 ]
 TEMPLATE_LABELS_FILES = {
     "book_template_label": os.path.join(BASE_DIR, "labels", "book_template_label.json"),
+    "home_template_label": os.path.join(BASE_DIR, "labels", "home_template_label.json"),
     "users_template_label": os.path.join(
         BASE_DIR, "labels", "users_template_label.json"
     ),
